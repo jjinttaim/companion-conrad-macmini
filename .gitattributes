@@ -4,3 +4,8 @@
 *.png binary
 *.ttf binary
 *.pdf binary
+*.blend binary
+*.jpg binary
+# build outputs of the 3D site (minified bundle, model as base64 text)
+website/3d-site-macmini/site/app.js -diff linguist-generated
+website/3d-site-macmini/site/companion.glb.txt -diff linguist-generated

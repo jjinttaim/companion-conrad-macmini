@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CompAnIon (Mac mini version)</title>
+<meta name="claude:search" content="Product website for CompAnIon, Mac mini version: a home device that manages every smart device in a house and splits its power three ways. Scrolling turns a 3D model of the device on a black stage: its hologram face reacts, a judge box cuts a hacked camera's power, and an approve button restores it. In this version an Apple Mac mini sits inside the base of the AI core and a small router gives the smart devices their own Wi-Fi. Neon green, purple and white on black, like a product launch page.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='6' width='56' height='44' rx='12' fill='%232d2d2d'/%3E%3Ccircle cx='23' cy='26' r='5' fill='%232cff05'/%3E%3Ccircle cx='41' cy='26' r='5' fill='%23bf00ff'/%3E%3Crect x='24' y='36' width='16' height='5' rx='2.5' fill='%23f2f2f2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm product launch. Few words, one idea per screen, no numbers on this page.
+   IDEA: a studio product film you scroll. The device tells the story with its own lights, face and button.
+   PICTURE: the 3D CompAnIon on its demo plate, pinned, with the home's devices hanging off it on thin Wi-Fi arcs.
+   COLOUR and TYPE: Neon noir. Black ground, white ink, green, purple and white for the three branches, red only for blocked. IBM Plex Sans.
+   LAYOUT: copy on the left with three branch rails, model on the right; on a phone the model sits on top and the copy scrolls under it.
+   Copy and camera follow one story clock that slows at each scene and speeds up between scenes, so nothing stops dead. */
+:root{color-scheme:dark;--bg:#000;--ink:#f2f2f2;--muted:#a6a6a6;--line:#4a4a4a;--raised:#2d2d2d;--exec:#2cff05;--audit:#bf00ff;--judge:#f2f2f2;--block:#ff4d4d;--pad:max(5vw,20px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#000}
+html.js-story{scroll-snap-type:y proximity}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--ink)}
+a:hover{color:var(--exec)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.skip{position:absolute;left:12px;top:-80px;z-index:20;background:var(--ink);color:#000;padding:10px 14px;border-radius:2px;font-weight:600}
+.skip:focus{top:12px}
+
+.top{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 32px;padding:18px var(--pad)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:20px;letter-spacing:-.01em;padding:4px 0}
+.brand b{color:var(--exec);font-weight:700}
+.top nav{display:flex;flex-wrap:wrap;gap:0 26px}
+.top nav a{color:var(--muted);text-decoration:none;font-size:15px;padding:10px 0}
+.top nav a:hover{color:var(--ink)}
+
+.story{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;overflow:clip;z-index:0;background:#000}
+.stage>canvas,.stage>svg,.stage>.layer,.stage>.poster{position:absolute;inset:0;width:100%;height:100%}
+.stage>canvas{opacity:0;transition:opacity .9s ease;touch-action:pan-y}
+.stage.ready>canvas{opacity:1}
+.layer,#net{pointer-events:none}
+#net{overflow:visible}
+#net .w{fill:none;stroke:var(--line);stroke-width:1.5;stroke-linecap:round}
+#net .w.watch{stroke-dasharray:2 6}
+#net .w.hot{stroke:var(--ink);stroke-width:2}
+#net .w.dead{stroke:var(--raised)}
+#net .slash{fill:none;stroke:var(--block);stroke-width:3;stroke-linecap:round}
+#net .g{fill:var(--exec)}
+#net .wd{fill:var(--ink)}
+.node{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#000;border:1.5px solid var(--line);display:grid;place-items:center;opacity:0;will-change:transform,opacity}
+.node svg{width:21px;height:21px;fill:none;stroke:var(--muted);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.node.hot{border-color:var(--ink)}
+.node.hot svg{stroke:var(--ink)}
+.node.dead{border-color:var(--raised)}
+.node.dead svg{stroke:var(--line)}
+.phrase{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;font-size:18px;color:var(--muted);transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
+.phrase span{display:inline-block}
+.phrase .sq{color:transparent;background:var(--audit);width:.5em;height:.5em;margin:0 .07em;border-radius:1px}
+.loader{position:absolute;right:var(--pad);bottom:32px;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:14px;transition:opacity .5s ease}
+.loader .bar{width:140px;height:2px;background:var(--raised)}
+.loader i{display:block;height:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(0)}
+.ready .loader{opacity:0}
+.poster{display:none;object-fit:cover;object-position:70% 50%}
+.no-gl .poster{display:block}
+.no-gl .loader,.no-gl .stage>canvas{display:none}
+
+.beats{position:relative;z-index:2;margin-top:-100vh;margin-top:-100svh;pointer-events:none}
+/* without the script the beats simply stack over the stage */
+.beat{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:72px var(--pad)}
+.copy{pointer-events:auto;width:min(31rem,38vw);display:grid;grid-template-columns:17px minmax(0,1fr);column-gap:clamp(20px,2.6vw,40px)}
+/* with it, the copy rides on one pinned layer and the script moves it on the story clock (slow at a scene, quicker between) */
+.js-story .beats{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;overflow:clip}
+.js-story .beat{display:block;min-height:0;padding:0}
+.js-story .copy{position:absolute;left:var(--pad);top:0;will-change:transform}
+.snap{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;pointer-events:none;visibility:hidden}
+.rail{display:flex;gap:5px}
+.rail i{width:2px;background:var(--raised)}
+[data-lit=all] .rail i:nth-child(1),[data-lit=exec] .rail i:nth-child(1){background:var(--exec)}
+[data-lit=all] .rail i:nth-child(2),[data-lit=audit] .rail i:nth-child(2){background:var(--audit)}
+[data-lit=all] .rail i:nth-child(3),[data-lit=judge] .rail i:nth-child(3){background:var(--judge)}
+h1,h2{margin:0;font-weight:700;text-wrap:balance}
+.copy h1{font-size:clamp(44px,5.2vw,82px);line-height:.97;letter-spacing:-.035em}
+.copy h2{font-size:clamp(32px,3.2vw,50px);line-height:1.05;letter-spacing:-.027em}
+.copy p{margin:20px 0 0;color:var(--muted);font-size:18px;max-width:38ch}
+.tag{display:flex;width:fit-content;font-size:13px;line-height:20px;color:var(--muted);margin-bottom:20px}
+.tag b{padding:2px 8px;border-radius:2px;color:#000;letter-spacing:.02em}
+.tag span{padding:2px 8px;font-weight:500}
+.tag.exec b{background:var(--exec)}
+.tag.audit b{background:var(--audit)}
+.tag.judge b{background:var(--judge)}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin-top:34px}
+.btn{display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:6px;background:var(--exec);color:#000;font-weight:600;font-size:16px;text-decoration:none}
+.btn:hover{color:#000;box-shadow:inset 0 0 0 2px #000}
+.more{font-weight:600;font-size:16px;text-underline-offset:6px;padding:12px 0}
+.press{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:30px}
+.approve{display:inline-flex;align-items:center;gap:16px;background:none;border:0;padding:6px 8px 6px 0;color:var(--ink);font:600 16px/1.2 "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}
+.approve .cap{width:52px;height:52px;flex:none;border-radius:50%;background:var(--judge);box-shadow:inset 0 -5px 0 #bdbdbd,0 0 0 6px var(--raised);transition:transform .12s ease,box-shadow .12s ease}
+.approve:hover .cap{box-shadow:inset 0 -5px 0 #bdbdbd,0 0 0 6px var(--line)}
+.approve:active .cap{transform:translateY(2px);box-shadow:inset 0 -2px 0 #bdbdbd,0 0 0 6px var(--line)}
+.approve:disabled{cursor:default;color:var(--muted)}
+.approve:disabled .cap{background:var(--raised);box-shadow:inset 0 -5px 0 #1c1c1c,0 0 0 6px var(--raised)}
+.live{margin:0;color:var(--muted);font-size:15px;min-height:1.5em}
+
+.band{border-top:1px solid var(--raised);padding:clamp(64px,9vw,120px) var(--pad)}
+.wrap{max-width:1240px;margin:0 auto}
+.band h2{font-size:clamp(32px,3.6vw,52px);line-height:1.05;letter-spacing:-.027em}
+.film{margin-top:32px;position:relative;aspect-ratio:16/9;background:var(--raised);border-radius:6px;display:grid;place-items:center;overflow:hidden}
+.play{width:88px;height:88px;border-radius:50%;border:0;background:var(--exec);display:grid;place-items:center;cursor:pointer}
+.play svg{width:34px;height:34px}
+.film small{position:absolute;left:24px;bottom:18px;font-size:15px;color:var(--muted)}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:40px 56px;align-items:start}
+.team p{margin:16px 0 0;color:var(--muted);font-size:18px}
+.specs{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:28px;border:1px solid var(--line);border-radius:6px;text-decoration:none}
+.specs:hover{border-color:var(--muted);color:var(--ink)}
+.specs strong{display:block;font-size:24px;letter-spacing:-.01em}
+.specs span{color:var(--muted);font-size:16px}
+.specs svg{flex:none;width:28px;height:28px;fill:none;stroke:var(--exec);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+footer{border-top:1px solid var(--raised);padding:28px var(--pad);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;color:var(--muted);font-size:14px}
+footer .brand{font-size:16px;color:var(--ink)}
+
+@media (max-width:760px),(max-aspect-ratio:4/5){
+  :root{--stage:min(56svh,calc(100svh - 330px))}
+  .stage{height:56vh;height:var(--stage);z-index:3}
+  .beats{margin-top:0}
+  .beat{min-height:72vh;min-height:72svh;align-items:flex-start;padding:16px var(--pad) 0}
+  .copy{width:100%;column-gap:20px}
+  .js-story .beats{margin-top:-56vh;margin-top:calc(0px - var(--stage))}
+  .js-story .copy{right:var(--pad);width:auto}
+  .copy h1{font-size:clamp(36px,9.6vw,56px)}
+  .copy h2{font-size:clamp(27px,7vw,40px)}
+  .copy p{font-size:17px;margin-top:14px}
+  .top{padding-top:10px;padding-bottom:10px}
+  .top nav{display:none}
+  .node{width:32px;height:32px;margin:-16px 0 0 -16px}
+  .node svg{width:16px;height:16px}
+  .phrase{font-size:13px}
+  .loader{left:var(--pad);right:auto;bottom:18px}
+}
+@media (prefers-reduced-motion:reduce){
+  html.js-story{scroll-snap-type:none}
+  .stage>canvas,.loader{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#film">Skip the 3D story</a>
+<header class="top">
+  <a class="brand" href="#top" aria-label="CompAnIon home"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect x="4" y="6" width="56" height="44" rx="12" fill="#2d2d2d"/><circle cx="23" cy="26" r="5" fill="#2cff05"/><circle cx="41" cy="26" r="5" fill="#bf00ff"/><rect x="24" y="36" width="16" height="5" rx="2.5" fill="#f2f2f2"/><rect x="26" y="53" width="12" height="5" rx="2.5" fill="#2d2d2d"/></svg><span>Comp<b>A</b>n<b>I</b>on</span></a>
+  <nav aria-label="Main">
+    <a href="#decide">How it decides</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#film">The film</a>
+    <a href="specs.html">Specs</a>
+  </nav>
+</header>
+<main>
+<section class="story" id="story" aria-label="How CompAnIon keeps a hacked device from taking over your home">
+  <div class="stage" id="stage" aria-hidden="true">
+    <img class="poster" src="poster.jpg" alt="">
+    <canvas id="gl"></canvas>
+    <svg id="net"></svg>
+    <div class="layer" id="nodes"></div>
+    <div class="layer" id="words"></div>
+    <div class="loader" id="loader"><span class="bar"><i></i></span><span>Loading the 3D model</span></div>
+  </div>
+  <div class="beats">
+    <article class="beat" data-k="hero" data-lit="all" id="top">
+      <div class="copy"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div>
+        <h1>One brain for every device in your home.</h1>
+        <p>CompAnIon runs your cameras, plugs, lights and sensors from your desk. Its power is split three ways, so even if someone breaks into the brain, they can’t take over your home.</p>
+        <div class="cta"><a class="btn" href="#film">Watch the film</a><a class="more" href="#decide">See how it decides</a></div>
+      </div></div>
+    </article>
+    <article class="beat" data-k="turn" data-lit="none">
+      <div class="copy"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div>
+        <h2>More than 120,000 home cameras in Korea were broken into.</h2>
+        <p>Police reported it in November 2025. Every plug, speaker and sensor on your Wi-Fi is another door. Here, the living room camera starts sending video out of the house.</p>
+      </div></div>
+    </article>
+    <article class="beat" data-k="exec" data-lit="exec" id="decide">
+      <div class="copy"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div>
+        <div class="tag exec"><b>Executive</b><span>Central AI</span></div>
+        <h2>It runs the house. It can’t act alone.</h2>
+        <p>The central AI manages every device and spots trouble, like an unknown login on the living room camera. For anything risky, all it can do is suggest.</p>
+      </div></div>
+    </article>
+    <article class="beat" data-k="audit" data-lit="audit">
+      <div class="copy"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div>
+        <div class="tag audit"><b>Audit</b><span>Number Auditor</span></div>
+        <h2>It checks, and it can’t be talked into anything.</h2>
+        <p>A second AI reviews the first. It never reads words, only numbers, so a command hidden in text has nothing to hold on to.</p>
+      </div></div>
+    </article>
+    <article class="beat" data-k="judge" data-lit="judge">
+      <div class="copy"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div>
+        <div class="tag judge"><b>Judiciary</b><span>Judge Chip</span></div>
+        <h2>It measures the air, then pulls the plug.</h2>
+        <p>A separate chip listens to the Wi-Fi itself instead of trusting the AIs. When a device starts leaking data, it cuts that device’s power.</p>
+      </div></div>
+    </article>
+    <article class="beat" data-k="hacked" data-lit="judge" id="brain">
+      <div class="copy"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div>
+        <h2>Hack the brain, and your home still holds.</h2>
+        <p>Say someone takes over the central AI. They get its voice, not its power. The switch sits on a separate, locked chip that measures the Wi-Fi itself and never takes orders from the brain.</p>
+      </div></div>
+    </article>
+    <article class="beat" data-k="holds" data-lit="judge">
+      <div class="copy"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div>
+        <h2>The last word is a button you press.</h2>
+        <p>Your lights, plugs and sensors keep running. The camera stays dark, and no app, password or AI can switch it back on. Only a press on the device can.</p>
+        <div class="press"><button class="approve" id="approve" type="button"><span class="cap" aria-hidden="true"></span>Press the approve button</button><p class="live" id="live" role="status" aria-live="polite"></p></div>
+      </div></div>
+    </article>
+    <article class="beat" data-k="inside" data-lit="none" id="privacy">
+      <div class="copy"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div>
+        <h2>CompAnIon has no camera.</h2>
+        <p>It guards your cameras without becoming one, and it makes every decision on the device, inside your home.</p>
+      </div></div>
+    </article>
+  </div>
+</section>
+
+<section class="band" id="film" aria-labelledby="film-h">
+  <div class="wrap">
+    <h2 id="film-h">Watch the film</h2>
+    <div class="film">
+      <button class="play" type="button" aria-label="Play the film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="#000"/></svg></button>
+      <small>[FILM, 3 TO 5 MIN]</small>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="team" aria-labelledby="team-h">
+  <div class="wrap team">
+    <div>
+      <h2 id="team-h">Made by Team CompAnIon</h2>
+      <p>[TEAM MEMBER NAMES AND ROLES]</p>
+      <p>Built for the Conrad Challenge 2026–27, Cyber-Technology and Security.</p>
+    </div>
+    <a class="specs" href="specs.html"><span><strong>Specs, experiments and sources</strong><span>All the numbers, on one page.</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</section>
+</main>
+<footer>
+  <span class="brand"><svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect x="4" y="6" width="56" height="44" rx="12" fill="#2d2d2d"/><circle cx="23" cy="26" r="5" fill="#2cff05"/><circle cx="41" cy="26" r="5" fill="#bf00ff"/><rect x="24" y="36" width="16" height="5" rx="2.5" fill="#f2f2f2"/><rect x="26" y="53" width="12" height="5" rx="2.5" fill="#2d2d2d"/></svg><span>Comp<b>A</b>n<b>I</b>on</span></span>
+  <span>© 2026 Team CompAnIon</span>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';
+const [url, out, W, H, full] = process.argv.slice(2);
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--hide-scrollbars'] });
+const p = await b.newPage();
+const logs = [];
+p.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
+await p.setViewport({ width: +W, height: +H, deviceScaleFactor: 1 });
+await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await new Promise((r) => setTimeout(r, 2500));
+const sw = await p.evaluate(() => document.documentElement.scrollWidth);
+await p.screenshot({ path: out, fullPage: full === 'full' });
+console.log('scrollWidth', sw, logs.join('\n'));
+await b.close();

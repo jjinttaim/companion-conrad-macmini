@@ -3,6 +3,7 @@ __pycache__/
 .DS_Store
 .pytest_cache/
 venv/
+node_modules/
 # built by `make -C firmware/host`
 build/companion-code-2026-12-10-macmini/firmware/host/judge_sim
 build/companion-code-2026-12-10-macmini/firmware/host/test_core
