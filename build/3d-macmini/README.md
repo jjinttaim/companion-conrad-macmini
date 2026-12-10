@@ -122,7 +122,9 @@ Same as the original: `DXF/half_mirror_161x120_3mm.dxf` (half mirror, 6 mm corne
 
 ## Assembly (core only; the judge box is unchanged)
 
-An illustrated assembly manual (PDF) for the Mac mini version is in preparation. The order, for now:
+The illustrated assembly manual is [`조립설명서/CompAnIon_조립설명서_맥미니.pdf`](%EC%A1%B0%EB%A6%BD%EC%84%A4%EB%AA%85%EC%84%9C/CompAnIon_%EC%A1%B0%EB%A6%BD%EC%84%A4%EB%AA%85%EC%84%9C_%EB%A7%A5%EB%AF%B8%EB%8B%88.pdf) (in Korean, A4 landscape, 26 pages: 16 steps for the core, 12 for the judge box, then cabling and setup; the code that draws it is in [`조립설명서/source/`](%EC%A1%B0%EB%A6%BD%EC%84%A4%EB%AA%85%EC%84%9C/source/)). Below is the same order in words only. The manual splits these 11 steps into 16.
+
+![Assembly manual, page 7: lowering the Mac mini in](%EC%A1%B0%EB%A6%BD%EC%84%A4%EB%AA%85%EC%84%9C/previews/page07_%EB%A7%A5%EB%AF%B8%EB%8B%88%EB%84%A3%EA%B8%B0.png)
 
 **Core base**
 

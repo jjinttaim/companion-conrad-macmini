@@ -1,0 +1,82 @@
+{
+ "out": "img/j08_io",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "judge_shell",
+    "foot_judge_*",
+    "relay_*",
+    "scr_relay_*",
+    "led_campower*",
+    "led_blocked*",
+    "lp_judge_*",
+    "judge_deck",
+    "esp_*",
+    "atecc_*",
+    "tape_atecc",
+    "ziptie",
+    "scr_deck_*"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "judge_io",
+    "dc_jacks",
+    "dc_jacks_metal"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    60
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 150,
+  "el": 28,
+  "pad": 0.04
+ },
+ "arrows": [
+  {
+   "a": [
+    -66,
+    47,
+    112
+   ],
+   "b": [
+    -66,
+    47,
+    66
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    66,
+    47,
+    112
+   ],
+   "b": [
+    66,
+    47,
+    66
+   ],
+   "kind": "move"
+  }
+ ],
+ "labels": []
+}

@@ -1,0 +1,253 @@
+{
+ "out": "img/f02_rear",
+ "res": [
+  2100,
+  1050
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "core_base",
+    "foot_core_*",
+    "lp_core_*",
+    "mini_*",
+    "panel_amoled",
+    "am_*",
+    "clip_*",
+    "sponge_*",
+    "scr_clip_*",
+    "led_exec*",
+    "led_audit*",
+    "led_judi*",
+    "hood_shell",
+    "flock",
+    "half_mirror",
+    "scr_hood_*",
+    "fpc_a1_*",
+    "usb_m_*",
+    "scr_top_*",
+    "scr_rear_*",
+    "hood_back",
+    "scr_back_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "judge_shell",
+    "foot_judge_*",
+    "relay_*",
+    "scr_relay_*",
+    "led_campower*",
+    "led_blocked*",
+    "lp_judge_*",
+    "judge_deck",
+    "esp_*",
+    "atecc_*",
+    "tape_atecc",
+    "ziptie",
+    "scr_deck_*",
+    "judge_io",
+    "dc_jacks",
+    "dc_jacks_metal",
+    "judge_lid",
+    "btn_cap",
+    "btn_body",
+    "btn_switch",
+    "btn_nut",
+    "judge_window",
+    "scr_win_*",
+    "scr_lid_*"
+   ],
+   "state": "new",
+   "offset": [
+    232.0,
+    -14.0,
+    0.0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "router_*"
+   ],
+   "state": "new",
+   "offset": [
+    -150.0,
+    20.0,
+    0.0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "fpc_a2_*",
+    "fpc_ribbon_conn",
+    "usb_cable_conn",
+    "led_lead_conn",
+    "led_bus",
+    "usb_c_disp_*",
+    "usb_c_led_*",
+    "usb_c_judge_*",
+    "jlink_*",
+    "lan_plug",
+    "lan_cable",
+    "rlan_plug",
+    "rwan_plug",
+    "wan_cable",
+    "pwr_plug",
+    "pwr_cable"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 200,
+  "el": 18,
+  "pad": 0.03
+ },
+ "arrows": [],
+ "labels": [
+  {
+   "p": [
+    152.0,
+    6.0,
+    53.2
+   ],
+   "id": "jlink"
+  },
+  {
+   "p": [
+    -17.0,
+    79.2,
+    27.4
+   ],
+   "id": "tb_judge"
+  },
+  {
+   "p": [
+    22.0,
+    80.2,
+    27.4
+   ],
+   "id": "lan"
+  },
+  {
+   "p": [
+    -141.5,
+    49.0,
+    11.75
+   ],
+   "id": "rlan"
+  },
+  {
+   "p": [
+    -161.0,
+    49.0,
+    11.75
+   ],
+   "id": "rwan"
+  },
+  {
+   "p": [
+    -129.0,
+    49.0,
+    10.8
+   ],
+   "id": "rpwr"
+  },
+  {
+   "p": [
+    40.0,
+    89.2,
+    26.4
+   ],
+   "id": "power"
+  },
+  {
+   "p": [
+    -250,
+    128,
+    3
+   ],
+   "id": "wan_end"
+  },
+  {
+   "p": [
+    96,
+    215,
+    3.2
+   ],
+   "id": "pwr_end"
+  },
+  {
+   "p": [
+    0,
+    84,
+    50
+   ],
+   "id": "inner"
+  },
+  {
+   "p": [
+    189.5,
+    34.7,
+    30.0
+   ],
+   "id": "jack_0"
+  },
+  {
+   "p": [
+    206.5,
+    34.7,
+    30.0
+   ],
+   "id": "jack_1"
+  },
+  {
+   "p": [
+    223.5,
+    34.7,
+    30.0
+   ],
+   "id": "jack_2"
+  },
+  {
+   "p": [
+    240.5,
+    34.7,
+    30.0
+   ],
+   "id": "jack_3"
+  },
+  {
+   "p": [
+    257.5,
+    34.7,
+    30.0
+   ],
+   "id": "jack_4"
+  },
+  {
+   "p": [
+    274.5,
+    34.7,
+    30.0
+   ],
+   "id": "jack_5"
+  }
+ ]
+}

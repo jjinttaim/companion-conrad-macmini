@@ -1,0 +1,80 @@
+{
+ "out": "img/j06_atecc",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "judge_deck",
+    "esp_*"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "tape_atecc"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    9
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "atecc_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    18
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "ziptie"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": -28,
+  "el": 40,
+  "pad": 0.05
+ },
+ "arrows": [
+  {
+   "a": [
+    -47,
+    -13,
+    76
+   ],
+   "b": [
+    -47,
+    -13,
+    56
+   ],
+   "kind": "move"
+  }
+ ],
+ "labels": []
+}

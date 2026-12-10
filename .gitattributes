@@ -3,3 +3,4 @@
 *.dxf -diff
 *.png binary
 *.ttf binary
+*.pdf binary

@@ -1,0 +1,155 @@
+{
+ "out": "img/c15_back",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "core_base",
+    "foot_core_*",
+    "lp_core_*",
+    "mini_*",
+    "panel_amoled",
+    "am_*",
+    "clip_*",
+    "sponge_*",
+    "scr_clip_*",
+    "led_exec*",
+    "led_audit*",
+    "led_judi*",
+    "hood_shell",
+    "flock",
+    "half_mirror",
+    "scr_hood_*",
+    "fpc_a1_*",
+    "usb_m_*",
+    "fpc_ribbon_free",
+    "usb_cable_free",
+    "led_lead_free",
+    "led_bus",
+    "scr_top_*",
+    "scr_rear_*"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "hood_back"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    46,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "scr_back_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    84,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 122,
+  "el": 22,
+  "pad": 0.04
+ },
+ "arrows": [
+  {
+   "a": [
+    -78.0,
+    135.70108996036387,
+    91.0
+   ],
+   "b": [
+    -78.0,
+    118.90108996036388,
+    91.0
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    78.0,
+    135.70108996036387,
+    91.0
+   ],
+   "b": [
+    78.0,
+    118.90108996036388,
+    91.0
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    -78.0,
+    135.70108996036387,
+    151.0
+   ],
+   "b": [
+    -78.0,
+    118.90108996036388,
+    151.0
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    78.0,
+    135.70108996036387,
+    151.0
+   ],
+   "b": [
+    78.0,
+    118.90108996036388,
+    151.0
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    -92,
+    112,
+    119.0
+   ],
+   "b": [
+    -92,
+    76,
+    119.0
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    92,
+    112,
+    119.0
+   ],
+   "b": [
+    92,
+    76,
+    119.0
+   ],
+   "kind": "move"
+  }
+ ],
+ "labels": []
+}

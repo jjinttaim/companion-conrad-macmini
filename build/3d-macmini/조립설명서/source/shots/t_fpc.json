@@ -1,0 +1,30 @@
+{
+ "out": "img/t_fpc",
+ "res": [
+  520,
+  420
+ ],
+ "samples": 8,
+ "items": [
+  {
+   "names": [
+    "fpc_a1_*",
+    "fpc_ribbon_free"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 130,
+  "el": 40,
+  "pad": 0.08
+ },
+ "arrows": [],
+ "labels": []
+}

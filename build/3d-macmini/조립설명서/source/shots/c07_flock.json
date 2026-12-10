@@ -1,0 +1,53 @@
+{
+ "out": "img/c07_flock",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "hood_shell"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "flock"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 62,
+  "el": 50,
+  "pad": 0.04
+ },
+ "arrows": [],
+ "labels": [],
+ "xform": {
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "pivot": [
+   0,
+   20,
+   117.0
+  ]
+ }
+}

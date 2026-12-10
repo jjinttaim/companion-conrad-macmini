@@ -1,0 +1,153 @@
+{
+ "out": "img/j11_lid",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "judge_shell",
+    "foot_judge_*",
+    "relay_*",
+    "scr_relay_*",
+    "led_campower*",
+    "led_blocked*",
+    "lp_judge_*",
+    "judge_deck",
+    "esp_*",
+    "atecc_*",
+    "tape_atecc",
+    "ziptie",
+    "scr_deck_*",
+    "judge_io",
+    "dc_jacks",
+    "dc_jacks_metal"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "judge_lid",
+    "btn_cap",
+    "btn_body",
+    "btn_switch",
+    "btn_nut",
+    "judge_window",
+    "scr_win_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    46
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "scr_lid_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    76
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": -30,
+  "el": 34,
+  "pad": 0.04
+ },
+ "arrows": [
+  {
+   "a": [
+    -73.0,
+    -43.0,
+    126.18108996036388
+   ],
+   "b": [
+    -73.0,
+    -43.0,
+    110.98108996036387
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    -73.0,
+    43.0,
+    126.18108996036388
+   ],
+   "b": [
+    -73.0,
+    43.0,
+    110.98108996036387
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    73.0,
+    -43.0,
+    126.18108996036388
+   ],
+   "b": [
+    73.0,
+    -43.0,
+    110.98108996036387
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    73.0,
+    43.0,
+    126.18108996036388
+   ],
+   "b": [
+    73.0,
+    43.0,
+    110.98108996036387
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    -88,
+    -50,
+    104
+   ],
+   "b": [
+    -88,
+    -50,
+    70
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    88,
+    -50,
+    104
+   ],
+   "b": [
+    88,
+    -50,
+    70
+   ],
+   "kind": "move"
+  }
+ ],
+ "labels": []
+}

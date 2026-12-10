@@ -1,0 +1,40 @@
+{
+ "out": "img/t_lid",
+ "res": [
+  520,
+  420
+ ],
+ "samples": 8,
+ "items": [
+  {
+   "names": [
+    "panel_amoled",
+    "am_*",
+    "clip_*",
+    "sponge_*",
+    "scr_clip_*",
+    "led_exec*",
+    "led_audit*",
+    "led_judi*",
+    "hood_shell",
+    "flock",
+    "half_mirror",
+    "scr_hood_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": -32,
+  "el": 30,
+  "pad": 0.06
+ },
+ "arrows": [],
+ "labels": []
+}

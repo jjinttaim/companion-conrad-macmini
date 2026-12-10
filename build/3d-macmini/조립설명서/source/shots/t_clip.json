@@ -1,0 +1,29 @@
+{
+ "out": "img/t_clip",
+ "res": [
+  520,
+  420
+ ],
+ "samples": 8,
+ "items": [
+  {
+   "names": [
+    "clip_R"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": -32,
+  "el": 48,
+  "pad": 0.08
+ },
+ "arrows": [],
+ "labels": []
+}

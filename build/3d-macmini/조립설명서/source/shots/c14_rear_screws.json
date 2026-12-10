@@ -1,0 +1,90 @@
+{
+ "out": "img/c14_rear_screws",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "core_base",
+    "foot_core_*",
+    "lp_core_*",
+    "mini_*",
+    "panel_amoled",
+    "am_*",
+    "clip_*",
+    "sponge_*",
+    "scr_clip_*",
+    "led_exec*",
+    "led_audit*",
+    "led_judi*",
+    "hood_shell",
+    "flock",
+    "half_mirror",
+    "scr_hood_*",
+    "fpc_a1_*",
+    "usb_m_*",
+    "fpc_ribbon_free",
+    "usb_cable_free",
+    "led_lead_free",
+    "led_bus",
+    "scr_top_*"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "scr_rear_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    40,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 150,
+  "el": 22,
+  "pad": 0.04
+ },
+ "arrows": [
+  {
+   "a": [
+    -68.5,
+    97.82108996036388,
+    62.0
+   ],
+   "b": [
+    -68.5,
+    77.02108996036388,
+    62.0
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    68.5,
+    97.82108996036388,
+    62.0
+   ],
+   "b": [
+    68.5,
+    77.02108996036388,
+    62.0
+   ],
+   "kind": "move"
+  }
+ ],
+ "labels": []
+}

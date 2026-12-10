@@ -1,0 +1,218 @@
+{
+ "out": "img/f01_hero",
+ "res": [
+  2000,
+  1150
+ ],
+ "samples": 28,
+ "items": [
+  {
+   "names": [
+    "core_base",
+    "foot_core_1",
+    "foot_core_2",
+    "foot_core_3",
+    "foot_core_4",
+    "mini_body",
+    "mini_foot",
+    "mini_ports",
+    "panel_amoled",
+    "am_frame",
+    "am_hdmi",
+    "am_pcb",
+    "am_usb",
+    "am_usb_dc",
+    "clip_L",
+    "clip_R",
+    "sponge_L",
+    "sponge_R",
+    "scr_clip_1",
+    "scr_clip_2",
+    "led_exec",
+    "led_exec_legs",
+    "led_audit",
+    "led_audit_legs",
+    "led_judi",
+    "led_judi_legs",
+    "hood_shell",
+    "flock",
+    "half_mirror",
+    "scr_hood_1",
+    "scr_hood_2",
+    "scr_hood_3",
+    "scr_hood_4",
+    "fpc_a1_conn",
+    "fpc_a1_pcb",
+    "fpc_a1_plug",
+    "usb_m_body",
+    "usb_m_tip",
+    "scr_top_1",
+    "scr_top_2",
+    "scr_rear_1",
+    "scr_rear_2",
+    "hood_back",
+    "scr_back_1",
+    "scr_back_2",
+    "scr_back_3",
+    "scr_back_4"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "am_glass"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true,
+   "mat": "face"
+  },
+  {
+   "names": [
+    "judge_shell",
+    "foot_judge_1",
+    "foot_judge_2",
+    "foot_judge_3",
+    "foot_judge_4",
+    "relay_cubes",
+    "relay_pcb",
+    "relay_pins",
+    "relay_screwheads",
+    "relay_small",
+    "relay_terms",
+    "scr_relay_1",
+    "scr_relay_2",
+    "scr_relay_3",
+    "scr_relay_4",
+    "led_campower",
+    "led_campower_legs",
+    "led_blocked",
+    "led_blocked_legs",
+    "lp_judge_2",
+    "judge_deck",
+    "esp_ant",
+    "esp_btns",
+    "esp_can",
+    "esp_headers",
+    "esp_pcb",
+    "esp_pins",
+    "esp_usbc",
+    "atecc_chip",
+    "atecc_pcb",
+    "tape_atecc",
+    "ziptie",
+    "scr_deck_1",
+    "scr_deck_2",
+    "scr_deck_3",
+    "judge_io",
+    "dc_jacks",
+    "dc_jacks_metal",
+    "judge_lid",
+    "btn_cap",
+    "btn_body",
+    "btn_switch",
+    "btn_nut",
+    "judge_window",
+    "scr_win_1",
+    "scr_win_2",
+    "scr_win_3",
+    "scr_win_4",
+    "scr_lid_1",
+    "scr_lid_2",
+    "scr_lid_3",
+    "scr_lid_4"
+   ],
+   "state": "new",
+   "offset": [
+    232.0,
+    -14.0,
+    0.0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "router_*"
+   ],
+   "state": "new",
+   "offset": [
+    -150.0,
+    20.0,
+    0.0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "lp_core_1"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true,
+   "mat": "glow_green"
+  },
+  {
+   "names": [
+    "lp_core_2"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true,
+   "mat": "glow_purple"
+  },
+  {
+   "names": [
+    "lp_core_3"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true,
+   "mat": "glow_white"
+  },
+  {
+   "names": [
+    "lp_judge_1"
+   ],
+   "state": "new",
+   "offset": [
+    232.0,
+    -14.0,
+    0.0
+   ],
+   "fit": true,
+   "mat": "glow_white"
+  }
+ ],
+ "cam": {
+  "az": -26,
+  "el": 18,
+  "pad": 0.03
+ },
+ "arrows": [],
+ "labels": [],
+ "face_image": "face.png",
+ "face_flip_v": true,
+ "face_strength": 3.0
+}

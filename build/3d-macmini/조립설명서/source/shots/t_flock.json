@@ -1,0 +1,29 @@
+{
+ "out": "img/t_flock",
+ "res": [
+  520,
+  420
+ ],
+ "samples": 8,
+ "items": [
+  {
+   "names": [
+    "flock"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 62,
+  "el": 50,
+  "pad": 0.04
+ },
+ "arrows": [],
+ "labels": []
+}

@@ -1,0 +1,82 @@
+{
+ "out": "img/j09_button",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "judge_lid"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "btn_cap",
+    "btn_body",
+    "btn_switch"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    40
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "btn_nut"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    -36
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": -30,
+  "el": 22,
+  "pad": 0.04
+ },
+ "arrows": [
+  {
+   "a": [
+    88,
+    0,
+    118
+   ],
+   "b": [
+    88,
+    0,
+    74
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    74,
+    0,
+    14
+   ],
+   "b": [
+    74,
+    0,
+    54
+   ],
+   "kind": "move"
+  }
+ ],
+ "labels": []
+}

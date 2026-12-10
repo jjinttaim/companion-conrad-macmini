@@ -1,0 +1,105 @@
+{
+ "out": "img/c12_lower",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "core_base",
+    "foot_core_*",
+    "lp_core_*",
+    "mini_*"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "panel_amoled",
+    "am_*",
+    "clip_*",
+    "sponge_*",
+    "scr_clip_*",
+    "led_exec*",
+    "led_audit*",
+    "led_judi*",
+    "hood_shell",
+    "flock",
+    "half_mirror",
+    "scr_hood_*",
+    "fpc_a1_*",
+    "usb_m_*",
+    "fpc_ribbon_free",
+    "usb_cable_free",
+    "led_lead_free",
+    "led_bus"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    84.0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 148,
+  "el": 24,
+  "pad": 0.04
+ },
+ "arrows": [
+  {
+   "a": [
+    -96,
+    40,
+    143.0
+   ],
+   "b": [
+    -96,
+    40,
+    81.0
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    96,
+    40,
+    143.0
+   ],
+   "b": [
+    96,
+    40,
+    81.0
+   ],
+   "kind": "move"
+  }
+ ],
+ "labels": [
+  {
+   "p": [
+    -12,
+    100,
+    134.0
+   ],
+   "id": "cables"
+  },
+  {
+   "p": [
+    30,
+    70,
+    40
+   ],
+   "id": "window"
+  }
+ ]
+}

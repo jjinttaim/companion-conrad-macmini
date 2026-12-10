@@ -1,0 +1,29 @@
+{
+ "out": "img/t_window",
+ "res": [
+  520,
+  420
+ ],
+ "samples": 8,
+ "items": [
+  {
+   "names": [
+    "judge_window"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": -32,
+  "el": 48,
+  "pad": 0.08
+ },
+ "arrows": [],
+ "labels": []
+}

@@ -1,0 +1,89 @@
+{
+ "out": "img/c13_top_screws",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "core_base",
+    "foot_core_*",
+    "lp_core_*",
+    "mini_*",
+    "panel_amoled",
+    "am_*",
+    "clip_*",
+    "sponge_*",
+    "scr_clip_*",
+    "led_exec*",
+    "led_audit*",
+    "led_judi*",
+    "hood_shell",
+    "flock",
+    "half_mirror",
+    "scr_hood_*",
+    "fpc_a1_*",
+    "usb_m_*",
+    "fpc_ribbon_free",
+    "usb_cable_free",
+    "led_lead_free",
+    "led_bus"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "scr_top_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    40
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": -30,
+  "el": 38,
+  "pad": 0.04
+ },
+ "arrows": [
+  {
+   "a": [
+    -77.5,
+    -62.5,
+    97.82108996036388
+   ],
+   "b": [
+    -77.5,
+    -62.5,
+    77.02108996036388
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    77.5,
+    -62.5,
+    97.82108996036388
+   ],
+   "b": [
+    77.5,
+    -62.5,
+    77.02108996036388
+   ],
+   "kind": "move"
+  }
+ ],
+ "labels": []
+}

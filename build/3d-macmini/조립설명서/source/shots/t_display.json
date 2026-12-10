@@ -1,0 +1,33 @@
+{
+ "out": "img/t_display",
+ "res": [
+  520,
+  420
+ ],
+ "samples": 8,
+ "items": [
+  {
+   "names": [
+    "panel_amoled",
+    "am_*",
+    "clip_*",
+    "sponge_*",
+    "scr_clip_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": -32,
+  "el": 30,
+  "pad": 0.06
+ },
+ "arrows": [],
+ "labels": []
+}

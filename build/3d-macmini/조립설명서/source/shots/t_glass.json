@@ -1,0 +1,29 @@
+{
+ "out": "img/t_glass",
+ "res": [
+  520,
+  420
+ ],
+ "samples": 8,
+ "items": [
+  {
+   "names": [
+    "half_mirror"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": -20,
+  "el": 20,
+  "pad": 0.06
+ },
+ "arrows": [],
+ "labels": []
+}

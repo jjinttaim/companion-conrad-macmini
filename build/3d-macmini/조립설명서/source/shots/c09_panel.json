@@ -1,0 +1,89 @@
+{
+ "out": "img/c09_panel",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "hood_shell",
+    "flock",
+    "half_mirror"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "panel_amoled",
+    "am_*",
+    "clip_*",
+    "sponge_*",
+    "scr_clip_*",
+    "led_exec*",
+    "led_audit*",
+    "led_judi*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    -48
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 62,
+  "el": 50,
+  "pad": 0.04
+ },
+ "arrows": [
+  {
+   "a": [
+    -92,
+    14,
+    33.0
+   ],
+   "b": [
+    -92,
+    14,
+    65.0
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    92,
+    14,
+    33.0
+   ],
+   "b": [
+    92,
+    14,
+    65.0
+   ],
+   "kind": "move"
+  }
+ ],
+ "labels": [],
+ "xform": {
+  "rot": [
+   0,
+   180,
+   0
+  ],
+  "pivot": [
+   0,
+   20,
+   117.0
+  ]
+ }
+}

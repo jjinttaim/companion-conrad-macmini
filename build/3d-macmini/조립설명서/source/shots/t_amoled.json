@@ -1,0 +1,29 @@
+{
+ "out": "img/t_amoled",
+ "res": [
+  520,
+  420
+ ],
+ "samples": 8,
+ "items": [
+  {
+   "names": [
+    "am_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 150,
+  "el": -40,
+  "pad": 0.06
+ },
+ "arrows": [],
+ "labels": []
+}

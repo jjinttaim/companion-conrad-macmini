@@ -1,0 +1,106 @@
+{
+ "out": "img/c03_mini",
+ "res": [
+  1500,
+  1100
+ ],
+ "samples": 10,
+ "items": [
+  {
+   "names": [
+    "core_base"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  },
+  {
+   "names": [
+    "foot_core_*",
+    "lp_core_*"
+   ],
+   "state": "old",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": false
+  },
+  {
+   "names": [
+    "mini_*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    78.0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": 150,
+  "el": 30,
+  "pad": 0.04
+ },
+ "arrows": [
+  {
+   "a": [
+    -76,
+    4,
+    108.36
+   ],
+   "b": [
+    -76,
+    4,
+    67.8
+   ],
+   "kind": "move"
+  },
+  {
+   "a": [
+    76,
+    4,
+    108.36
+   ],
+   "b": [
+    76,
+    4,
+    67.8
+   ],
+   "kind": "move"
+  }
+ ],
+ "labels": [
+  {
+   "p": [
+    0,
+    67.2,
+    105.4
+   ],
+   "id": "ports"
+  },
+  {
+   "p": [
+    -50,
+    62,
+    80.4
+   ],
+   "id": "power"
+  },
+  {
+   "p": [
+    0,
+    68.6,
+    30
+   ],
+   "id": "window"
+  }
+ ]
+}

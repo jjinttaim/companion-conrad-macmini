@@ -1,0 +1,29 @@
+{
+ "out": "img/t_led_w",
+ "res": [
+  520,
+  420
+ ],
+ "samples": 8,
+ "items": [
+  {
+   "names": [
+    "led_judi*"
+   ],
+   "state": "new",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "fit": true
+  }
+ ],
+ "cam": {
+  "az": -60,
+  "el": 24,
+  "pad": 0.06
+ },
+ "arrows": [],
+ "labels": []
+}
