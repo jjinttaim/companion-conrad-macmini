@@ -22,7 +22,7 @@ The Raspberry Pi version stays as it was in the main project repository ([jjintt
 
 | Folder | What | Status |
 |---|---|---|
-| [`build/3d-macmini/`](build/3d-macmini/) | 3D print files (STL, STEP, DXF), previews, CadQuery script | done (2026-12-10) |
+| [`build/3d-macmini/`](build/3d-macmini/) | 3D print files (STL, STEP, DXF), previews, CadQuery script | revision 2 (2026-12-10): the core base and top panel were redesigned so that the Mac mini drops straight in and the lid is screwed on from the top and the rear. **Print the `_v2` files**; the revision 1 base and panel are only in the git history. Nothing has been printed or test-fitted yet |
 | [`build/purchase-macmini/`](build/purchase-macmini/) | purchase list with links and check boxes (Korean `.xlsx`) and its generator | done; the router is listed with its price still to be confirmed, and the USB-C cables are still to be added |
 | [`build/companion-code-2026-12-10-macmini/`](build/companion-code-2026-12-10-macmini/) | all of the code: the Raspberry Pi edition as it was, plus the Mac mini edition (macOS install scripts, router scripts, the parts of the program that differ on macOS, tests) | written and tested with stand-ins (2026-12-10); **not yet run on a real Mac or router** |
 | assembly manual, website | Mac mini versions | in progress |

@@ -61,13 +61,16 @@ for side, lab, H_tot, B in (("old", "v1  (Raspberry Pi 5 inside)", 148, 56), ("n
     # base height on the right
     x2 = rb[0] + 40
     ext_line(d, (rbase[0] + 4, rbase[1]), (x2 + 16, rbase[1]))
-    dim_v(d, x2, rbase[1], rb[1], f"base {B}", "right", col, F(BOLD, 40))
+    dim_v(d, x2, rbase[1], rb[1], f"{B}", "right", col, F(BOLD, 40))
+    ymid = (rbase[1] + rb[1]) / 2 - 22
+    d.rectangle([x2 + 14, ymid - 40, x2 + 22 + d.textlength("base", font=F(SEMI, 30)) + 8, ymid - 2], fill=cv.getpixel((int(x2 + 60), int(ymid - 60))))
+    d.text((x2 + 22, ymid - 40), "base", font=F(SEMI, 30), fill=col)
     # width under
     dim_h(d, lb[1] + 60, lb[0], rb[0], "170", INK, F(SEMI, 34))
     tw = d.textlength(lab, font=F(BOLD, 44))
     d.text(((lb[0] + rb[0]) / 2 - tw / 2, lb[1] + 110), lab, font=F(BOLD, 44), fill=col)
 notes = ["+15 mm taller base: the Mac mini (50 mm) stands on the floor under the 5.5\" AMOLED.",
-         "LEDs move up above the Mac mini; the speaker grille becomes a taller air-intake grille.",
+         "LEDs move up above the Mac mini (their holder hangs from the top panel); the speaker grille becomes a taller air-intake grille.",
          "Units: mm.  Total height 148 -> 163.  Prints in one piece on a Bambu Lab P1S (256 mm bed)."]
 for i, t in enumerate(notes):
     d.text((80, H + top_pad + 175 + i * 46), t, font=F(SEMI, 32), fill=INK if i == 0 else MUTED)
@@ -85,31 +88,52 @@ def P(k): return (a[k][0], a[k][1] + top_pad)
 d.text((70, 40), "Section through the core (cut at x = -12 mm, seen from the left)", font=F(BOLD, 56), fill=INK)
 d.text((72, 118), "rear on the left, front on the right.  Mac mini and display are dummies at their real sizes.", font=F(SEMI, 32), fill=MUTED)
 
+Q = []
 def callout(anchor, text_lines, tx, ty, col=INK, dot=True):
-    f1 = F(BOLD, 34); f2 = F(SEMI, 29)
-    w = max(d.textlength(text_lines[0], font=f1), *[d.textlength(t, font=f2) for t in text_lines[1:]] or [0])
-    h = 44 + 38 * (len(text_lines) - 1)
-    # leader from the nearest box edge
-    bx = tx if anchor[0] > tx + w else (tx + w if anchor[0] > tx else tx)
-    by = ty + 22
-    if tx <= anchor[0] <= tx + w:
-        bx = anchor[0]; by = ty + h if anchor[1] > ty else ty
-    d.line([(bx, by), anchor], fill=col, width=3)
-    if dot:
-        d.ellipse([anchor[0] - 7, anchor[1] - 7, anchor[0] + 7, anchor[1] + 7], fill=col)
-    d.rectangle([tx - 12, ty - 6, tx + w + 12, ty + h + 4], fill=BG)
-    d.text((tx, ty), text_lines[0], font=f1, fill=col)
-    for i, t in enumerate(text_lines[1:]):
-        d.text((tx, ty + 44 + 38 * i), t, font=f2, fill=MUTED)
+    """queue one callout; flush() draws every leader line first and the label boxes on top"""
+    Q.append((anchor, text_lines, tx, ty, col, dot))
 
+def flush():
+    f1 = F(BOLD, 34); f2 = F(SEMI, 29)
+    geo = []
+    for i, (anchor, text_lines, tx, ty, col, dot) in enumerate(Q):
+        w = max([d.textlength(text_lines[0], font=f1)] + [d.textlength(t, font=f2) for t in text_lines[1:]])
+        h = 44 + 38 * (len(text_lines) - 1)
+        if tx + w + 12 > cv.size[0] - 16:            # keep the whole label on the picture
+            tx = cv.size[0] - 16 - 12 - w
+            Q[i] = (anchor, text_lines, tx, ty, col, dot)
+        # leader starts on the box edge that faces the anchor
+        if anchor[0] > tx + w + 12:
+            bx, by = tx + w + 12, ty + 22
+        elif anchor[0] < tx - 12:
+            bx, by = tx - 12, ty + 22
+        else:
+            bx, by = anchor[0], (ty + h + 4 if anchor[1] > ty else ty - 6)
+        geo.append((w, h, bx, by))
+    for (anchor, text_lines, tx, ty, col, dot), (w, h, bx, by) in zip(Q, geo):
+        d.line([(bx, by), anchor], fill=col, width=3)
+        if dot:
+            d.ellipse([anchor[0] - 7, anchor[1] - 7, anchor[0] + 7, anchor[1] + 7], fill=col)
+    for (anchor, text_lines, tx, ty, col, dot), (w, h, bx, by) in zip(Q, geo):
+        assert tx - 12 >= 0 and tx + w + 12 <= cv.size[0], ("label off the picture", text_lines[0], tx + w + 12, cv.size[0])
+        d.rectangle([tx - 12, ty - 6, tx + w + 12, ty + h + 4], fill=BG)
+        d.text((tx, ty), text_lines[0], font=f1, fill=col)
+        for i, t in enumerate(text_lines[1:]):
+            d.text((tx, ty + 44 + 38 * i), t, font=f2, fill=MUTED)
+    Q.clear()
+
+AD = (P("adapter")[0] + 36, P("adapter")[1] - 16)     # right half of the adapter block, clear of the two rear dots
 callout(P("mirror"), ["half mirror, hood", "unchanged"], 1520, 330)
 callout(P("pcb"), ["5.5\" AMOLED, ports to the REAR", "panel underside at 68 mm"], 1480, 560)
-callout(P("adapter"), ["HDMI socket + FPC adapter", "3.1 mm above the Mac mini"], 40, 640, GREEN)
-callout(P("slot"), ["5 mm cable slot (rear)", "HDMI ribbon + 2 USB go out", "and plug into the Mac mini"], 40, 830)
-callout(P("tongue"), ["top-panel tongue", "closes the rear window"], 40, 470)
+callout(P("tongue"), ["top-panel tongue", "closes the rear window"], 40, 600)
+callout(AD, ["HDMI socket + FPC adapter", "3.1 mm above the Mac mini"], 40, 985, GREEN)
+callout(P("slot"), ["5 mm cable slot (rear)", "HDMI ribbon + 2 USB go out", "and plug into the Mac mini"], 40, 1120)
 callout(P("mini"), ["Mac mini M4", "127 x 127 x 50, on the floor"], 860, 1500 - 120 + top_pad - 60)
-callout(P("exhaust"), ["air OUT: rear of the foot", "-> open rear window"], 40, 1300, RED)
+callout(P("exhaust"), ["air OUT: rear of the foot", "-> open rear window"], 40, 1330, RED)
 callout(P("front"), ["air IN: front grille + side slots", "-> front and sides of the foot"], 1440, 1380, (40, 90, 200))
+callout(P("ledbar"), ["LED holder: part of the top panel", "comes off with the lid, so the", "Mac mini drops straight in"], 1400, 760, GREEN)
+callout(P("topscrew"), ["M3 x 12 from the top (2, front)"], 1480, 1010)
+flush()
 cv.save(f"{OUT}/section.png", optimize=True)
 
 # ---------------------------------------------------------------- rear
@@ -125,6 +149,8 @@ callout(P("window"), ["rear window 116 x 55", "all ports + exhaust open"], 80, 1
 callout(P("tongue"), ["top-panel tongue"], 1250, 420)
 callout(P("slot"), ["5 mm cable slot"], 1250, 560)
 callout(P("power_btn"), ["power button: under the mini,", "reach in at the bottom right"], 1300, 1300, GREEN)
+callout(P("rearscrew"), ["M3 x 10 from the rear (2)", "hold the lid to the rear wall"], 1250, 700, GREEN)
+flush()
 cv.save(f"{OUT}/rear.png", optimize=True)
 
 # ---------------------------------------------------------------- exploded
@@ -137,13 +163,13 @@ cv = Image.new("RGB", (W + right_pad, H), BG); cv.paste(im, (0, 0)); d = ImageDr
 def P(k): return tuple(a[k])
 X0 = W + 40
 d.text((X0, 110), "CompAnIon core, Mac mini version", font=F(BOLD, 52), fill=INK)
-d.text((X0 + 2, 182), "exploded view (judge box unchanged)", font=F(SEMI, 32), fill=MUTED)
+d.text((X0 + 2, 182), "exploded view, revision 2 (judge box unchanged)", font=F(SEMI, 32), fill=MUTED)
 items = [("hoodback", "hood_back_plate.stl", True), ("hood", "hood_shell.stl", True),
          ("mirror", "half mirror, 3 mm acrylic (laser cut)", False),
-         ("panel", "core_top_panel_AMOLED55_macmini.stl  (new)", True),
+         ("panel", "core_top_panel_AMOLED55_macmini_v2.stl", True),
          ("disp", "5.5\" AMOLED, ports to the rear (bought)", False),
          ("mini", "Mac mini M4 (team's own)", False),
-         ("base", "core_base_macmini.stl  (new)", True)]
+         ("base", "core_base_macmini_v2.stl", True)]
 for i, (k, lab, printed) in enumerate(items):
     n = str(i + 1)
     y = 280 + i * 64
@@ -160,5 +186,12 @@ for i, (k, lab, printed) in enumerate(items):
 y = 280 + len(items) * 64 + 30
 d.rectangle([X0, y, X0 + 40, y + 40], fill=INK); d.text((X0 + 60, y), "printed (STL)", font=F(SEMI, 32), fill=INK)
 d.rectangle([X0 + 360, y, X0 + 400, y + 40], fill=(150, 150, 150)); d.text((X0 + 420, y), "bought / own", font=F(SEMI, 32), fill=MUTED)
+notes = ["4: the LED holder hangs under the front edge of the top panel.",
+         "Two M3 x 12 screws from the top (front corners) and two",
+         "M3 x 10 from the rear hold the lid. Nothing is screwed",
+         "from below, so the core never has to be turned over",
+         "with the Mac mini inside."]
+for i, t in enumerate(notes):
+    d.text((X0, y + 90 + i * 44), t, font=F(SEMI, 30), fill=MUTED)
 cv.save(f"{OUT}/exploded.png", optimize=True)
 print(sorted(os.listdir(OUT)))

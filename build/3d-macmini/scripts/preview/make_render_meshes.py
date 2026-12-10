@@ -50,6 +50,11 @@ exp(m.rrect_prism(0, m.SCREEN_Y, ox, oy, 4.0, m.TP_Z0 - 2.4, m.TP_Z0), "amoled_p
 exp(m.rrect_prism(-0.7, m.SCREEN_Y, 132.0, 71.5, 2.0, m.TP_Z0 - 4.8, m.TP_Z0 - 3.2), "amoled_pcb")
 exp(m.box(-19.5, -4.5, m.SCREEN_Y + 16.4, m.SCREEN_Y + 29.1, m.TP_Z0 - m.DISP_DEPTH, m.TP_Z0 - 4.8), "amoled_hdmi")
 exp(m.box(-23.0, -1.0, m.SCREEN_Y + 29.1, m.SCREEN_Y + 29.1 + 18.0, m.TP_Z0 - m.DISP_DEPTH - m.HDMI_ADAPTER, m.TP_Z0 - 4.8 - 1.0), "fpc_adapter")
+# panel screws (revision 2): two M3 x 12 button heads on top at the front corners, two M3 x 10 at the rear
+heads = [m.zcyl(x, y, m.BH, m.BH + 1.65, 5.7) for (x, y) in m.FRONT_COLS]
+heads += [m.cyl(2.85, (sx * m.REAR_SCREW_X, m.BD / 2, m.REAR_SCREW_Z), (0, 1, 0), 1.65) for sx in (-1, 1)]
+exp(m.fuse_all(heads), "panel_screws")
+exp(m.fuse_all([m.led_dummy(x) for x in m.LED_X]), "leds")
 # light pipes in place
 lp = m.fuse_all([m.box(x - 2.85, x + 2.85, -m.BD / 2 + 0.2, -m.BD / 2 + 5.2, m.LED_Z - 2.85, m.LED_Z + 2.85) for x in m.LED_X])
 exp(lp, "lightpipes")
@@ -60,7 +65,7 @@ XC = -12.0
 keep = m.box(XC, 300, -300, 300, -10, 400)
 mini_full = cq.importers.importStep if False else None
 import trimesh
-secs = {"base": base, "panel": panel, "hood": hood, "hoodback": back, "mirror": m.half_mirror(),
+secs = {"panel_screws": m.fuse_all(heads), "leds": m.fuse_all([m.led_dummy(x) for x in m.LED_X]), "base": base, "panel": panel, "hood": hood, "hoodback": back, "mirror": m.half_mirror(),
         "mini": body, "minifoot": foot,
         "amoled_panel": m.rrect_prism(0, m.SCREEN_Y, ox, oy, 4.0, m.TP_Z0 - 2.4, m.TP_Z0),
         "amoled_pcb": m.rrect_prism(-0.7, m.SCREEN_Y, 132.0, 71.5, 2.0, m.TP_Z0 - 4.8, m.TP_Z0 - 3.2),

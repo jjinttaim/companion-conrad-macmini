@@ -145,6 +145,8 @@ def new_assembly(cut=False, loc=(0, 0, 0), with_inside=True, exploded=None):
         imp(f"{RM}/amoled_pcb.stl", PCB(), L("disp"), "amoled_pcb")
         imp(f"{RM}/amoled_hdmi.stl", STEEL(), L("disp"), "amoled_hdmi")
         imp(f"{RM}/fpc_adapter.stl", GREENPCB(), L("disp"), "fpc_adapter")
+    if not cut:
+        imp(f"{RM}/panel_screws.stl", STEEL(), L("panel"), "panel_screws")
     led_pipes(L("base"))
     return objs
 
@@ -189,7 +191,8 @@ if "rear" in which:
     new_assembly()
     camera((-0.33, 0.56, 0.22), (0.0, 0.03, 0.055), lens=50, res=(1800, 1300))
     pts = {"window": (0.0, 0.070, 0.030), "tongue": (0.03, 0.0705, 0.066), "slot": (0.0, 0.0705, 0.055),
-           "power_btn": (-0.050, 0.060, 0.0024), "ports": (0.0, 0.0675, 0.026)}
+           "power_btn": (-0.050, 0.060, 0.0024), "ports": (0.0, 0.0675, 0.026),
+           "rearscrew": (-0.0685, 0.0717, 0.062), "rearscrew2": (0.0685, 0.0717, 0.062), "topscrew": (-0.0775, -0.0625, 0.0727)}
     render("rear", pts)
 
 if "section" in which:
@@ -205,13 +208,16 @@ if "section" in which:
     imp(f"{RM}/amoled_pcb_sec.stl", PCB(), (0, 0, 0), "amoled_pcb")
     imp(f"{RM}/amoled_hdmi_sec.stl", STEEL(), (0, 0, 0), "amoled_hdmi")
     imp(f"{RM}/fpc_adapter_sec.stl", GREENPCB(), (0, 0, 0), "fpc_adapter")
+    imp(f"{RM}/panel_screws_sec.stl", STEEL(), (0, 0, 0), "panel_screws")
+    imp(f"{RM}/leds_sec.stl", mat("LED_clear", (0.9, 0.95, 1.0), 0.2), (0, 0, 0), "leds")
+    led_pipes((0, 0, 0))
     camera((-0.60, -0.16, 0.12), (0.0, 0.0, 0.080), lens=60, res=(2000, 1500))
     pts = {"mini": (-0.012, 0.0, 0.030), "mini_top": (-0.012, -0.03, 0.0524), "adapter": (-0.012, 0.055, 0.0555),
            "pcb": (-0.012, 0.0, 0.0632), "panel": (-0.012, -0.05, 0.0695), "tongue": (-0.012, 0.0685, 0.064),
            "slot": (-0.012, 0.0685, 0.055), "mirror": (-0.012, 0.03, 0.11), "hood": (-0.012, -0.0285, 0.15),
            "floor": (-0.012, -0.0, 0.0012), "front": (-0.012, -0.0686, 0.03), "base_top": (-0.012, -0.0686, 0.071),
            "top": (-0.012, -0.03, 0.163), "ground": (-0.012, -0.0686, 0.0), "foot": (-0.012, 0.04, 0.003),
-           "exhaust": (-0.012, 0.068, 0.004)}
+           "exhaust": (-0.012, 0.068, 0.004), "ledbar": (0.016, -0.062, 0.0615), "topscrew": (0.0775, -0.0625, 0.0727)}
     render("section", pts)
 
 if "exploded" in which:

@@ -1,0 +1,13 @@
+python3 insert_check_rev1.py 10 59    (needs shapely)
+
+LED bar depth 10.0 mm, rear ledges start at |x| = 59.0
+r = plan corner radius of the Mac mini; grow = extra size of the Mac mini per side (mm)
+cell = smallest tilt that works:  F = front edge first (rear up),  R = rear edge first (front up),  - = does not go in
+   r   grow 0.0         grow 0.3         grow 0.6         grow 1.0         grow 1.5         
+    8  F-   R-          F-   R-          F-   R-          F-   R-          F-   R-    
+   12  F-   R-          F-   R-          F-   R-          F-   R-          F-   R-    
+   16  F-   R-          F-   R-          F-   R-          F-   R-          F-   R-    
+   20  F0   R0          F0   R0          F-   R-          F-   R-          F-   R-    
+   24  F0   R0          F0   R0          F0   R0          F0   R0          F0   R0    
+   28  F0   R0          F0   R0          F0   R0          F0   R0          F0   R0    
+   32  F0   R0          F0   R0          F0   R0          F0   R0          F0   R0    

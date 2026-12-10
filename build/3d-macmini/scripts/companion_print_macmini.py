@@ -1,10 +1,10 @@
 """
-CompAnIon prototype - 3D print parts, MAC MINI version (CadQuery 2.8)
+CompAnIon prototype - 3D print parts, MAC MINI version, revision 2 (CadQuery 2.8)
 
 Same as build/3d/print/scripts/companion_print.py, except that the AI core base now
 holds the team's Apple Mac mini (M4, 2024: 127 x 127 x 50 mm) instead of a Raspberry Pi 5.
 
-What changed (everything else is the original design):
+What changed from the original design (everything else is the original design):
   * core base 56 -> 71 mm tall (the Mac mini is 50 mm tall and sits under the display)
   * rear wall: one big window (116 mm wide) that shows the Mac mini's back, so every rear
     port (power, Ethernet, HDMI, 3 x Thunderbolt) and the exhaust at the bottom rear of its
@@ -17,6 +17,20 @@ What changed (everything else is the original design):
   * side walls: low intake slots on the front half (nothing near the rear exhaust)
   * top-panel columns moved to the four corners (the old rear-middle column hit the Mac mini)
   * AMOLED top panel only (the purchase list uses the 5.5" AMOLED)
+
+Revision 2 (2026-12-10, found while writing the assembly manual):
+  * The Mac mini must drop STRAIGHT DOWN into the open base. In revision 1 the LED holder bar
+    on the front wall overhung its front edge by 2.6 mm and the rear ledges overhung its rear
+    corners, so it only went in if its plan corners were rounder than about 20 mm (not measured).
+    Now nothing in the base overhangs the Mac mini's footprint:
+      - the LED holder bar hangs from the TOP PANEL (it comes down behind the front wall with
+        the panel; slots in its underside pass over the light pipes glued into the wall)
+      - the rear ledges are gone (the panel is screwed to the rear wall instead)
+  * No more screws from underneath. Revision 1 wanted the finished core turned upside down
+    to drive four M3 x 12 through the floor - with a 0.7 kg Mac mini loose inside, resting on
+    the display. Now: two M3 x 12 from the TOP at the front corners, two M3 x 10 from the REAR
+    through the wall posts into two blocks under the panel. The core stays upright, and the
+    lid (hood + panel + display + LEDs) lifts off whenever the Mac mini is needed elsewhere.
 
 All numbers are millimetres. Parts are modelled in ASSEMBLY coordinates (core centred at
 x = y = 0, base bottom at z = 0, front = -y), then rotated into PRINT orientation for export.
@@ -97,13 +111,24 @@ SCREEN_Y = GLASS_C - HOOD_WIN_Z                    # 14: image centred in hood w
 AMOLED = dict(name="amoled", x=0.0, active=(121.76, 68.70), win=(124.0, 70.4),
               outline=(140.4, 74.76), thick=4.8)
 
-# columns that take the top panel screws from below (M3 x 12): now the four corners
+# columns under the four corners of the top panel. The two FRONT ones take an M3 x 12 from
+# the top (through the panel); the two rear ones only carry the panel.
 COLS = [(-77.5, -62.5), (77.5, -62.5), (77.5, 62.5), (-77.5, 62.5)]
-COL_TOP = TP_Z0 - 6.0                 # 62; panel boss 62..68
+FRONT_COLS = COLS[:2]
+COL_TOP = TP_Z0 - 0.2                 # 67.8: 0.2 mm under the panel, so the lid always seats on the wall
+                                      # tops and the front ledge; the screws close the last 0.2 mm
+COL_PILOT = 12.0                      # pilot depth in the front columns (M3 x 12: 9 mm of thread)
+# the panel's rear edge is screwed to the rear wall posts: M3 x 10 from the rear, horizontal,
+# into a block under the panel (outside the Mac mini's footprint, above its top)
+REAR_SCREW_X, REAR_SCREW_Z = 68.5, 62.0
+REAR_BLOCK = dict(x0=64.7, x1=72.2, depth=10.0, z0=56.5)
 # hood screw tabs (screws from under the top panel, M3 x 8)
 HOOD_SCREWS = [(-76.5, -22.0), (76.5, -22.0), (-76.5, 46.0), (76.5, 46.0)]
 LED_X = (22.0, 42.0, 62.0)             # EXECUTIVE / AUDIT / JUDICIARY
 LED_Z = 62.5                           # above the Mac mini (was 38)
+# LED holder bar under the top panel (revision 2; it was on the base's front wall)
+LEDBAR = dict(x0=LED_X[0] - 6.0, x1=LED_X[-1] + 6.0, depth=10.0, z0=LED_Z - 5.0)
+LP = 5.7                               # light pipe cross-section (5.7 x 5.7 x 5 long)
 LABEL_Z = LED_Z - 8.0                  # 54.5
 GRILLE = dict(xc=-28.0, n=13, pitch=4.4, w=2.2, z0=9.0, z1=56.0)   # intake grille (was z 9..31)
 WORDMARK_Z = 14.0                      # unchanged
@@ -289,18 +314,18 @@ def core_base():
     outer = cq.Workplane("XY").box(BW, BD, BH, centered=(True, True, False)).edges("|Z").chamfer(1.0).val()
     s = outer.cut(box(-IX, IX, -IY, IY, FLOOR, BH + 1))
     add = []
-    # top-panel columns (four corners)
+    # columns under the four corners of the top panel
     for (x, y) in COLS:
         add.append(zcyl(x, y, FLOOR - 0.5, COL_TOP, 10.0))
-    # LED holder bar behind the front wall (+45 deg underside) - above the Mac mini
-    yb0, yb1 = -IY, -IY + 10.0
-    add.append(box(LED_X[0] - 6, LED_X[-1] + 6, yb0 - 0.5, yb1, LED_Z - 5, LED_Z + 5))
-    add.append(tri_gusset_x(LED_X[0] - 6, LED_X[-1] + 6, yb0 - 0.5, LED_Z - 5 + 0.01, 10.5, +1))
-    # front ledge carrying the top panel (45 deg underside)
-    add.append(tri_gusset_x(-72, 72, -IY - 0.5, TP_Z0, 4.5, +1))
-    # rear ledges: only on the two rear wall posts beside the window
-    for xa, xb in ((-72.0, -RWIN_HX - 1.0), (RWIN_HX + 1.0, 72.0)):
-        add.append(tri_gusset_x(xa, xb, IY + 0.5, TP_Z0, 4.5, -1))
+        sx, sy = (1 if x > 0 else -1), (1 if y > 0 else -1)      # two webs tie each column to its corner
+        xa, xb = sorted((x, sx * (IX + 0.5)))
+        ya, yb = sorted((y, sy * (IY + 0.5)))
+        add.append(box(xa, xb, y - 2.0, y + 2.0, FLOOR - 0.5, COL_TOP))
+        add.append(box(x - 2.0, x + 2.0, ya, yb, FLOOR - 0.5, COL_TOP))
+    # front ledge carrying the top panel (45 deg underside): only left of the LED holder bar,
+    # which hangs from the panel and comes down behind the right half of the front wall
+    add.append(tri_gusset_x(-72, LEDBAR["x0"] - 2.5, -IY - 0.5, TP_Z0, 4.5, +1))
+    # (no rear ledges and nothing else above the Mac mini's footprint: it drops straight in)
     # Mac mini front stops (in front of its front face) and side guides
     for x in FRONT_STOPS_X:
         add.append(guide_block(x - 3.0, x + 3.0, -IY - 0.5, MINI_Y0 - MINI_CLEAR, FLOOR - 0.5, FLOOR + STOP_H, "+y"))
@@ -328,14 +353,16 @@ def core_base():
     for i in range(g["n"]):
         x = g["xc"] - (g["n"] - 1) / 2 * g["pitch"] + i * g["pitch"]
         cut.append(stadium("y", (x, zc), L, g["w"], (-BD / 2 - 1, -IY + 1)))
-    # LED windows + light-pipe pockets + LED holes (5 mm LED from the inside)
+    # LED windows through the front wall (the 5.7 mm light pipes are glued in from outside and
+    # stick 2.2 mm into the case; the LEDs sit in the holder bar under the top panel)
     for x in LED_X:
-        cut.append(box(x - 3.0, x + 3.0, -BD / 2 - 1, -IY + 2.2, LED_Z - 3.0, LED_Z + 3.0))
-        cut.append(cyl(2.6, (x, -IY + 2.2, LED_Z), (0, 1, 0), 10))
-    # column screw holes: M3 clearance through the top 6 mm, counterbore from below
-    for (x, y) in COLS:
-        cut.append(zcyl(x, y, COL_TOP - 6.5, COL_TOP + 1, M3_CLEAR))
-        cut.append(zcyl(x, y, -1, COL_TOP - 6.0, 6.6))
+        cut.append(box(x - 3.0, x + 3.0, -BD / 2 - 1, -IY + 1, LED_Z - 3.0, LED_Z + 3.0))
+    # front columns: pilot hole from the top for the panel screws (M3 x 12 through the panel)
+    for (x, y) in FRONT_COLS:
+        cut.append(zcyl(x, y, COL_TOP - COL_PILOT, COL_TOP + 1, M3_PILOT))
+    # rear wall posts: clearance holes for the two horizontal panel screws (M3 x 10)
+    for sx in (-1, 1):
+        cut.append(cyl(M3_CLEAR / 2, (sx * REAR_SCREW_X, IY - 1.0, REAR_SCREW_Z), (0, 1, 0), WALL + 2.0))
     # rubber feet recesses (12 mm bumpers)
     for x in (-62.0, 62.0):
         for y in (-52.0, 52.0):
@@ -358,8 +385,6 @@ def core_top_panel(disp=AMOLED):
     hx, hy = IX - FIT, IY - FIT
     s = box(-hx, hx, -hy, hy, TP_Z0, BH)
     add = []
-    for (x, y) in COLS:
-        add.append(zcyl(x, y, COL_TOP + 0.2, TP_Z0 + 0.5, 8.0))
     ox, oy = disp["outline"][0] / 2 + 0.3, disp["outline"][1] / 2 + 0.3
     for sx in (-1, 1):
         for sy in (-1, 1):   # L-shaped corner guides, 1.5 mm tall
@@ -372,16 +397,30 @@ def core_top_panel(disp=AMOLED):
         add.append(zcyl(sx * 75.5, SCREEN_Y, TP_Z0 - disp["thick"] - 0.4, TP_Z0 + 0.5, 6.5))
     # rear tongue: fills the base's rear window from TONGUE_Z0 up to the top, flush outside
     add.append(box(-RWIN_HX + FIT, RWIN_HX - FIT, hy - 0.5, BD / 2, TONGUE_Z0, BH))
+    # LED holder bar: hangs under the front edge, behind the base's front wall
+    lb = LEDBAR
+    add.append(box(lb["x0"], lb["x1"], -hy, -IY + lb["depth"], lb["z0"], TP_Z0 + 0.5))
+    # rear screw blocks (M3 x 10 from the rear through the base's wall posts)
+    rb = REAR_BLOCK
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * rb["x0"], sx * rb["x1"]))
+        add.append(box(xa, xb, hy - rb["depth"], hy, rb["z0"], TP_Z0 + 0.5))
     s = s.fuse(*add).clean()
     cut = []
     ww, wh = disp["win"]
     cut.append(rrect_prism(disp["x"], SCREEN_Y, ww, wh, 1.5, TP_Z0 - 10, BH + 1))
-    for (x, y) in COLS:
-        cut.append(zcyl(x, y, COL_TOP - 1, TP_Z0 + 2.0, M3_PILOT))
+    for (x, y) in FRONT_COLS:                                  # panel screws from the top
+        cut.append(zcyl(x, y, TP_Z0 - 1, BH + 1, M3_CLEAR))
     for (x, y) in HOOD_SCREWS:
         cut.append(zcyl(x, y, TP_Z0 - 1, BH + 1, M3_CLEAR))
     for sx in (-1, 1):
         cut.append(zcyl(sx * 75.5, SCREEN_Y, TP_Z0 - 10, TP_Z0 + 1.2, M25_PILOT))
+    # LED bar: slot that passes over the light pipe (open downward) + 5 mm LED hole from behind
+    for x in LED_X:
+        cut.append(box(x - LP / 2 - 0.45, x + LP / 2 + 0.45, -hy - 1, -IY + 2.4, lb["z0"] - 1, LED_Z + LP / 2 + 0.45))
+        cut.append(cyl(2.6, (x, -IY + 2.2, LED_Z), (0, 1, 0), lb["depth"]))
+    for sx in (-1, 1):                                         # rear block pilot holes
+        cut.append(cyl(M3_PILOT / 2, (sx * REAR_SCREW_X, hy - rb["depth"] + 0.5, REAR_SCREW_Z), (0, 1, 0), rb["depth"]))
     s = cut_all(s, cut)
     return chamfer_window(s, ">Z", 0.8)          # 0.8 mm chamfer on the visible window edge
 
@@ -679,9 +718,9 @@ PARTS = {}
 
 def build_all():
     print("core_base (Mac mini) ...", flush=True)
-    PARTS["core_base_macmini"] = (core_base(), None)
+    PARTS["core_base_macmini_v2"] = (core_base(), None)
     print("top panel ...", flush=True)
-    PARTS["core_top_panel_AMOLED55_macmini"] = (core_top_panel(AMOLED), "flip")
+    PARTS["core_top_panel_AMOLED55_macmini_v2"] = (core_top_panel(AMOLED), "flip")
     print("hood ...", flush=True)
     PARTS["hood_shell"] = (hood_shell(), "front_down")
     PARTS["hood_back_plate"] = (hood_back(), "back_down")
@@ -717,7 +756,7 @@ def assembly():
     col = {"black": cq.Color(0.08, 0.08, 0.09), "glass": cq.Color(0.6, 0.7, 0.75, 0.35),
            "white": cq.Color(0.9, 0.9, 0.88), "clear": cq.Color(0.9, 0.95, 1.0, 0.5),
            "alu": cq.Color(0.75, 0.76, 0.78), "disp": cq.Color(0.1, 0.15, 0.35)}
-    for n in ("core_base_macmini", "core_top_panel_AMOLED55_macmini", "hood_shell", "hood_back_plate"):
+    for n in ("core_base_macmini_v2", "core_top_panel_AMOLED55_macmini_v2", "hood_shell", "hood_back_plate"):
         a.add(PARTS[n][0], name=n, color=col["black"])
     a.add(half_mirror(), name="half_mirror_3mm_acrylic", color=col["glass"])
     a.add(macmini_dummy(), name="DUMMY_mac_mini_M4", color=col["alu"])
@@ -729,17 +768,44 @@ def assembly():
     return a
 
 
+def led_dummy(x):
+    """5 mm LED in the holder bar under the top panel (flange against the bar's rear face)"""
+    y_fl = -IY + LEDBAR["depth"]                      # bar rear face = flange seat
+    y_tip = y_fl - 7.6
+    dome = cq.Solid.makeSphere(2.5, V(x, y_tip + 2.5, LED_Z))
+    body = cyl(2.5, (x, y_tip + 2.5, LED_Z), (0, 1, 0), 5.1)
+    flange = cyl(2.9, (x, y_fl, LED_Z), (0, 1, 0), 1.0)
+    return fuse_all([dome, body, flange])
+
+
+def light_pipe_dummy(x):
+    """light pipe glued into the front wall window, flush outside, 2.2 mm proud inside"""
+    return box(x - LP / 2, x + LP / 2, -BD / 2, -BD / 2 + 5.0, LED_Z - LP / 2, LED_Z + LP / 2)
+
+
 def interference_report():
-    """volumes of overlap between the dummies and the printed core parts (should all be ~0)"""
-    mini_box = macmini_dummy(rounded=False)
+    """volumes of overlap between the dummies and the printed core parts (should all be ~0),
+    plus the two motions of the assembly: the Mac mini dropping straight into the open base,
+    and the lid (top panel with its LED bar and rear blocks) coming down onto the base."""
+    mini_box = macmini_dummy(rounded=False)          # SQUARE plan corners, 0.6 mm taller: worst case
     disp = amoled_dummy()
-    pairs = [("mac mini box (+0.6 mm taller)", mini_box, "core_base_macmini"),
-             ("mac mini box (+0.6 mm taller)", mini_box, "core_top_panel_AMOLED55_macmini"),
+    base = PARTS["core_base_macmini_v2"][0]
+    panel = PARTS["core_top_panel_AMOLED55_macmini_v2"][0]
+    leds = fuse_all([led_dummy(x) for x in LED_X])
+    pipes = fuse_all([light_pipe_dummy(x) for x in LED_X])
+    pairs = [("mac mini box (+0.6 mm taller)", mini_box, "core_base_macmini_v2"),
+             ("mac mini box (+0.6 mm taller)", mini_box, "core_top_panel_AMOLED55_macmini_v2"),
              ("mac mini box (+0.6 mm taller)", mini_box, "DISPLAY"),
-             ("AMOLED + HDMI adapter", disp, "core_base_macmini"),
-             ("AMOLED + HDMI adapter", disp, "core_top_panel_AMOLED55_macmini"),
+             ("AMOLED + HDMI adapter", disp, "core_base_macmini_v2"),
+             ("AMOLED + HDMI adapter", disp, "core_top_panel_AMOLED55_macmini_v2"),
+             ("top panel (LED bar, rear blocks)", panel, "core_base_macmini_v2"),
+             ("top panel (LED bar, rear blocks)", panel, "hood_shell"),
+             ("3 LEDs in the bar", leds, "core_base_macmini_v2"),
+             ("3 LEDs in the bar", leds, "core_top_panel_AMOLED55_macmini_v2"),
+             ("3 light pipes in the wall", pipes, "core_base_macmini_v2"),
+             ("3 light pipes in the wall", pipes, "core_top_panel_AMOLED55_macmini_v2"),
              ("half mirror", half_mirror(), "hood_shell"),
-             ("half mirror", half_mirror(), "core_top_panel_AMOLED55_macmini")]
+             ("half mirror", half_mirror(), "core_top_panel_AMOLED55_macmini_v2")]
     out = []
     for name, a, bname in pairs:
         b = disp if bname == "DISPLAY" else PARTS[bname][0]
@@ -749,11 +815,31 @@ def interference_report():
             v = float("nan")
         out.append((name, bname, v))
         print(f"  overlap {name:32s} x {bname:34s} = {v:8.3f} mm3", flush=True)
+    v = leds.intersect(mini_box).Volume() + leds.intersect(pipes).Volume()
+    out.append(("3 LEDs", "mac mini box + light pipes", v))
+    print(f"  overlap {'3 LEDs in the bar':32s} x {'mac mini box, light pipes':34s} = {v:8.3f} mm3", flush=True)
+    # motion 1: the Mac mini (square box) lifted straight up out of the open base
+    worst = 0.0
+    for dz in range(0, 82, 2):
+        worst = max(worst, base.intersect(mini_box.translate(V(0, 0, float(dz)))).Volume())
+    out.append(("mac mini box lifted 0..80 mm", "core_base_macmini_v2", worst))
+    print(f"  DROP-IN  mac mini box lifted straight up 0..80 mm: largest overlap with the base = {worst:.3f} mm3", flush=True)
+    # motion 2: the lid lifted straight up off the base (panel + LEDs against base + light pipes)
+    lid = fuse_all([panel, leds])
+    fixed = fuse_all([base, pipes])
+    worst = 0.0
+    for dz in (0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 20.0):
+        worst = max(worst, fixed.intersect(lid.translate(V(0, 0, dz))).Volume())
+    out.append(("lid lifted 0..20 mm", "base + light pipes", worst))
+    print(f"  LID      top panel + LEDs lifted straight up 0..20 mm: largest overlap with base + light pipes = {worst:.3f} mm3", flush=True)
     # clearances
     print(f"  gap mac mini top (nominal {MINI_TOP:.1f}) -> HDMI adapter bottom {TP_Z0 - DISP_DEPTH - HDMI_ADAPTER:.1f}"
           f" = {TP_Z0 - DISP_DEPTH - HDMI_ADAPTER - MINI_TOP:.1f} mm")
     print(f"  gap mac mini top -> AMOLED PCB {TP_Z0 - 4.8:.1f} = {TP_Z0 - 4.8 - MINI_TOP:.1f} mm")
+    print(f"  gap mac mini top -> LED bar / rear blocks {min(LEDBAR['z0'], REAR_BLOCK['z0']):.1f} = {min(LEDBAR['z0'], REAR_BLOCK['z0']) - MINI_TOP:.1f} mm")
     print(f"  cable slot under the tongue = {TONGUE_Z0 - MINI_TOP:.1f} mm")
+    print(f"  panel screws: M3 x 12 from the top, {COL_TOP - (BH - 12.0):.1f} mm of thread in the front columns;"
+          f" M3 x 10 from the rear, {(IY - FIT) - (BD / 2 - 10.0):.1f} mm in the panel blocks")
     return out
 
 
@@ -773,5 +859,5 @@ if __name__ == "__main__":
     for name, shp in (("DUMMY_mac_mini", macmini_dummy()), ("DUMMY_amoled", amoled_dummy()),
                       ("DUMMY_half_mirror", half_mirror())):
         cq.exporters.export(cq.Workplane().add(shp), os.path.join(OUT, name + "_assembly_pos.stl"), tolerance=0.05, angularTolerance=0.2)
-    for name in ("core_base_macmini", "core_top_panel_AMOLED55_macmini", "hood_shell", "hood_back_plate"):
+    for name in ("core_base_macmini_v2", "core_top_panel_AMOLED55_macmini_v2", "hood_shell", "hood_back_plate"):
         cq.exporters.export(cq.Workplane().add(PARTS[name][0]), os.path.join(OUT, name + "_assembly_pos.stl"), tolerance=0.05, angularTolerance=0.2)

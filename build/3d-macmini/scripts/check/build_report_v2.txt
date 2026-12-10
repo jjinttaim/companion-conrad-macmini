@@ -1,0 +1,52 @@
+python3 scripts/companion_print_macmini.py out scripts/fonts    (cadquery 2.8.0, 2026-12-10)
+
+core_base (Mac mini) ...
+top panel ...
+hood ...
+judge ...
+small parts ...
+BH=71.0 TP_Z0=68.0 HOOD_TOP=163.0 GLASS_C=131.0 SCREEN_Y=14.0
+  overlap mac mini box (+0.6 mm taller)    x core_base_macmini_v2               =    0.000 mm3
+  overlap mac mini box (+0.6 mm taller)    x core_top_panel_AMOLED55_macmini_v2 =    0.000 mm3
+  overlap mac mini box (+0.6 mm taller)    x DISPLAY                            =    0.000 mm3
+  overlap AMOLED + HDMI adapter            x core_base_macmini_v2               =    0.000 mm3
+  overlap AMOLED + HDMI adapter            x core_top_panel_AMOLED55_macmini_v2 =    0.000 mm3
+  overlap top panel (LED bar, rear blocks) x core_base_macmini_v2               =    0.000 mm3
+  overlap top panel (LED bar, rear blocks) x hood_shell                         =    0.000 mm3
+  overlap 3 LEDs in the bar                x core_base_macmini_v2               =    0.000 mm3
+  overlap 3 LEDs in the bar                x core_top_panel_AMOLED55_macmini_v2 =    0.000 mm3
+  overlap 3 light pipes in the wall        x core_base_macmini_v2               =    0.000 mm3
+  overlap 3 light pipes in the wall        x core_top_panel_AMOLED55_macmini_v2 =    0.000 mm3
+  overlap half mirror                      x hood_shell                         =    0.000 mm3
+  overlap half mirror                      x core_top_panel_AMOLED55_macmini_v2 =    0.000 mm3
+  overlap 3 LEDs in the bar                x mac mini box, light pipes          =    0.000 mm3
+  DROP-IN  mac mini box lifted straight up 0..80 mm: largest overlap with the base = 0.000 mm3
+  LID      top panel + LEDs lifted straight up 0..20 mm: largest overlap with base + light pipes = 0.000 mm3
+  gap mac mini top (nominal 52.4) -> HDMI adapter bottom 55.5 = 3.1 mm
+  gap mac mini top -> AMOLED PCB 63.2 = 10.8 mm
+  gap mac mini top -> LED bar / rear blocks 56.5 = 4.1 mm
+  cable slot under the tongue = 5.1 mm
+  panel screws: M3 x 12 from the top, 8.8 mm of thread in the front columns; M3 x 10 from the rear, 6.9 mm in the panel blocks
+core_base_macmini_v2                170.0 x  140.0 x   71.0  vol   164.9 cm3
+core_top_panel_AMOLED55_macmini_v2  163.8 x  136.9 x   14.5  vol    51.2 cm3
+hood_shell                          170.0 x   92.0 x  100.0  vol   125.9 cm3
+hood_back_plate                     163.6 x   88.8 x    3.0  vol    43.4 cm3
+judge_shell                         160.0 x  100.0 x   62.0  vol   121.0 cm3
+judge_lid                           160.0 x  100.0 x    9.0  vol    38.4 cm3
+judge_deck                           71.0 x   64.0 x    2.4  vol     6.0 cm3
+judge_io_plate_jacks                123.0 x   59.1 x    2.4  vol    16.7 cm3
+judge_io_plate_slot                 123.0 x   59.1 x    2.4  vol    15.1 cm3
+light_pipes_x5                       45.7 x    5.7 x    5.0  vol     0.8 cm3
+amoled_clip_x2                       29.0 x   12.0 x    2.0  vol     0.6 cm3
+fit_test_coupon                      84.0 x   44.0 x    8.0  vol     9.9 cm3
+macmini_rear_gauge                  170.0 x   68.6 x    2.8  vol    14.7 cm3
+
+print check (scripts/preview/check_print.py):
+  core_base_macmini_v2: watertight, fits a 256 mm bed, 0 islands, largest unsupported area 429.6 mm2 at z 0.7 (ceilings of the four 0.6 mm rubber-foot recesses, same as revision 1 and the original)
+  core_top_panel_AMOLED55_macmini_v2: watertight, 0 islands, largest unsupported area 8.3 mm2 at z 11.1 (tops of the three 5.2 mm LED holes)
+slicing (PrusaSlicer, scripts/pla_standard.ini):
+  core_base_macmini_v2: 12 h 27 min, 192.3 g
+  core_top_panel_AMOLED55_macmini_v2: 2 h 47 min, 46.3 g
+  PrusaSlicer prints one warning for the core base, in revision 1 as well: "Thin fragile part. Consider enabling
+  supports." It is about the 2.2 mm bars of the intake grille and side slots, which are tied in at both ends.
+  No supports are needed.
