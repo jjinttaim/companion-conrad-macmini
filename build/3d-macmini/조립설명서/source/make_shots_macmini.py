@@ -145,7 +145,7 @@ shot("c11_plugs", [it(HOOD + FLOCK + GLASS, "old", fit=False), it(DISPLAY + LED_
      [{"a": [a1[0], a1[1] + 40, a1[2]], "b": [a1[0], a1[1] + 12, a1[2]], "kind": "move"},
       {"a": [um[0], um[1] + 44, um[2]], "b": [um[0], um[1] + 16, um[2]], "kind": "move"}],
      [{"p": V(a1, PO), "id": "a1"}, {"p": V(um, PO), "id": "usb"}, {"p": [-53, 20, 60.4], "id": "lead"},
-      {"p": [D["DCX"], D["UY"], D["UZ"]], "id": "dc"}],
+      {"p": D["TOUCH"], "id": "touch"}],
      xform=FLIP_HOOD)
 
 # 12 뚜껑을 바로 돌려 본체 바닥 위에 곧게 내린다 (뒤 오른쪽에서)

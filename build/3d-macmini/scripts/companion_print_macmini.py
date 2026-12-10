@@ -46,6 +46,13 @@ Revision 3 (2026-12-11, TOP PANEL ONLY - the base and the other 11 parts did not
     Mac mini's top, beside it). They are also feet: if the finished lid is put down on a
     table it stands on them and on the LED bar, not on the HDMI adapter.
 
+2026-12-11 (no printed part changed): the display's sockets were compared with the maker's
+product pictures (5.5inch HDMI AMOLED, Rev2.1 and Rev3.1). The HDMI socket is where this model
+has it (centre 11.9 mm from the display's centre line, mouth 8.3 mm inside the glass edge).
+The micro-USB socket beside it is the one labelled "Power"; its place in the plug check was a
+guess and is now the measured one (USB_SOCKET below). The socket labelled "Touch" sits near
+the opposite corner, faces the short edge and is not used: CompAnIon needs no touch input.
+
 All numbers are millimetres. Parts are modelled in ASSEMBLY coordinates (core centred at
 x = y = 0, base bottom at z = 0, front = -y), then rotated into PRINT orientation for export.
 
@@ -719,13 +726,18 @@ def hdmi_adapter_dummy():
                TP_Z0 - DISP_DEPTH - HDMI_ADAPTER, TP_Z0 - 4.8)
 
 
-USB_SOCKET = dict(x0=-34.0, x1=-26.0, y_face=SCREEN_Y + 32.0, zc=TP_Z0 - 4.8 - 1.4)   # concept position
+# The display's micro-USB "Power" socket, next to the HDMI socket. Measured on the maker's product
+# picture (Rev3.1 back view, 0.156 mm per pixel, about +-0.5 mm): centre 32.2 mm from the display's
+# centre line, 7.5 mm wide, mouth 10.0 mm inside the glass edge (27.4 mm from the centre).
+# Until 2026-12-11 this was a guess: centre 30.0, mouth 32.0 from the centre. Height is still a guess.
+USB_SOCKET = dict(x0=-35.95, x1=-28.45, y_face=SCREEN_Y + 27.4, zc=TP_Z0 - 4.8 - 1.4)
 
 
 def usb_plug_dummy(thick=8.0, width=11.0, length=30.0):
-    """STRAIGHT micro-USB plug in the display's touch/power socket (concept position, not
-    measured): moulded body `thick` x `width`, `length` mm long from the socket face, then
-    the first 15 mm of a 4.5 mm cable. It ends behind the rear face of the base."""
+    """STRAIGHT micro-USB plug in the display's Power socket (socket position from the maker's
+    picture; the plug's size is a guess): moulded body `thick` x `width`, `length` mm long from
+    the socket face, then the first 15 mm of a 4.5 mm cable. It ends behind the rear face of
+    the base."""
     u = USB_SOCKET
     xc = (u["x0"] + u["x1"]) / 2
     body = box(xc - width / 2, xc + width / 2, u["y_face"] + 1.0, u["y_face"] + 1.0 + length,

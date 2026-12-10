@@ -64,7 +64,8 @@ Parts fitted in the current step are drawn in their real colour with bold black 
 ## Keep in mind
 
 - Every picture is drawn from calculation. Nothing has been printed and assembled for real yet.
-- The positions of the Mac mini's ports, the positions and types of the display's (AMOLED) sockets and the sizes of the plugs were not measured on the real parts. The manual says so on pages 2, 8, 12 and 15.
+- The positions of the Mac mini's ports and the sizes of the plugs were not measured on the real parts. The display's (AMOLED) sockets were placed from Waveshare's product pictures (11 December): the micro-USB socket right next to HDMI is labelled Power and the display's USB cable goes there; the Touch socket is near the opposite corner and stays empty. The manual says so on pages 2, 8, 12 and 15.
+- Corrected on 11 December: the earlier edition said to plug the display's USB into a "TOUCH" socket and drew a "DC" socket beside it that does not exist. Eight passages now name the Power socket, and the 17 pictures that show the back of the display were drawn again (the AMOLED part of `build_meshes_macmini.py` and the step 11 labels).
 - The 5 V supply for the front LEDs (a USB-C adapter and a cut USB-A cable) and the wiring of the judge box's front indicators are marked "제안" (suggestion). They are not in the code and were not tested.
 - The commands on the setup pages (24 and 25) were taken from `deploy/macos/README.md` and `deploy/router/README.md` in the code folder. They have not been run on a real Mac or router yet.
 - All screws are hex-socket button heads: a 2 mm key for M3 and a 1.5 mm key for M2.5.

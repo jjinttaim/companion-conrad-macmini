@@ -240,25 +240,43 @@ LED_YFL = -cp.IY + cp.LEDBAR["depth"]        # -57.2: 상판 아래 LED 받침�
 for x, mat, nm in zip(cp.LED_X, ("led_green", "led_purple", "led_white"), ("led_exec", "led_audit", "led_judi")):
     led(x, LED_YFL, cp.LED_Z, mat, nm)
 
-# ---- AMOLED 5.5" (화면이 위, 단자가 뒤(+y)를 보게 180도 돌린 자리. 단자 위치는 재지 않은 값)
+# ---- AMOLED 5.5" (화면이 위, 단자가 뒤(+y)를 보게 180도 돌린 자리)
+# 단자 자리는 만든 곳(Waveshare)의 제품 사진(Rev3.1 뒷면, 1픽셀 0.156 mm, 약 +-0.5 mm)에서 잰 값이다.
+# 화면 가운데에서 잰 x(이 그림의 좌표)와, 단자 쪽 유리 가장자리에서 안쪽으로 잰 입구 깊이:
+#   HDMI                 x -11.9, 입구 8.3 mm 안쪽 (처음 그린 자리와 같다)
+#   Power (마이크로 5핀)  x -32.2, 입구 10.0 mm 안쪽, HDMI 바로 옆      <- 케이블은 여기에 꽂는다
+#   오디오 잭             x +10.4, 몸통이 유리 가장자리에서 7~22 mm
+#   Touch (마이크로 5핀)  x +47.0, 긴 변 가운데에서 앞으로 20.3 mm, 짧은 변(+x)을 본다. 쓰지 않는다
+# 단자가 모인 곳(x -45.9 ~ +22.7)은 기판이 유리 가장자리에서 10.5 mm 안쪽까지 파여 있고, Touch 단자 입구 앞
+# (x +47.4 ~ +61.8, 단자 가운데에서 앞뒤로 7 mm)도 기판이 따여 있다.
+# 높이(z)와 단자 몸통의 두께는 재지 못한 어림이다.
 ox, oy = cp.AMOLED["outline"]
 add("am_glass", rrect_prism(0, sy, ox, oy, 1.2, TP - 1.6, TP - 0.1), "screen")
 add("am_frame", rrect_prism(0, sy, ox, oy, 1.2, TP - 3.6, TP - 1.6), "metal_dark")
-add("am_pcb", rrect_prism(-0.7, sy, 132.0, 71.5, 2.0, TP - 4.8, TP - 3.6), "pcb_black")
+PCB_BAY = dict(x0=-45.9, x1=22.7, y0=sy + 27.0)                                                   # 단자 자리의 파인 곳
+PCB_NOTCH = dict(x0=47.4, x1=61.8, y0=sy - 27.3, y1=sy - 13.3)                                    # Touch 단자 입구 앞의 따낸 곳
+add("am_pcb", rrect_prism(-0.7, sy, 132.0, 71.5, 2.0, TP - 4.8, TP - 3.6).cut(
+    box(PCB_BAY["x0"], PCB_BAY["x1"], PCB_BAY["y0"], sy + 40.0, TP - 5.2, TP - 3.2)).cut(
+    box(PCB_NOTCH["x0"], PCB_NOTCH["x1"], PCB_NOTCH["y0"], PCB_NOTCH["y1"], TP - 5.2, TP - 3.2)).clean(), "pcb_black")
 HS = dict(x0=-19.5, x1=-4.5, y0=sy + 16.4, y1=sy + 29.1, z0=TP - cp.DISP_DEPTH, z1=TP - 4.8)     # HDMI 소켓
 HZC = (HS["z0"] + HS["z1"]) / 2                                                                   # 60.1
 add("am_hdmi", box(HS["x0"], HS["x1"], HS["y0"], HS["y1"], HS["z0"], HS["z1"]).cut(
     box(HS["x0"] + 1.0, HS["x1"] - 1.0, HS["y1"] - 6.0, HS["y1"] + 1.0, HZC - 1.9, HZC + 1.9)), "metal")
 US = cp.USB_SOCKET
-UXC = (US["x0"] + US["x1"]) / 2                                                                   # -30: TOUCH 단자
+UXC = (US["x0"] + US["x1"]) / 2                                                                   # -32.2: Power 단자
 UZ = US["zc"]                                                                                     # 61.8
-# 마이크로 USB 단자 두 개(TOUCH, DC). 그림에서는 기판 뒤 가장자리에 붙여 그린다(플러그 몸통이 기판에
-# 닿지 않게). generator 의 검사용 값(y 46)보다 3.75 mm 뒤다. 어느 쪽이든 실물로 확인해야 하는 값이다.
-UY = sy + 71.5 / 2                                                                                # 49.75: 기판 뒤 가장자리
-DCX = UXC - 12.0                                                                                  # -42: DC(전원) 단자
-for nm, xc in (("am_usb", UXC), ("am_usb_dc", DCX)):
-    add(nm, box(xc - 4.0, xc + 4.0, UY - 6.0, UY, UZ - 1.4, UZ + 1.4).cut(
-        box(xc - 3.1, xc + 3.1, UY - 4.0, UY + 1.0, UZ - 0.8, UZ + 0.8)), "metal")
+UY = US["y_face"]                                                                                 # 41.4: Power 단자 입구
+# Power 단자(마이크로 5핀): HDMI 바로 옆. generator 의 검사용 값과 같은 자리다.
+add("am_usb", box(US["x0"], US["x1"], UY - 5.5, UY, UZ - 1.4, UZ + 1.4).cut(
+    box(UXC - 3.1, UXC + 3.1, UY - 4.0, UY + 1.0, UZ - 0.8, UZ + 0.8)), "metal")
+# 오디오 잭(3.5 mm): HDMI 를 사이에 두고 Power 단자의 반대쪽. 쓰지 않는다.
+AJX, AJZ = 10.45, TP - 4.8 - 2.5
+add("am_audio", box(AJX - 3.25, AJX + 3.25, sy + 15.1, sy + 27.5, AJZ - 2.5, AJZ + 2.5).fuse(
+    cyl(3.0, (AJX, sy + 27.5, AJZ), (0, 1, 0), 3.0)).cut(cyl(1.8, (AJX, sy + 22.0, AJZ), (0, 1, 0), 9.5)).clean(), "plastic_black")
+# Touch 단자(마이크로 5핀): 반대쪽 모서리 근처에서 짧은 변(+x)을 본다. CompAnIon 은 터치를 쓰지 않아 비워 둔다.
+TCX, TCY = 47.0, sy - 20.3                                                                        # 입구 x, 가운데 y
+add("am_usb_touch", box(TCX - 5.5, TCX, TCY - 3.75, TCY + 3.75, UZ - 1.4, UZ + 1.4).cut(
+    box(TCX - 4.0, TCX + 1.0, TCY - 3.1, TCY + 3.1, UZ - 0.8, UZ + 0.8)), "metal")
 add("tape_am_1", box(-69.5, -63.0, sy - 34.0, sy + 34.0, TP - 0.25, TP), "foam_white")
 add("tape_am_2", box(63.0, 69.5, sy - 34.0, sy + 34.0, TP - 0.25, TP), "foam_white")
 add("sponge_L", box(-71.5, -66.5, sy - 5.0, sy + 5.0, TP - 5.2, TP - 4.8), "sponge")
@@ -296,7 +314,7 @@ add("fpc_ribbon_conn", ribbon([RIB_START, (RIB_X0, 68.0, RIB_Z - 0.1), (RIB_X0 +
                                (RIB_X0 + 9.5, 80.5, RIB_Z - 10.2), (RIB_X0 + 13.5, 77.5, PORT_Z + 16.6),
                                (HDMI_X, A2Y + 8.2, PORT_Z + 13.8)], RIB_W, RIB_T), "ribbon")
 
-# 화면 USB(TOUCH): 얇은 일자 마이크로 USB 플러그
+# 화면 USB(Power 단자): 얇은 일자 마이크로 USB 플러그
 add("usb_m_tip", box(UXC - 3.45, UXC + 3.45, UY - 4.5, UY + 1.5, UZ - 0.9, UZ + 0.9), "metal")
 mold = cq.Workplane("XZ").rect(10.6, 5.0).extrude(-19.0).edges("|Y").fillet(1.4).val().translate(V(UXC, UY + 1.5, UZ))
 relief = cyl(2.4, (UXC, UY + 20.5, UZ), (0, 1, 0), 7.0)
@@ -521,7 +539,8 @@ json.dump({"PORT_Z": PORT_Z, "PWR_X": PWR_X, "LAN_X": LAN_X, "HDMI_X": HDMI_X, "
            "REAR_SCREW": [cp.REAR_SCREW_X, cp.BD / 2, cp.REAR_SCREW_Z], "FRONT_COLS": cp.FRONT_COLS,
            "HOOD_SCREWS": cp.HOOD_SCREWS, "BACK_Z": cp.BACK_Z, "HOOD_Y1": cp.HOOD_Y1, "JH": cp.JH, "LID_T": cp.LID_T,
            "RW": RW, "RH": RH, "JOFF": JOFF, "ROFF": ROFF, "JUSB": JUSB, "RLAN": RLAN, "RWAN": RWAN,
-           "A1": [-12.0, AY0 + 20.0, HZC], "USB_M": [UXC, UY + 12.0, UZ], "UXC": UXC, "DCX": DCX, "UY": UY, "UZ": UZ, "HZC": HZC,
+           "A1": [-12.0, AY0 + 20.0, HZC], "USB_M": [UXC, UY + 12.0, UZ], "UXC": UXC, "UY": UY, "UZ": UZ, "HZC": HZC,
+           "TOUCH": [TCX, TCY, UZ], "AUDIO": [AJX, sy + 30.5, AJZ],
            "HS": HS},
           open(os.path.join(OUT, "dims.json"), "w"), indent=1)
 print(len(idx), "meshes written to", OUT)

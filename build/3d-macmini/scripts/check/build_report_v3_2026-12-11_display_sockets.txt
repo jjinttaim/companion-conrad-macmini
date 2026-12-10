@@ -1,0 +1,55 @@
+python3 scripts/companion_print_macmini.py out scripts/fonts    (cadquery 2.8.0, 2026-12-11, display sockets from the maker's pictures)
+
+core_base (Mac mini) ...
+top panel ...
+hood ...
+judge ...
+small parts ...
+BH=71.0 TP_Z0=68.0 HOOD_TOP=163.0 GLASS_C=131.0 SCREEN_Y=14.0
+  overlap mac mini box (+0.6 mm taller)    x core_base_macmini_v2               =    0.000 mm3
+  overlap mac mini box (+0.6 mm taller)    x core_top_panel_AMOLED55_macmini_v3 =    0.000 mm3
+  overlap mac mini box (+0.6 mm taller)    x DISPLAY                            =    0.000 mm3
+  overlap AMOLED + HDMI adapter            x core_base_macmini_v2               =    0.000 mm3
+  overlap AMOLED + HDMI adapter            x core_top_panel_AMOLED55_macmini_v3 =    0.000 mm3
+  overlap top panel (LED bar, rear blocks) x core_base_macmini_v2               =    0.000 mm3
+  overlap top panel (LED bar, rear blocks) x hood_shell                         =    0.000 mm3
+  overlap 3 LEDs in the bar                x core_base_macmini_v2               =    0.000 mm3
+  overlap 3 LEDs in the bar                x core_top_panel_AMOLED55_macmini_v3 =    0.000 mm3
+  overlap 3 light pipes in the wall        x core_base_macmini_v2               =    0.000 mm3
+  overlap 3 light pipes in the wall        x core_top_panel_AMOLED55_macmini_v3 =    0.000 mm3
+  overlap half mirror                      x hood_shell                         =    0.000 mm3
+  overlap half mirror                      x core_top_panel_AMOLED55_macmini_v3 =    0.000 mm3
+  overlap 3 LEDs in the bar                x mac mini box, light pipes          =    0.000 mm3
+  DROP-IN  mac mini box lifted straight up 0..80 mm: largest overlap with the base = 0.000 mm3
+  LID      top panel + LEDs lifted straight up 0..20 mm: largest overlap with base + light pipes = 0.000 mm3
+  PLUG-IN  HDMI adapter pulled straight to the rear 0..40 mm: largest overlap with panel, base, mac mini box = 0.000 mm3
+  PLUG-IN  straight micro-USB plug (8 x 11 x 30 mm + cable) pulled to the rear 0..40 mm: largest overlap = 0.000 mm3
+  straight USB plug: 2.2 mm under the panel's rear tab, 4.8 mm over the Mac mini (+0.6)
+  lid on a table: stands on the rear blocks (14.0 mm) and the LED bar (10.5 mm); HDMI adapter (12.5 mm) stays 0.9 mm above the table
+  gap mac mini top (nominal 52.4) -> HDMI adapter bottom 55.5 = 3.1 mm
+  gap mac mini top -> AMOLED PCB 63.2 = 10.8 mm
+  gap mac mini top -> LED bar 57.5 = 5.1 mm
+  rear blocks end at 54.0 = 1.6 mm above the Mac mini's top, and 1.2 mm outside its side
+  rear cable opening above the Mac mini = 15.6 mm high, 116 mm wide
+  panel screws: M3 x 12 from the top, 8.8 mm of thread in the front columns; M3 x 10 from the rear, 6.9 mm in the panel blocks
+core_base_macmini_v2                170.0 x  140.0 x   71.0  vol   164.9 cm3
+core_top_panel_AMOLED55_macmini_v3  163.8 x  136.9 x   17.0  vol    47.3 cm3
+hood_shell                          170.0 x   92.0 x  100.0  vol   125.9 cm3
+hood_back_plate                     163.6 x   88.8 x    3.0  vol    43.4 cm3
+judge_shell                         160.0 x  100.0 x   62.0  vol   121.0 cm3
+judge_lid                           160.0 x  100.0 x    9.0  vol    38.4 cm3
+judge_deck                           71.0 x   64.0 x    2.4  vol     6.0 cm3
+judge_io_plate_jacks                123.0 x   59.1 x    2.4  vol    16.7 cm3
+judge_io_plate_slot                 123.0 x   59.1 x    2.4  vol    15.1 cm3
+light_pipes_x5                       45.7 x    5.7 x    5.0  vol     0.8 cm3
+amoled_clip_x2                       29.0 x   12.0 x    2.0  vol     0.6 cm3
+fit_test_coupon                      84.0 x   44.0 x    8.0  vol     9.9 cm3
+macmini_rear_gauge                  170.0 x   68.6 x    2.8  vol    14.7 cm3
+exit 0
+
+what changed in the script: USB_SOCKET (the display's micro-USB "Power" socket, next to HDMI) moved from the guessed
+place (centre 30.0 mm from the display's centre line, mouth 32.0 mm from the centre) to the place measured on
+Waveshare's product picture (centre 32.2 mm, 7.5 mm wide, mouth 27.4 mm from the centre = 10.0 mm inside the glass edge).
+Only the plug check uses it; no printed part depends on it.
+
+compared with the delivered STL folder (cmp): all 13 STLs are byte-identical. Nothing needs to be printed again.

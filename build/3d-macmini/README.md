@@ -10,6 +10,15 @@ Every STL is already in print orientation and prints **without supports**, like 
 
 ![Front view, original vs Mac mini version](previews/compare_front.png)
 
+## Display sockets checked (11 December; no printed part changed)
+
+While choosing the display cable for the purchase list, the AMOLED's sockets were checked against the pictures on Waveshare's wiki and product page (Rev2.1 and Rev3.1) and its dimension drawing.
+
+- The outline (140.40 × 74.76 mm) and the active area (121.76 × 68.70 mm) match the design values. The HDMI socket is where the design has it.
+- The micro-USB socket right next to the HDMI socket is labelled **Power**. The display's USB cable goes there. The socket labelled **Touch** sits near the opposite corner and faces the short edge; CompAnIon uses no touch input, so it stays empty.
+- The plug check in the print script now uses the Power socket position measured on the picture. Every overlap is still 0 and all 13 STL files are byte-for-byte unchanged. **Nothing needs to be printed again.**
+- The assembly manual was corrected. The early 11 December edition said to plug the USB into a "TOUCH" socket and drew a "DC" socket beside it that does not exist. The current edition names the Power socket, and the 17 pictures that show the back of the display were drawn again with the real layout.
+
 ## What revision 3 changes (top panel only, 11 December)
 
 Found while drawing the wiring step of the assembly manual, by calculating whether the plugs can actually be pushed in.
@@ -100,7 +109,7 @@ The Mac mini size is Apple's official 127 × 127 × 50 mm, but **the port positi
 
 1. Print `macmini_rear_gauge.stl` (51 min) and hold it against the back of the Mac mini. All ports should show inside the gauge's 116 × 55.1 mm window and plugs should go in freely. The tick marks at both sides show the Mac mini's 50 mm height.
 2. Measure the Mac mini. If it is taller than 50 mm, change `MINI_H` (the margin above it to the HDMI adapter is 3.1 mm).
-3. When the AMOLED arrives, check its HDMI socket position (taken from the concept model, see assumptions).
+3. When the AMOLED arrives, check that its sockets are laid out as in the pictures (the Power socket right next to HDMI). Before assembly, connect only HDMI and the Power socket and check that a picture appears (see assumptions).
 
 ## Laser cutting (DXF)
 
@@ -150,7 +159,7 @@ The illustrated assembly manual is [`조립설명서/CompAnIon_조립설명서_�
 
 **Power button**: on the bottom of the Mac mini at the rear-left corner seen from the front. From behind, reach in at the bottom right of the window. For exhibitions, run `sudo pmset -a autorestart 1` once on the Mac mini so it turns on by itself when power comes back.
 
-**LED power**: the Mac mini has no 5 V pin like the Pi. For always-on LEDs take 5 V from USB; to switch them from code, use a small USB board such as a Raspberry Pi Pico. A USB-C cable that is simply cut open may give no 5 V: the Mac mini only powers a port when it sees the CC resistors of a device.
+**LED power**: the Mac mini has no 5 V pin like the Pi. Step 6 of the assembly manual suggests always-on LEDs: a USB-C to USB-A adapter (in the purchase list) in a Thunderbolt port, and a spare USB-A cable cut open, its red 5 V and black GND wires going to the LEDs through one 330 Ω resistor each. A USB-C cable that is simply cut open may give no 5 V: the Mac mini only powers a port when it sees the CC resistor of a device, and the adapter has that resistor. To switch the LEDs from code, a small USB board such as a Raspberry Pi Pico is needed instead.
 
 ## Airflow
 
@@ -165,17 +174,17 @@ The illustrated assembly manual is [`조립설명서/CompAnIon_조립설명서_�
 - Overlap volume 0 between: the Mac mini (with 0.6 mm extra height) and the core base, top panel and display; the display with its HDMI adapter and the base and panel; the top panel (LED holder, screw blocks) and the base and hood; the three LEDs and three light pipes and the base and panel; the half mirror and the hood and panel; the hood and its back plate and the base.
 - **Putting the Mac mini in**: a square-cornered Mac mini box lifted straight up from 0 to 80 mm in 2 mm steps never overlaps the base.
 - **Closing the lid**: the top panel with its LEDs lifted from 0 to 20 mm never overlaps the base or the light pipes.
-- **Plugging in (revision 3)**: the HDMI adapter and a straight micro-USB plug (8 × 11 × 30 mm plus cable) pulled straight back up to 40 mm from their seated position never overlap the panel, the base or the Mac mini. The straight USB plug has 2.2 mm above it to the panel and 4.8 mm below it to the Mac mini.
+- **Plugging in (revision 3)**: the HDMI adapter and a straight micro-USB plug (8 × 11 × 30 mm plus cable) pulled straight back up to 40 mm from their seated position never overlap the panel, the base or the Mac mini. The straight USB plug has 2.2 mm above it to the panel and 4.8 mm below it to the Mac mini. Run again on 11 December with the USB plug at the Power socket position measured on the maker's picture: still 0.
 - The lid on a table: it stands on the rear blocks (14 mm) and the LED holder (10.5 mm); the HDMI adapter (12.5 mm) stays 0.9 mm above the table.
 - Thread engagement: 8.8 mm for the M3 × 12 in the front columns, 6.9 mm for the M3 × 10 in the panel blocks.
 - In revision 3, the 12 STLs other than the top panel (core base revision 2 and the gauge included) are byte-identical to the files committed before. The 11 parts that never changed are byte-identical to the revision 1 STLs. Ten of them (all but the gauge) have the same shape as the original Raspberry Pi set: eight are byte-identical, and the hood and its back plate differ only in file bytes (rebuilt 15 mm higher; surface distance 0.0000 mm).
 - One slicer warning: PrusaSlicer says "Thin fragile part, consider enabling supports" for the core base (revision 1 too). It is about the 2.2 mm bars of the intake grille and side slots, which are tied in at both ends; print without supports.
-- Raw output: `scripts/check/build_report_v3.txt` (revision 2: `build_report_v2.txt`). The calculation showing that revision 1 does not go together: `scripts/check/insert_check_rev1.py` and its result table.
+- Raw output: `scripts/check/build_report_v3.txt` (revision 2: `build_report_v2.txt`; the 11 December run with the measured display sockets: `build_report_v3_2026-12-11_display_sockets.txt`). The calculation showing that revision 1 does not go together: `scripts/check/insert_check_rev1.py` and its result table.
 
 ## Not verified (assumptions)
 
 - Exact rear port positions, foot size and plan-view corner radius of the Mac mini (port shapes in the pictures are illustrative). From revision 2 on it goes together whatever the corner radius is, but how far the Mac mini can be dragged back by a cable depends on it (about 4 mm for a 16 mm radius).
-- The positions of the AMOLED's HDMI and USB sockets and the size of the FPC adapter: concept-model values plus the thickness from Waveshare's wiki (4.8 mm to the PCB, 11 mm including the HDMI holder). Waveshare's dimension drawing could not be opened from here. With the open rear of revision 3 it no longer matters where the sockets sit along the edge or how long the adapter is. Two conditions remain: the sockets must face a long edge of the display (that edge is turned to the rear), and display plus adapter must not hang more than 15 mm below the panel (12.5 mm now, 3.1 mm above the Mac mini).
+- The AMOLED's sockets: their places were checked on 11 December against Waveshare's product pictures (see "Display sockets checked" above). HDMI: 11.9 mm from the display's centre line, mouth 8.3 mm inside the glass edge. Power: 32.2 mm from the centre line, 10.0 mm inside the edge (measured on a picture, about ±0.5 mm). Thickness from Waveshare's wiki (4.8 mm to the PCB, 11 mm including the HDMI holder). Not yet seen on a real unit: the sockets' height, the size of the FPC adapter and of the plug, and which board revision the team will receive. The wiki does not say in words that the display runs with only the Power socket connected, so check that when it arrives. With the open rear of revision 3 a small shift along the edge does not matter; display plus adapter must not hang more than 15 mm below the panel (12.5 mm now, 3.1 mm above the Mac mini).
 - Whether the Mac mini's built-in speaker is loud enough inside the case.
 - No part has been printed and test-fitted yet.
 
