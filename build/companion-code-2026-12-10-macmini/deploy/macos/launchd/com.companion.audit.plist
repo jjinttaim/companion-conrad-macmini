@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  CompAnIon 감사 (맥미니판, LaunchDaemon). 통신 숫자를 모아 판정합니다.
+  글자(사람의 말, 캐릭터의 대사)는 버스가 이 역할에게 주지 않습니다. 숨은 사용자 _companion_audit 로 돕니다.
+
+  통신 숫자는 IoT 공유기에서 ssh 로 읽어 옵니다 (deploy/router). 그래서 라즈베리파이판과 달리
+  특별한 권한(CAP_NET_ADMIN)이 필요 없습니다.
+  COMPANION_ENV_FILE: 감사 B(다른 회사 클라우드)의 키. 행정의 키와 다른 파일이고 감사 사용자만 읽습니다.
+
+  ProgramArguments 는 pi/companion/experiment/launchd.py 의 PROGRAM 과 같아야 합니다 (시험이 확인합니다).
+  비교 실험 때는 deploy/macos/audit_experiment_mac.sh 가 이 작업을 잠깐 내리고 옵션이 붙은 작업을 올립니다.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.companion.audit</string>
+    <key>UserName</key>
+    <string>_companion_audit</string>
+    <key>GroupName</key>
+    <string>companion</string>
+    <key>WorkingDirectory</key>
+    <string>/opt/companion/pi</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/companion/venv/bin/python</string>
+        <string>-m</string>
+        <string>companion</string>
+        <string>audit</string>
+        <string>--config</string>
+        <string>/etc/companion/config.yaml</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+        <key>COMPANION_ENV_FILE</key>
+        <string>/etc/companion/audit.env</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>5</integer>
+    <key>Umask</key>
+    <integer>23</integer>
+    <key>StandardOutPath</key>
+    <string>/var/log/companion/audit.log</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/companion/audit.log</string>
+</dict>
+</plist>

@@ -1,0 +1,7 @@
+70:#define JUDGE_SIGN_EVENTS 1
+== sketch (C++)
+exit=0
+== core (C, as Arduino compiles it)
+judge_core.c exit=0
+jc_sha256.c exit=0
+exit=0

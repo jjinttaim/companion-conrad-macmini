@@ -1,0 +1,25 @@
+# 파이썬
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+
+# 돌리면 생기는 것
+pi/data/
+pi/models/
+pi/config.yaml
+pi/experiment_out/
+firmware/host/judge_sim
+firmware/host/test_core
+firmware/host/test_fake
+firmware/judge_idf/build/
+firmware/judge_idf/sdkconfig
+firmware/judge_idf/sdkconfig.old
+
+# 절대 올리면 안 되는 것: 키, 토큰, 비밀번호
+*.pem
+*.key
+companion.env
+exec.env
+audit.env

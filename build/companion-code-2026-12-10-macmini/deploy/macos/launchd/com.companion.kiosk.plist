@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  CompAnIon 화면을 전체 화면 브라우저로 띄우기 (맥미니판, LaunchAgent).
+  로그인한 사람의 것이라 ~/Library/LaunchAgents 에 둡니다 (화면에 창을 띄우려면 로그인한 사용자여야 합니다).
+
+  설치와 끄기: deploy/macos/README.md "Screen autostart"
+      mkdir -p ~/Library/LaunchAgents
+      cp /opt/companion/deploy/macos/launchd/com.companion.kiosk.plist ~/Library/LaunchAgents/
+      launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.companion.kiosk.plist
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.companion.kiosk</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/opt/companion/deploy/macos/kiosk_mac.sh</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
+    <key>StandardOutPath</key>
+    <string>/tmp/companion-kiosk.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/companion-kiosk.log</string>
+</dict>
+</plist>

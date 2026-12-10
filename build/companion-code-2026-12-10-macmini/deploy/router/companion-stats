@@ -1,0 +1,54 @@
+#!/bin/sh
+# CompAnIon: the traffic records the audit reads. Installed on the IoT router as /usr/bin/companion-stats.
+#
+# 감사의 열쇠는 공유기의 authorized_keys 에서 이 명령 하나에 묶여 있습니다 (forced command).
+# 그 열쇠로 무슨 명령을 보내든 이 스크립트만 돌고, 이 스크립트는 읽기만 합니다. 인자도 받지 않습니다.
+# 보내는 모양은 맥 쪽의 pi/companion/audit/router.py 가 읽는 모양과 같아야 합니다 (시험이 확인합니다).
+#
+#   ### companion-stats 1
+#   ### state        공유기 설정 가운데 비밀이 아닌 것 (채널, 기기 간 격리, 실험용 포트 열기가 남았는지, 원격 보기 포트)
+#   ### neigh        ip neigh show 와 같은 모양 (IP 와 MAC)
+#   ### conntrack    conntrack -L -o extended 와 같은 모양 (/proc/net/nf_conntrack)
+#   ### end          이 줄이 없으면 맥 쪽은 답을 버립니다 (중간에 끊긴 답을 "통신 없음"으로 읽지 않게)
+#
+# 문제가 있으면 "### error 이유" 한 줄을 보내고 끝냅니다.
+
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+WIFI=companion_iot
+CT=/proc/net/nf_conntrack
+ACCT=/proc/sys/net/netfilter/nf_conntrack_acct
+ARP=/proc/net/arp
+
+echo "### companion-stats 1"
+
+echo "### state"
+if command -v uci >/dev/null 2>&1; then
+  radio=$(uci -q get wireless.$WIFI.device)
+  echo "ssid_set=$([ -n "$(uci -q get wireless.$WIFI.ssid)" ] && echo 1 || echo 0)"
+  echo "disabled=$(uci -q get wireless.$WIFI.disabled || echo 0)"
+  echo "isolate=$(uci -q get wireless.$WIFI.isolate || echo 0)"
+  echo "channel=$([ -n "$radio" ] && uci -q get wireless."$radio".channel)"
+  echo "htmode=$([ -n "$radio" ] && uci -q get wireless."$radio".htmode)"
+  echo "forwards=$(uci -q show firewall | grep -c '^firewall\.companion_fwd_[0-9]*=redirect')"
+  echo "offload=$(uci -q get firewall.@defaults[0].flow_offloading || echo 0)"
+  echo "view_port=$([ "$(uci -q get firewall.companion_view)" = redirect ] && echo 1 || echo 0)"
+fi
+echo "acct=$(cat $ACCT 2>/dev/null || echo unknown)"
+
+echo "### neigh"
+if ! ip neigh show 2>/dev/null; then
+  # ip 명령에 neigh 가 없는 공유기: ARP 표를 같은 모양으로 바꿔 보냅니다 (0x0 은 아직 모르는 주소)
+  awk 'NR > 1 && $3 != "0x0" { print $1 " dev " $6 " lladdr " $4 " REACHABLE" }' $ARP 2>/dev/null
+fi
+
+echo "### conntrack"
+if [ -r $CT ]; then
+  cat $CT || { echo "### error conntrack-read-failed"; exit 0; }
+elif command -v conntrack >/dev/null 2>&1; then
+  conntrack -L -o extended 2>/dev/null || { echo "### error conntrack-command-failed"; exit 0; }
+else
+  echo "### error no-conntrack-records"
+  exit 0
+fi
+
+echo "### end"

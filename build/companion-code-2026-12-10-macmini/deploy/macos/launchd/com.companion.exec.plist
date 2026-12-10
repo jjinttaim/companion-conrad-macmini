@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  CompAnIon 행정 (맥미니판, LaunchDaemon). 사람의 말을 듣고 Home Assistant 로 집을 관리합니다.
+  판사 칩에는 CUT 과 REQ 만 부탁할 수 있습니다. 숨은 사용자 _companion_exec 로 돕니다.
+
+  COMPANION_ENV_FILE: launchd 에는 systemd 의 EnvironmentFile 이 없어서, 프로그램이 시작할 때
+  이 파일(클라우드 모델 키, Home Assistant 토큰)을 직접 읽습니다. 이 파일은 행정 사용자만 읽을 수 있습니다.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.companion.exec</string>
+    <key>UserName</key>
+    <string>_companion_exec</string>
+    <key>GroupName</key>
+    <string>companion</string>
+    <key>WorkingDirectory</key>
+    <string>/opt/companion/pi</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/companion/venv/bin/python</string>
+        <string>-m</string>
+        <string>companion</string>
+        <string>exec</string>
+        <string>--config</string>
+        <string>/etc/companion/config.yaml</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+        <key>COMPANION_ENV_FILE</key>
+        <string>/etc/companion/exec.env</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>5</integer>
+    <key>Umask</key>
+    <integer>23</integer>
+    <key>StandardOutPath</key>
+    <string>/var/log/companion/exec.log</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/companion/exec.log</string>
+</dict>
+</plist>

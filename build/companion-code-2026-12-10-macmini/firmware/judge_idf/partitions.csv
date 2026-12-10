@@ -1,0 +1,6 @@
+# CompAnIon 판사 칩 파티션. 와이파이 업데이트(OTA)가 없으므로 앱 파티션은 하나뿐입니다.
+# Name,   Type, SubType,  Offset,  Size,   Flags
+nvs,      data, nvs,      ,        0x6000,
+nvs_keys, data, nvs_keys, ,        0x1000, encrypted
+phy_init, data, phy,      ,        0x1000,
+factory,  app,  factory,  ,        1536K,

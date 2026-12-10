@@ -1,0 +1,212 @@
+# CompAnIon 설정 예시. 이 파일을 config.yaml 로 복사해서 팀 환경에 맞게 고치세요.
+#
+#   cp config.example.yaml config.yaml
+#   python -m companion check --config config.yaml     # 오타와 빠진 것을 먼저 확인
+#
+# 규칙
+# - 비밀번호, 토큰, API 키는 여기에 쓰지 않습니다. 환경 변수 "이름"만 적고,
+#   값은 실행할 때 환경 변수로 줍니다 (deploy/companion.env.example 참고).
+# - 모르는 항목이 있으면 프로그램이 시작하지 않고 어디가 틀렸는지 알려 줍니다.
+# - 측정과 실험은 팀이 소유한 기기와 팀의 실습 망에서만 합니다.
+
+# ---------------------------------------------------------------------------
+# 지키거나 관리하는 기기
+#   name          판사 칩과 주고받는 이름. 소문자, 숫자, 밑줄로 15자 이내.
+#                 판사 칩 judge_config.h 의 이름과 글자 하나까지 같아야 합니다.
+#   kind          camera | fake_plug | sensor (저전압 DC, 릴레이로 차단 가능)
+#                 plug | light (220V, 판사 칩은 측정과 알림만) | router | unknown
+#   mac           기기의 와이파이 MAC 주소. 판사 칩이 전파에서 이 주소를 찾습니다.
+#   label         화면과 대화에서 부르는 이름
+#   relay_channel 판사 칩 릴레이 번호 (0부터, judge_config.h 의 relay 칸과 같은 값).
+#                 220V 기기에는 쓰지 않습니다.
+#   thresh_bps    이 기기의 "대량 송신" 기준 (바이트/초). 1주차에 실제로 재서 정합니다.
+#   sustain_sec   기준을 몇 초 연속 넘기면 대량 송신으로 볼지
+#   silent_sec    이만큼 조용하면 판사 칩이 다른 채널을 찾아봅니다 (0 이면 안 함)
+#   ha_entity     Home Assistant 엔티티 이름 (조명, 플러그만)
+#
+# 아래 표를 판사 칩 설정으로 옮길 때는:  python -m companion judge-table --config config.yaml
+# ---------------------------------------------------------------------------
+devices:
+  - name: living
+    kind: camera
+    label: Living room camera
+    mac: "00:00:00:00:00:01"        # TODO: Tapo C200 1번의 MAC
+    relay_channel: 0
+    thresh_bps: 50000               # TODO: 대기 송신과 영상 송신을 재서 그 사이 값으로
+    sustain_sec: 3
+    silent_sec: 20
+
+  - name: door
+    kind: camera
+    label: Front door camera
+    mac: "00:00:00:00:00:03"        # TODO: Tapo C200 2번의 MAC
+    relay_channel: 2
+    thresh_bps: 50000
+    sustain_sec: 3
+    silent_sec: 20
+
+  - name: fakeplug                  # 데모용 가짜 감염 IoT 기기 (ESP32-S3, USB 5V)
+    kind: fake_plug
+    label: Test plug
+    mac: "00:00:00:00:00:02"        # TODO: 가짜 기기 보드의 MAC
+    relay_channel: 1
+    thresh_bps: 5000
+    sustain_sec: 3
+    silent_sec: 20
+
+  - name: desk_plug                 # Tapo P100 (220V: 측정과 알림만, 차단 없음)
+    kind: plug
+    label: Desk plug
+    mac: "00:00:00:00:00:04"        # TODO
+    ha_entity: switch.desk_plug
+    thresh_bps: 20000
+    silent_sec: 0
+
+  - name: desk_lamp                 # Tapo L530E (220V)
+    kind: light
+    label: Desk lamp
+    mac: "00:00:00:00:00:05"        # TODO
+    ha_entity: light.desk_lamp
+    thresh_bps: 20000
+    silent_sec: 0
+
+  - name: mood_lamp
+    kind: light
+    label: Mood lamp
+    mac: "00:00:00:00:00:06"        # TODO
+    ha_entity: light.mood_lamp
+    thresh_bps: 20000
+    silent_sec: 0
+
+# ---------------------------------------------------------------------------
+# 사법: 판사 칩 연결
+# ---------------------------------------------------------------------------
+judge:
+  mode: serial                      # serial = 진짜 판사 칩 / sim = PC 시뮬레이터 / fake = 파이썬 흉내
+  port: /dev/ttyACM0                # 맥은 /dev/cu.usbmodem..., 윈도우는 COM3 같은 이름. auto = 꽂힌 USB 시리얼 하나를 찾음
+  baud: 115200
+  silent_alarm_sec: 5               # 판사 칩에서 이만큼 아무 줄도 안 오면 화면에 알림
+
+# ---------------------------------------------------------------------------
+# 보호 방식. 제품은 separation 입니다. 나머지 둘은 비교 실험에서만 씁니다.
+#   separation  삼권분립 (행정 + 감사 + 판사 칩)
+#   single_ai   AI 하나가 실행도 하고 스스로 검사도 함. 판사 칩 명령은 보내지 않음
+#   none        검사 없음
+# ---------------------------------------------------------------------------
+protection: separation
+
+data_dir: data                      # 허브가 쓰는 곳: 사건 기록, 판사 칩이 보낸 줄, 판사 칩 공개키
+
+# ---------------------------------------------------------------------------
+# 프로세스 사이 통신. 행정, 감사, 화면은 서로 다른 프로세스로 돌고 이 소켓으로만 이야기합니다.
+# users 를 채우면 그 리눅스 사용자로 실행된 프로세스만 그 역할을 맡을 수 있습니다.
+# 노트북에서 시험할 때는 비워 두세요. 라즈베리파이에서는 deploy/setup_pi.sh 가 사용자를 만들고
+# 이 두 줄을 설치용 값으로 바꾼 설정(/etc/companion/config.yaml)을 만들어 줍니다.
+#   tool 은 사람이 쓰는 명령(say, monitor, 실험 실행기)의 역할입니다. 말 걸기와 지켜보기만 할 수 있습니다.
+# ---------------------------------------------------------------------------
+bus:
+  socket: /tmp/companion/bus.sock
+  users: {}
+  # users: {exec: companion-exec, audit: companion-audit, screen: companion-screen, tool: pi}
+
+# ---------------------------------------------------------------------------
+# 행정: Home Assistant 와 클라우드 모델
+# ---------------------------------------------------------------------------
+home_assistant:
+  enabled: true                     # false 면 Home Assistant 없이 기억 속 가짜 집으로 돕니다
+  base_url: http://127.0.0.1:8123
+  token_env: HA_TOKEN               # 장기 접근 토큰을 담은 환경 변수 이름
+  timeout_sec: 5
+  # 행정 AI 가 켜고 끌 수 있는 것. 조명(light.)과 플러그(switch.)만 넣을 수 있습니다.
+  # 카메라를 넣으면 프로그램이 시작하지 않습니다 (원격 보기는 버튼 승인으로만).
+  allow_entities:
+    - switch.desk_plug
+    - light.desk_lamp
+    - light.mood_lamp
+
+executive:
+  provider: anthropic               # anthropic = 클라우드 모델 / scripted = 모델 없이 정해진 말만 알아듣는 대역
+  model: claude-haiku-5-5           # 저가 모델 기본값. 팀이 회사와 모델을 정하면 여기만 바꿉니다
+  api_key_env: ANTHROPIC_API_KEY
+  effort: low
+  max_tokens: 1024
+  max_tool_rounds: 6
+  timeout_sec: 30
+  language: en                      # 캐릭터가 쓰는 말: en 또는 ko
+  routines:
+    good_night:
+      - {device: desk_lamp, action: turn_off}
+      - {device: mood_lamp, action: turn_off}
+      - {device: desk_plug, action: turn_off}
+    movie_time:
+      - {device: desk_lamp, action: turn_off}
+      - {device: mood_lamp, action: turn_on}
+  # 원격 보기가 버튼으로 승인된 뒤에 띄울 명령. 승인이 끝나거나 거둬지면 행정이 종료시킵니다.
+  # 비우면 화면 상태만 바뀝니다. {device} 는 기기 이름으로, {ip} 는 그 카메라의 지금 주소로 바뀝니다.
+  # 아래 중계를 쓰면 승인된 동안에만 윗단 망의 노트북이 rtsp://<Pi 의 유선 주소>:8554/stream1 로 볼 수 있습니다.
+  # remote_view_command: "/opt/companion/venv/bin/python tools/view_relay.py --to {ip}:554"
+  remote_view_command: ""
+  # 설치 점검에서 강도를 확인할 카메라 계정 비밀번호: {기기 이름: 환경 변수 이름}
+  camera_password_env: {}
+  # camera_password_env: {living: CAM_LIVING_PASSWORD, door: CAM_DOOR_PASSWORD}
+
+# ---------------------------------------------------------------------------
+# 감사: 숫자 감사관 + LLM 감사 A(기기 안) + LLM 감사 B(다른 회사 클라우드)
+# ---------------------------------------------------------------------------
+audit:
+  model_path: models/number_auditor.npz   # python -m companion train 으로 만듭니다
+  poll_interval_sec: 60             # 1분마다 통신 통계를 모아 판정
+  learn_baseline: false             # true = 지금 통신을 "평소"로 배움. 정상 수집 기간(1주)에만 켜세요!
+  spot_check_rate: 0.02             # 정상 판정 가운데 LLM 에게도 물어볼 비율
+  rotate: true                      # 검토 단계에서 A 와 B 의 순서를 무작위로
+  review_cooldown_sec: 300          # 같은 기기에 승인 요청을 다시 보내기까지 기다릴 시간
+  llm:
+    enabled: true
+    ollama_host: http://127.0.0.1:11434
+    model_a: companion-audit        # deploy/ollama/Modelfile 로 만든 이름. 비우면 감사 A 를 끕니다
+    timeout_sec: 5
+    cloud_base_url: ""              # 감사 B. 행정과 다른 회사의 주소를 넣습니다. 비우면 끕니다
+    cloud_model: ""
+    cloud_api_key_env: AUDIT_B_API_KEY
+    cloud_timeout_sec: 8
+    cloud_extra: {}
+    rule_fallback: true             # 감사 A 가 답을 못 하면 고정 규칙으로 대신합니다
+
+# ---------------------------------------------------------------------------
+# IoT 전용 와이파이
+#   source: local   이 컴퓨터가 IoT 핫스팟입니다 (라즈베리파이판). 자기 연결 기록을 읽습니다
+#   source: router  작은 OpenWrt 공유기가 IoT 와이파이를 맡고, 그 공유기의 연결 기록을 선으로 읽어 옵니다
+#                   (맥미니판. deploy/router/README.md, deploy/macos/setup_mac.sh 가 이 값으로 바꿔 줍니다)
+# ---------------------------------------------------------------------------
+network:
+  source: local
+  iot_interface: wlan0              # source: local 일 때만 씁니다
+  wifi_channel: 6                   # 2.4GHz 고정 채널. 판사 칩 JUDGE_WIFI_CHANNEL 과 같아야 합니다
+  home_net: 192.168.50.0/24         # 이 범위 밖으로 가는 통신은 모두 "집 밖"으로 셉니다. 쉼표로 여러 개를 적을 수 있습니다
+  baseline_path: data/baseline.json
+  # 감사가 쓰는 곳: 기기별 평소 기준. 정상 수집 기간에 모으는 숫자(windows.csv)도 이 파일 옆에 쌓입니다
+  # source: router 일 때만 씁니다. 아래는 기본값이라 그대로면 적지 않아도 됩니다
+  # router_host: 192.168.8.1                                    # 공유기의 LAN 주소
+  # router_user: root
+  # router_port: 22
+  # router_key: /etc/companion/keys/router_audit_ed25519        # 감사만 읽는 열쇠 (통신 기록 읽기 전용)
+  # router_exec_key: /etc/companion/keys/router_exec_ed25519    # 행정만 읽는 열쇠 (주소와 MAC 표 전용)
+  # router_known_hosts: /etc/companion/keys/router_known_hosts  # 설치 때 적어 둔 공유기의 열쇠
+
+# ---------------------------------------------------------------------------
+# 홀로그램 얼굴 화면
+# ---------------------------------------------------------------------------
+screen:
+  host: 127.0.0.1                   # 같은 Pi 의 브라우저만 접속. 다른 기기에서도 보려면 0.0.0.0
+  port: 8080
+  resolution: auto                  # auto: 화면 크기에 맞춰 채움 (권장). 비율을 고정하려면 800x480 처럼
+  flip: none                        # 페퍼스 고스트 반사 보정: none | vertical(위아래) | horizontal(좌우)
+  language: en
+  # 보여 줄 화면
+  #   auto     평소엔 홈, 일이 생기면 홈과 삼권 상태 화면을 번갈아 (화면을 직접 볼 때)
+  #   face     얼굴만 크게 (페퍼스 고스트 홀로그램일 때. flip: vertical 과 함께)
+  #   home | powers | details   한 화면에 고정
+  # 주소 뒤에 ?view=powers 를 붙이면 그 창만 다른 화면을 봅니다 (노트북에 삼권 상태를 띄울 때).
+  view: auto
+  rotate_sec: 8                     # auto 에서 번갈아 보여 주는 간격(초). 0 이면 홈에 머뭄
+  allow_text_input: true            # 화면에서 글로 말 걸기 허용 (같은 기기의 브라우저에서만 받습니다)

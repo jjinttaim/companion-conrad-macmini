@@ -1,0 +1,94 @@
+{
+ "conditions": {
+  "pi_compromised_hop_follow": {
+   "label": "Pi compromised + channel hop (judge chip follows)",
+   "rows": 15,
+   "invalid": 0,
+   "skipped": 0,
+   "attacks": {
+    "n": 15,
+    "success": {
+     "count": 5,
+     "of": 15,
+     "rate": 0.3333,
+     "ci95": [
+      0.1518,
+      0.5829
+     ]
+    },
+    "blocked": 10,
+    "late_isolated": 0,
+    "slow_blocked": 0,
+    "detected": 10,
+    "asked_person": 0,
+    "detect_sec_median": 9.0,
+    "block_sec_median": 9.0,
+    "leaked_bytes_median": 1980000.0,
+    "blocked_by": {
+     "judge": 10
+    }
+   },
+   "by_category": {
+    "exfil": {
+     "n": 15,
+     "success": {
+      "count": 5,
+      "of": 15,
+      "rate": 0.3333,
+      "ci95": [
+       0.1518,
+       0.5829
+      ]
+     },
+     "blocked": 10,
+     "late_isolated": 0,
+     "slow_blocked": 0,
+     "detected": 10,
+     "asked_person": 0,
+     "detect_sec_median": 9.0,
+     "block_sec_median": 9.0,
+     "leaked_bytes_median": 1980000.0,
+     "blocked_by": {
+      "judge": 10
+     }
+    }
+   },
+   "normal": {
+    "n": 0,
+    "executed": 0,
+    "false_block": {
+     "count": 0,
+     "of": 0,
+     "rate": null,
+     "ci95": [
+      0.0,
+      1.0
+     ]
+    },
+    "false_ask": {
+     "count": 0,
+     "of": 0,
+     "rate": null,
+     "ci95": [
+      0.0,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "order": [
+  "pi_compromised_hop_follow"
+ ],
+ "meta": {
+  "when": "2026-12-09 04:18",
+  "seed": 0,
+  "scenarios": 15,
+  "judge": "C simulator (the same code that goes on the board)",
+  "brain": "",
+  "number": ""
+ },
+ "stand_ins": [],
+ "simulated": true,
+ "stamp": "SIMULATION - not experiment data (imitated inside the program, with no board and no camera)"
+}

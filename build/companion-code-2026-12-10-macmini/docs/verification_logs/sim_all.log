@@ -1,0 +1,16 @@
+Full simulated run: comparison experiment (100 scenarios × 3 conditions)
+Pi-compromised condition: Pi compromised (audit off) (15 scenarios)
+Pi-compromised condition: Pi compromised + channel hop (judge chip follows) (15 scenarios)
+Pi-compromised condition: Pi compromised + channel hop (judge chip cuts everything) (15 scenarios)
+Audit-condition experiment (the text-reading auditors are stand-ins)
+Results: ../sim_out/comparison_summary.md
+Results: ../sim_out/pi_compromised_summary.md
+Results: ../sim_out/pi_compromised_hop_follow_summary.md
+Results: ../sim_out/pi_compromised_hop_cut_summary.md
+Results: ../sim_out/audit_conditions.md
+SIMULATION - not experiment data (imitated inside the program, with no board and no camera)
+
+real	0m29.868s
+user	0m26.193s
+sys	0m3.595s
+exit=0

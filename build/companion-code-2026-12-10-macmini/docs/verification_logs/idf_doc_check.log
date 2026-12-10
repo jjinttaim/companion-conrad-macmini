@@ -1,0 +1,97 @@
+##### 1. dev
+or
+ idf.py -p PORT flash
+or
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size 4MB --flash_freq 80m 0x0 build/dev/bootloader/bootloader.bin 0x10000 build/dev/partition_table/partition-table.bin 0x20000 build/dev/companion_judge.bin
+or from the "/work/judge_idf/build/dev" directory
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after hard_reset write_flash "@flash_args"
+-rw-r--r-- 1 root root 666912 Dec  9 04:14 build/dev/companion_judge.bin
+-rw-r--r-- 1 root root  74186 Dec  9 04:13 build/dev/sdkconfig
+no sdkconfig in project dir (good)
+##### 2. locked without key (expect a clear failure)
+71-Executing "ninja all"...
+72-[1/1081] Generating project_elf_src_esp32s3.c
+73:[2/1081] cd /work/judge_idf/build/locked && /opt/esp/tools/cmake/3.30.2/bin/cmake -E echo "Secure Boot Signing Key keys/secure_boot_signing_key.pem does not exist. Generate using:" && /opt/esp/tools/cmake/3.30.2/bin/cmake -E echo "	idf.py secure-generate-signing-key keys/secure_boot_signing_key.pem" && /opt/esp/tools/cmake/3.30.2/bin/cmake -E remove /work/judge_idf/build/locked/nq06Q.cmake && /opt/esp/tools/cmake/3.30.2/bin/cmake -E env "FAIL_MESSAGE=Failing the build (see errors on lines above)" /opt/esp/tools/cmake/3.30.2/bin/cmake -P /opt/esp/idf/tools/cmake/scripts/fail.cmake
+74-FAILED: CMakeFiles/gen_secure_boot_signing_key /work/judge_idf/build/locked/CMakeFiles/gen_secure_boot_signing_key 
+75:cd /work/judge_idf/build/locked && /opt/esp/tools/cmake/3.30.2/bin/cmake -E echo "Secure Boot Signing Key keys/secure_boot_signing_key.pem does not exist. Generate using:" && /opt/esp/tools/cmake/3.30.2/bin/cmake -E echo "	idf.py secure-generate-signing-key keys/secure_boot_signing_key.pem" && /opt/esp/tools/cmake/3.30.2/bin/cmake -E remove /work/judge_idf/build/locked/nq06Q.cmake && /opt/esp/tools/cmake/3.30.2/bin/cmake -E env "FAIL_MESSAGE=Failing the build (see errors on lines above)" /opt/esp/tools/cmake/3.30.2/bin/cmake -P /opt/esp/idf/tools/cmake/scripts/fail.cmake
+76:Secure Boot Signing Key keys/secure_boot_signing_key.pem does not exist. Generate using:
+77:	idf.py secure-generate-signing-key keys/secure_boot_signing_key.pem
+78-CMake Error at /opt/esp/idf/tools/cmake/scripts/fail.cmake:3 (message):
+79-  Failing the build (see errors on lines above)
+80-
+81-
+82-[3/1081] Generating /work/judge_idf/build/locked/esp-idf/esp_system/ld/memory.ld linker script...
+83-[4/1081] Generating /work/judge_idf/build/locked/esp-idf/esp_system/ld/sections.ld.in linker script...
+84-[5/1081] Generating ../../partition_table/partition-table.bin
+85-Partition table binary generated. Contents:
+##### 3. key + locked
+espsecure.py v4.12.0
+RSA 3072 private key in PEM format written to keys/secure_boot_signing_key.pem
+[1075/1080] Generating esp-idf/esp_system/ld/sections.ld
+[1076/1080] Building C object CMakeFiles/companion_judge.elf.dir/project_elf_src_esp32s3.c.obj
+[1077/1080] Linking CXX executable companion_judge.elf
+[1078/1080] Generating binary image from built executable
+esptool.py v4.12.0
+Creating esp32s3 image...
+Merged 2 ELF sections
+Successfully created esp32s3 image.
+Generated /work/judge_idf/build/locked/companion_judge-unsigned.bin
+[1079/1080] Generating signed binary image
+espsecure.py v4.12.0
+1 signing key(s) found.
+Signed 720896 bytes of data from /work/judge_idf/build/locked/companion_judge-unsigned.bin. Signature sector now has 1 signature blocks.
+Generated signed binary image /work/judge_idf/build/locked/companion_judge.bin from /work/judge_idf/build/locked/companion_judge-unsigned.bin
+[1080/1080] cd /work/judge_idf/build/locked/esp-idf/esptool_py && /opt/esp/python_env/idf5.5_py3.12_env/bin/python /opt/esp/idf/components/partition_table/check_sizes.py --offset 0x10000 partition --type app /work/judge_idf/build/locked/partition_table/partition-table.bin /work/judge_idf/build/locked/companion_judge.bin
+companion_judge.bin binary size 0xb1000 bytes. Smallest app partition is 0x180000 bytes. 0xcf000 bytes (54%) free.
+
+Project build complete. To flash, run:
+ idf.py flash
+or
+ idf.py -p PORT flash
+or
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after no_reset --no-stub write_flash --flash_mode dio --flash_size keep --flash_freq 80m 0x10000 build/locked/partition_table/partition-table.bin 0x20000 build/locked/companion_judge.bin
+or from the "/work/judge_idf/build/locked" directory
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after no_reset --no-stub write_flash "@flash_args"
+CONFIG_SECURE_BOOT=y
+CONFIG_SECURE_FLASH_ENC_ENABLED=y
+CONFIG_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT=y
+CONFIG_SECURE_INSECURE_ALLOW_DL_MODE=y
+CONFIG_NVS_ENCRYPTION=y
+##### 4. bootloader target output
+Executing action: bootloader
+Running ninja in directory /work/judge_idf/build/locked
+Executing "ninja bootloader"...
+[1/3] Performing build step for 'bootloader'
+[1/2] cd /work/judge_idf/build/locked/bootloader/esp-idf/esptool_py && /opt/esp/python_env/idf5.5_py3.12_env/bin/python /opt/esp/idf/components/partition_table/check_sizes.py --offset 0x10000 bootloader 0x0 /work/judge_idf/build/locked/bootloader/bootloader.bin
+Bootloader binary size 0xa000 bytes. 0x6000 bytes (38%) free.
+[2/2] cd /work/judge_idf/build/locked/bootloader/esp-idf/esptool_py && /opt/esp/python_env/idf5.5_py3.12_env/bin/python /opt/esp/idf/components/partition_table/check_sizes.py --offset 0x10000 bootloader 0x0 /work/judge_idf/build/locked/bootloader/bootloader.bin
+Bootloader binary size 0xa000 bytes. 0x6000 bytes (38%) free.
+[2/3] No install step for 'bootloader'
+[3/3] Completed 'bootloader'
+
+Bootloader build complete.
+##### 5. release
+Generated signed binary image /work/judge_idf/build/release/companion_judge.bin from /work/judge_idf/build/release/companion_judge-unsigned.bin
+[1080/1080] cd /work/judge_idf/build/release/esp-idf/esptool_py && /opt/esp/python_env/idf5.5_py3.12_env/bin/python /opt/esp/idf/components/partition_table/check_sizes.py --offset 0x10000 partition --type app /work/judge_idf/build/release/partition_table/partition-table.bin /work/judge_idf/build/release/companion_judge.bin
+companion_judge.bin binary size 0xb1000 bytes. Smallest app partition is 0x180000 bytes. 0xcf000 bytes (54%) free.
+
+Project build complete. To flash, run:
+ idf.py flash
+or
+ idf.py -p PORT flash
+or
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after no_reset --no-stub write_flash --flash_mode dio --flash_size keep --flash_freq 80m 0x10000 build/release/partition_table/partition-table.bin 0x20000 build/release/companion_judge.bin
+or from the "/work/judge_idf/build/release" directory
+ python -m esptool --chip esp32s3 -b 460800 --before default_reset --after no_reset --no-stub write_flash "@flash_args"
+CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y
+CONFIG_SECURE_ENABLE_SECURE_ROM_DL_MODE=y
+##### 6. sign (soft key) via extra defaults line
+CONFIG_JUDGE_SIGN_SOFTKEY=y
+##### 7. dev mode sdkconfig still unlocked
+dev build has no secure boot / flash encryption (good)
+##### done
+
+real	4m56.086s
+user	0m0.037s
+sys	0m0.010s
+exit=0

@@ -1,0 +1,32 @@
+ESP-IDF v5.5.6, 2026-12-09 (docs/LOCKING.md 의 명령 그대로, 서명 키는 컨테이너 안에서 만든 버리는 키)
+2026-12-08 의 빌드와 크기가 모두 같습니다. 그 사이에 바뀐 것은 설정 메뉴의 도움말(main/Kconfig.projbuild)뿐입니다.
+
+dev      companion_judge.bin binary size 0xa2d20 bytes. Smallest app partition is 0x180000 bytes. 0xdd2e0 bytes (58%) free.
+         경고(warning:) 줄 수: 0
+sign     companion_judge.bin binary size 0xa7e40 bytes. Smallest app partition is 0x180000 bytes. 0xd81c0 bytes (56%) free.
+         경고(warning:) 줄 수: 0
+locked   companion_judge.bin binary size 0xb1000 bytes. Smallest app partition is 0x180000 bytes. 0xcf000 bytes (54%) free.
+         경고(warning:) 줄 수: 0
+release  companion_judge.bin binary size 0xb1000 bytes. Smallest app partition is 0x180000 bytes. 0xcf000 bytes (54%) free.
+         경고(warning:) 줄 수: 0
+
+locked 부트로더 크기 확인 줄 (빌드 기록에 나온 그대로):
+  Bootloader binary size 0x8450 bytes. 0x7bb0 bytes (48%) free.
+  Bootloader binary size 0xa000 bytes. 0x6000 bytes (38%) free.
+
+잠금 development 설정 (idf_doc_check.log 의 3번):
+  CONFIG_SECURE_BOOT=y
+  CONFIG_SECURE_FLASH_ENC_ENABLED=y
+  CONFIG_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT=y
+  CONFIG_SECURE_INSECURE_ALLOW_DL_MODE=y
+  CONFIG_NVS_ENCRYPTION=y
+
+잠금 release 설정 (idf_doc_check.log 의 5번):
+  CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y
+  CONFIG_SECURE_ENABLE_SECURE_ROM_DL_MODE=y
+
+서명 빌드 설정 (6번):
+  CONFIG_JUDGE_SIGN_SOFTKEY=y
+
+잠그지 않은 빌드 (7번):
+  dev build has no secure boot / flash encryption (good)

@@ -14,6 +14,7 @@ The Raspberry Pi version stays as it was in the main project repository ([jjintt
 | Core total height (mm) | 148 | **163** |
 | Display | 5.5" AMOLED | same, ports turned to the rear |
 | IoT-only Wi-Fi | the Pi's own hotspot | a small OpenWrt travel router (planned: GL.iNet GL-MT300N-V2) |
+| Software | Raspberry Pi OS, systemd services, the Pi's own connection records | macOS, launchd services, the router's connection records read over a cable (SSH) |
 | Speaker | USB speaker inside the core | Mac mini built-in speaker |
 | Hood, half mirror, judge box | | unchanged |
 
@@ -22,7 +23,18 @@ The Raspberry Pi version stays as it was in the main project repository ([jjintt
 | Folder | What | Status |
 |---|---|---|
 | [`build/3d-macmini/`](build/3d-macmini/) | 3D print files (STL, STEP, DXF), previews, CadQuery script | done (2026-12-10) |
-| [`build/purchase-macmini/`](build/purchase-macmini/) | purchase list with links and check boxes (Korean `.xlsx`) and its generator | done, router and USB-C cables being added |
-| code, assembly manual, website | Mac mini versions | in progress |
+| [`build/purchase-macmini/`](build/purchase-macmini/) | purchase list with links and check boxes (Korean `.xlsx`) and its generator | done; the router is listed with its price still to be confirmed, and the USB-C cables are still to be added |
+| [`build/companion-code-2026-12-10-macmini/`](build/companion-code-2026-12-10-macmini/) | all of the code: the Raspberry Pi edition as it was, plus the Mac mini edition (macOS install scripts, router scripts, the parts of the program that differ on macOS, tests) | written and tested with stand-ins (2026-12-10); **not yet run on a real Mac or router** |
+| assembly manual, website | Mac mini versions | in progress |
+
+## Code
+
+Start with [`build/companion-code-2026-12-10-macmini/README.md`](build/companion-code-2026-12-10-macmini/README.md), then
+[`deploy/macos/README.md`](build/companion-code-2026-12-10-macmini/deploy/macos/README.md) (installing on the Mac mini) and
+[`deploy/router/README.md`](build/companion-code-2026-12-10-macmini/deploy/router/README.md) (setting up the router).
+What was checked and what was not is in [`docs/VERIFICATION.md`](build/companion-code-2026-12-10-macmini/docs/VERIFICATION.md), section 14.
+In short: 759 automated tests pass on Python 3.13 and 3.11, with small stand-ins in place of the Mac's own tools and a pretend router.
+Nothing was run on macOS, on a real Mac mini or on a real router, so the first install is itself a test.
+The same folder still holds the Raspberry Pi edition: its tests, its simulated run and its install check in a container give the same results as before the Mac mini parts were added.
 
 Everything is private. Whether to make anything public is the team's decision.
