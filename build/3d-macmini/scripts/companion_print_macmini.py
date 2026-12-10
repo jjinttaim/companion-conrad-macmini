@@ -1,5 +1,6 @@
 """
-CompAnIon prototype - 3D print parts, MAC MINI version, revision 2 (CadQuery 2.8)
+CompAnIon prototype - 3D print parts, MAC MINI version (CadQuery 2.8)
+core base: revision 2 (core_base_macmini_v2)   top panel: revision 3 (..._macmini_v3)
 
 Same as build/3d/print/scripts/companion_print.py, except that the AI core base now
 holds the team's Apple Mac mini (M4, 2024: 127 x 127 x 50 mm) instead of a Raspberry Pi 5.
@@ -10,7 +11,8 @@ What changed from the original design (everything else is the original design):
     port (power, Ethernet, HDMI, 3 x Thunderbolt) and the exhaust at the bottom rear of its
     foot are open, and a finger reaches the power button under the rear left corner
     (seen from the front). The window is cut from the top (no long bridge when printing);
-    a tongue on the top panel closes it above a 5 mm cable slot over the Mac mini.
+    a tab on the rear edge of the top panel closes only the top 3 mm of it, so a 15.6 mm
+    high opening stays above the Mac mini for the display cables (revision 3).
   * floor: two front stops and four side guides locate the Mac mini (0.6 mm clearance)
   * front: the three branch LEDs move up above the Mac mini; the old speaker grille becomes
     a taller air-intake grille (the Mac mini pulls air in at the front and sides of its foot)
@@ -31,6 +33,18 @@ Revision 2 (2026-12-10, found while writing the assembly manual):
     the display. Now: two M3 x 12 from the TOP at the front corners, two M3 x 10 from the REAR
     through the wall posts into two blocks under the panel. The core stays upright, and the
     lid (hood + panel + display + LEDs) lifts off whenever the Mac mini is needed elsewhere.
+
+Revision 3 (2026-12-11, TOP PANEL ONLY - the base and the other 11 parts did not change):
+  * In revision 2 the panel had a 13.5 mm deep tongue on its rear edge that left only a 5 mm
+    slot over the Mac mini. With the display's sockets facing the rear, that tongue stood
+    23 mm behind the HDMI socket: the ~30 mm long HDMI adapter could only be fitted before
+    the display was seated, and a straight micro-USB plug could not be used at all.
+    Now the tongue is only a 3 mm tab (the panel's own thickness): the opening above the
+    Mac mini is 15.6 mm high and 116 mm wide, plugs go straight in from the rear at any
+    time, and cables run straight out.
+  * The two rear screw blocks are 14 mm tall instead of 11.5 (they end 1.6 mm above the
+    Mac mini's top, beside it). They are also feet: if the finished lid is put down on a
+    table it stands on them and on the LED bar, not on the HDMI adapter.
 
 All numbers are millimetres. Parts are modelled in ASSEMBLY coordinates (core centred at
 x = y = 0, base bottom at z = 0, front = -y), then rotated into PRINT orientation for export.
@@ -95,8 +109,11 @@ MINI_Y0 = MINI_Y1 - MINI_D            # -59.8 front face
 
 # rear window (shows the whole back of the Mac mini) and the top-panel tongue that closes it
 RWIN_HX = 58.0                        # window x = -58 .. 58 (narrower than the mini: it can't slide out)
-TONGUE_Z0 = MINI_TOP + 5.1            # 57.5: tongue bottom edge -> 5.1 mm cable slot over the mini
-# (FPC HDMI cable + two USB cables leave the case here and plug into the Mac mini's back)
+TONGUE_Z0 = TP_Z0                     # 68.0 (revision 3): the rear tab is as thick as the panel, so the
+# window stays open from the Mac mini's top (52.4) to the panel's underside: 15.6 mm.
+# (HDMI adapter + USB plugs go in from the rear here; the cables drop to the Mac mini's back)
+GAUGE_SLOT_Z = MINI_TOP + 5.1         # 57.5: window top of the printed rear gauge (kept from revision 2,
+# so that file does not change; every Mac mini port is below its top edge anyway)
 
 # half mirror: glass lower surface plane y + z = GLASS_C (glass rests on lower rib)
 GLASS_T, GLASS_W, GLASS_L = 3.0, 161.0, 120.0
@@ -121,7 +138,7 @@ COL_PILOT = 12.0                      # pilot depth in the front columns (M3 x 1
 # the panel's rear edge is screwed to the rear wall posts: M3 x 10 from the rear, horizontal,
 # into a block under the panel (outside the Mac mini's footprint, above its top)
 REAR_SCREW_X, REAR_SCREW_Z = 68.5, 62.0
-REAR_BLOCK = dict(x0=64.7, x1=72.2, depth=10.0, z0=56.5)
+REAR_BLOCK = dict(x0=64.7, x1=72.2, depth=10.0, z0=54.0)   # revision 3: 14 mm tall (was z0 56.5), also the lid's feet
 # hood screw tabs (screws from under the top panel, M3 x 8)
 HOOD_SCREWS = [(-76.5, -22.0), (76.5, -22.0), (-76.5, 46.0), (76.5, 46.0)]
 LED_X = (22.0, 42.0, 62.0)             # EXECUTIVE / AUDIT / JUDICIARY
@@ -336,7 +353,7 @@ def core_base():
 
     cut = []
     # rear window: cut from the top of the wall down to the floor (no bridge when printing).
-    # The top-panel tongue closes it above TONGUE_Z0.
+    # The top panel's rear tab closes it above TONGUE_Z0 (= the panel's own thickness).
     cut.append(box(-RWIN_HX, RWIN_HX, IY - 1.0, BD / 2 + 1, FLOOR, BH + 1))
     # side walls: low intake slots on the front half (keep away from the rear exhaust)
     for sx in (-1, 1):
@@ -395,7 +412,7 @@ def core_top_panel(disp=AMOLED):
                            min(cy, cy + sy * 1.2), max(cy, cy + sy * 1.2), TP_Z0 - 1.5, TP_Z0 + 0.5))
     for sx in (-1, 1):   # clip bosses (AMOLED back is 4.8 mm below the panel)
         add.append(zcyl(sx * 75.5, SCREEN_Y, TP_Z0 - disp["thick"] - 0.4, TP_Z0 + 0.5, 6.5))
-    # rear tongue: fills the base's rear window from TONGUE_Z0 up to the top, flush outside
+    # rear tab: fills the top of the base's rear window (TONGUE_Z0 .. BH), flush outside
     add.append(box(-RWIN_HX + FIT, RWIN_HX - FIT, hy - 0.5, BD / 2, TONGUE_Z0, BH))
     # LED holder bar: hangs under the front edge, behind the base's front wall
     lb = LEDBAR
@@ -657,7 +674,7 @@ def macmini_rear_gauge():
     behind the Mac mini and plug every cable in through the window: if all plugs go in
     fully, the base will fit. ~20 min."""
     t = WALL
-    z_win_top = TONGUE_Z0 - MINI_Z0           # 55.1 above the mini's bottom
+    z_win_top = GAUGE_SLOT_Z - MINI_Z0        # 55.1 above the mini's bottom (the real opening is 65.6)
     h = BH - MINI_Z0                          # 68.6
     s = box(-BW / 2, BW / 2, 0, t, 0, h)
     s = s.cut(box(-RWIN_HX, RWIN_HX, -1, t + 1, -1, z_win_top)).clean()
@@ -692,10 +709,29 @@ def amoled_dummy():
     pcb = rrect_prism(-0.7, SCREEN_Y, 132.0, 71.5, 2.0, TP_Z0 - 4.8, TP_Z0 - 3.2)
     # HDMI socket (concept: x 4.5..19.5, 16.4..29.1 mm toward the port edge) - mirrored
     sock = box(-19.5, -4.5, SCREEN_Y + 16.4, SCREEN_Y + 29.1, TP_Z0 - DISP_DEPTH, TP_Z0 - 4.8)
-    # FPC HDMI adapter plugged in, sticking out toward the rear, 1.5 mm lower than the socket
-    adapter = box(-23.0, -1.0, SCREEN_Y + 29.1 - 9.0, SCREEN_Y + 29.1 + 18.0,
-                  TP_Z0 - DISP_DEPTH - HDMI_ADAPTER, TP_Z0 - 4.8)
-    return fuse_all([panel, pcb, sock, adapter])
+    return fuse_all([panel, pcb, sock, hdmi_adapter_dummy()])
+
+
+def hdmi_adapter_dummy():
+    """FPC HDMI adapter (kit part A1) plugged into the display, sticking out toward the rear,
+    1.5 mm lower than the socket: 22 x 27 x 7.7 mm, 9 mm of it inside the socket"""
+    return box(-23.0, -1.0, SCREEN_Y + 29.1 - 9.0, SCREEN_Y + 29.1 + 18.0,
+               TP_Z0 - DISP_DEPTH - HDMI_ADAPTER, TP_Z0 - 4.8)
+
+
+USB_SOCKET = dict(x0=-34.0, x1=-26.0, y_face=SCREEN_Y + 32.0, zc=TP_Z0 - 4.8 - 1.4)   # concept position
+
+
+def usb_plug_dummy(thick=8.0, width=11.0, length=30.0):
+    """STRAIGHT micro-USB plug in the display's touch/power socket (concept position, not
+    measured): moulded body `thick` x `width`, `length` mm long from the socket face, then
+    the first 15 mm of a 4.5 mm cable. It ends behind the rear face of the base."""
+    u = USB_SOCKET
+    xc = (u["x0"] + u["x1"]) / 2
+    body = box(xc - width / 2, xc + width / 2, u["y_face"] + 1.0, u["y_face"] + 1.0 + length,
+               u["zc"] - thick / 2, u["zc"] + thick / 2)
+    cable = cyl(2.25, (xc, u["y_face"] + 1.0 + length, u["zc"]), (0, 1, 0), 15.0)
+    return fuse_all([body, cable])
 
 
 # ----------------------------------------------------------------------------
@@ -720,7 +756,7 @@ def build_all():
     print("core_base (Mac mini) ...", flush=True)
     PARTS["core_base_macmini_v2"] = (core_base(), None)
     print("top panel ...", flush=True)
-    PARTS["core_top_panel_AMOLED55_macmini_v2"] = (core_top_panel(AMOLED), "flip")
+    PARTS["core_top_panel_AMOLED55_macmini_v3"] = (core_top_panel(AMOLED), "flip")
     print("hood ...", flush=True)
     PARTS["hood_shell"] = (hood_shell(), "front_down")
     PARTS["hood_back_plate"] = (hood_back(), "back_down")
@@ -756,7 +792,7 @@ def assembly():
     col = {"black": cq.Color(0.08, 0.08, 0.09), "glass": cq.Color(0.6, 0.7, 0.75, 0.35),
            "white": cq.Color(0.9, 0.9, 0.88), "clear": cq.Color(0.9, 0.95, 1.0, 0.5),
            "alu": cq.Color(0.75, 0.76, 0.78), "disp": cq.Color(0.1, 0.15, 0.35)}
-    for n in ("core_base_macmini_v2", "core_top_panel_AMOLED55_macmini_v2", "hood_shell", "hood_back_plate"):
+    for n in ("core_base_macmini_v2", "core_top_panel_AMOLED55_macmini_v3", "hood_shell", "hood_back_plate"):
         a.add(PARTS[n][0], name=n, color=col["black"])
     a.add(half_mirror(), name="half_mirror_3mm_acrylic", color=col["glass"])
     a.add(macmini_dummy(), name="DUMMY_mac_mini_M4", color=col["alu"])
@@ -790,22 +826,22 @@ def interference_report():
     mini_box = macmini_dummy(rounded=False)          # SQUARE plan corners, 0.6 mm taller: worst case
     disp = amoled_dummy()
     base = PARTS["core_base_macmini_v2"][0]
-    panel = PARTS["core_top_panel_AMOLED55_macmini_v2"][0]
+    panel = PARTS["core_top_panel_AMOLED55_macmini_v3"][0]
     leds = fuse_all([led_dummy(x) for x in LED_X])
     pipes = fuse_all([light_pipe_dummy(x) for x in LED_X])
     pairs = [("mac mini box (+0.6 mm taller)", mini_box, "core_base_macmini_v2"),
-             ("mac mini box (+0.6 mm taller)", mini_box, "core_top_panel_AMOLED55_macmini_v2"),
+             ("mac mini box (+0.6 mm taller)", mini_box, "core_top_panel_AMOLED55_macmini_v3"),
              ("mac mini box (+0.6 mm taller)", mini_box, "DISPLAY"),
              ("AMOLED + HDMI adapter", disp, "core_base_macmini_v2"),
-             ("AMOLED + HDMI adapter", disp, "core_top_panel_AMOLED55_macmini_v2"),
+             ("AMOLED + HDMI adapter", disp, "core_top_panel_AMOLED55_macmini_v3"),
              ("top panel (LED bar, rear blocks)", panel, "core_base_macmini_v2"),
              ("top panel (LED bar, rear blocks)", panel, "hood_shell"),
              ("3 LEDs in the bar", leds, "core_base_macmini_v2"),
-             ("3 LEDs in the bar", leds, "core_top_panel_AMOLED55_macmini_v2"),
+             ("3 LEDs in the bar", leds, "core_top_panel_AMOLED55_macmini_v3"),
              ("3 light pipes in the wall", pipes, "core_base_macmini_v2"),
-             ("3 light pipes in the wall", pipes, "core_top_panel_AMOLED55_macmini_v2"),
+             ("3 light pipes in the wall", pipes, "core_top_panel_AMOLED55_macmini_v3"),
              ("half mirror", half_mirror(), "hood_shell"),
-             ("half mirror", half_mirror(), "core_top_panel_AMOLED55_macmini_v2")]
+             ("half mirror", half_mirror(), "core_top_panel_AMOLED55_macmini_v3")]
     out = []
     for name, a, bname in pairs:
         b = disp if bname == "DISPLAY" else PARTS[bname][0]
@@ -832,12 +868,39 @@ def interference_report():
         worst = max(worst, fixed.intersect(lid.translate(V(0, 0, dz))).Volume())
     out.append(("lid lifted 0..20 mm", "base + light pipes", worst))
     print(f"  LID      top panel + LEDs lifted straight up 0..20 mm: largest overlap with base + light pipes = {worst:.3f} mm3", flush=True)
+    # motion 3 (revision 3): the HDMI adapter pushed into the seated display from the rear, and a
+    # straight USB plug in place. Both against the lid, the base and the Mac mini box.
+    adapter, usb = hdmi_adapter_dummy(), usb_plug_dummy()
+    world = fuse_all([panel, base, mini_box])
+    worst = 0.0
+    for dy in (0.0, 2.0, 4.0, 6.0, 9.0, 12.0, 20.0, 30.0, 40.0):
+        worst = max(worst, world.intersect(adapter.translate(V(0, dy, 0))).Volume())
+    out.append(("HDMI adapter pulled 0..40 mm to the rear", "panel + base + mac mini box", worst))
+    print(f"  PLUG-IN  HDMI adapter pulled straight to the rear 0..40 mm: largest overlap with panel, base, mac mini box = {worst:.3f} mm3", flush=True)
+    worst = 0.0
+    for dy in (0.0, 3.0, 6.0, 12.0, 25.0, 40.0):
+        worst = max(worst, world.intersect(usb.translate(V(0, dy, 0))).Volume())
+    out.append(("straight USB plug pulled 0..40 mm to the rear", "panel + base + mac mini box", worst))
+    print(f"  PLUG-IN  straight micro-USB plug (8 x 11 x 30 mm + cable) pulled to the rear 0..40 mm: largest overlap = {worst:.3f} mm3", flush=True)
+    print(f"  straight USB plug: {TONGUE_Z0 - (USB_SOCKET['zc'] + 4.0):.1f} mm under the panel's rear tab,"
+          f" {USB_SOCKET['zc'] - 4.0 - (MINI_TOP + MINI_H_TOL):.1f} mm over the Mac mini (+0.6)")
+    # the finished lid put down on a table: it stands on the front edge of the LED bar and the
+    # front edges of the rear blocks; how far above the table is the HDMI adapter?
+    d_bar, d_blk, d_ad = TP_Z0 - LEDBAR["z0"], TP_Z0 - REAR_BLOCK["z0"], DISP_DEPTH + HDMI_ADAPTER
+    y_bar, y_blk = -(IY - FIT), (IY - FIT) - REAR_BLOCK["depth"]
+    slope = (d_blk - d_bar) / (y_blk - y_bar)
+    y_ad = SCREEN_Y + 29.1 - 9.0                       # the adapter's front end is the closest point
+    clear = d_bar + (y_ad - y_bar) * slope - d_ad
+    print(f"  lid on a table: stands on the rear blocks ({d_blk:.1f} mm) and the LED bar ({d_bar:.1f} mm);"
+          f" HDMI adapter ({d_ad:.1f} mm) stays {clear:.1f} mm above the table")
     # clearances
     print(f"  gap mac mini top (nominal {MINI_TOP:.1f}) -> HDMI adapter bottom {TP_Z0 - DISP_DEPTH - HDMI_ADAPTER:.1f}"
           f" = {TP_Z0 - DISP_DEPTH - HDMI_ADAPTER - MINI_TOP:.1f} mm")
     print(f"  gap mac mini top -> AMOLED PCB {TP_Z0 - 4.8:.1f} = {TP_Z0 - 4.8 - MINI_TOP:.1f} mm")
-    print(f"  gap mac mini top -> LED bar / rear blocks {min(LEDBAR['z0'], REAR_BLOCK['z0']):.1f} = {min(LEDBAR['z0'], REAR_BLOCK['z0']) - MINI_TOP:.1f} mm")
-    print(f"  cable slot under the tongue = {TONGUE_Z0 - MINI_TOP:.1f} mm")
+    print(f"  gap mac mini top -> LED bar {LEDBAR['z0']:.1f} = {LEDBAR['z0'] - MINI_TOP:.1f} mm")
+    print(f"  rear blocks end at {REAR_BLOCK['z0']:.1f} = {REAR_BLOCK['z0'] - MINI_TOP:.1f} mm above the Mac mini's top,"
+          f" and {REAR_BLOCK['x0'] - MINI_X1:.1f} mm outside its side")
+    print(f"  rear cable opening above the Mac mini = {TONGUE_Z0 - MINI_TOP:.1f} mm high, {2 * RWIN_HX:.0f} mm wide")
     print(f"  panel screws: M3 x 12 from the top, {COL_TOP - (BH - 12.0):.1f} mm of thread in the front columns;"
           f" M3 x 10 from the rear, {(IY - FIT) - (BD / 2 - 10.0):.1f} mm in the panel blocks")
     return out
@@ -859,5 +922,5 @@ if __name__ == "__main__":
     for name, shp in (("DUMMY_mac_mini", macmini_dummy()), ("DUMMY_amoled", amoled_dummy()),
                       ("DUMMY_half_mirror", half_mirror())):
         cq.exporters.export(cq.Workplane().add(shp), os.path.join(OUT, name + "_assembly_pos.stl"), tolerance=0.05, angularTolerance=0.2)
-    for name in ("core_base_macmini_v2", "core_top_panel_AMOLED55_macmini_v2", "hood_shell", "hood_back_plate"):
+    for name in ("core_base_macmini_v2", "core_top_panel_AMOLED55_macmini_v3", "hood_shell", "hood_back_plate"):
         cq.exporters.export(cq.Workplane().add(PARTS[name][0]), os.path.join(OUT, name + "_assembly_pos.stl"), tolerance=0.05, angularTolerance=0.2)

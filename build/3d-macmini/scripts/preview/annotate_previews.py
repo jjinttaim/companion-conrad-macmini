@@ -125,9 +125,9 @@ def flush():
 AD = (P("adapter")[0] + 36, P("adapter")[1] - 16)     # right half of the adapter block, clear of the two rear dots
 callout(P("mirror"), ["half mirror, hood", "unchanged"], 1520, 330)
 callout(P("pcb"), ["5.5\" AMOLED, ports to the REAR", "panel underside at 68 mm"], 1480, 560)
-callout(P("tongue"), ["top-panel tongue", "closes the rear window"], 40, 600)
+callout(P("tongue"), ["rear edge of the top panel", "(revision 3: no tongue below it)"], 40, 600)
 callout(AD, ["HDMI socket + FPC adapter", "3.1 mm above the Mac mini"], 40, 985, GREEN)
-callout(P("slot"), ["5 mm cable slot (rear)", "HDMI ribbon + 2 USB go out", "and plug into the Mac mini"], 40, 1120)
+callout(P("slot"), ["15.6 mm cable opening (rear)", "HDMI adapter + USB plugs go in", "from behind, cables drop down"], 40, 1120)
 callout(P("mini"), ["Mac mini M4", "127 x 127 x 50, on the floor"], 860, 1500 - 120 + top_pad - 60)
 callout(P("exhaust"), ["air OUT: rear of the foot", "-> open rear window"], 40, 1330, RED)
 callout(P("front"), ["air IN: front grille + side slots", "-> front and sides of the foot"], 1440, 1380, (40, 90, 200))
@@ -144,10 +144,10 @@ top_pad = 150
 cv = Image.new("RGB", (W, H + top_pad), BG); cv.paste(im, (0, top_pad)); d = ImageDraw.Draw(cv)
 def P(k): return (a[k][0], a[k][1] + top_pad)
 d.text((70, 40), "Rear: the Mac mini's back shows through one window", font=F(BOLD, 54), fill=INK)
-d.text((72, 112), "port shapes are only illustrative (not measured).  Window 116 mm wide, from the floor to the cable slot.", font=F(SEMI, 30), fill=MUTED)
-callout(P("window"), ["rear window 116 x 55", "all ports + exhaust open"], 80, 1300)
-callout(P("tongue"), ["top-panel tongue"], 1250, 420)
-callout(P("slot"), ["5 mm cable slot"], 1250, 560)
+d.text((72, 112), "port shapes are only illustrative (not measured).  Window 116 mm wide, from the floor up to the top panel.", font=F(SEMI, 30), fill=MUTED)
+callout(P("window"), ["rear window, 116 mm wide", "all ports + exhaust open"], 80, 1300)
+callout(P("tongue"), ["rear edge of the top panel"], 1250, 420)
+callout(P("slot"), ["15.6 mm cable opening:", "display plugs go in from here"], 1250, 540)
 callout(P("power_btn"), ["power button: under the mini,", "reach in at the bottom right"], 1300, 1300, GREEN)
 callout(P("rearscrew"), ["M3 x 10 from the rear (2)", "hold the lid to the rear wall"], 1250, 700, GREEN)
 flush()
@@ -163,10 +163,10 @@ cv = Image.new("RGB", (W + right_pad, H), BG); cv.paste(im, (0, 0)); d = ImageDr
 def P(k): return tuple(a[k])
 X0 = W + 40
 d.text((X0, 110), "CompAnIon core, Mac mini version", font=F(BOLD, 52), fill=INK)
-d.text((X0 + 2, 182), "exploded view, revision 2 (judge box unchanged)", font=F(SEMI, 32), fill=MUTED)
+d.text((X0 + 2, 182), "exploded view: base revision 2, top panel revision 3", font=F(SEMI, 32), fill=MUTED)
 items = [("hoodback", "hood_back_plate.stl", True), ("hood", "hood_shell.stl", True),
          ("mirror", "half mirror, 3 mm acrylic (laser cut)", False),
-         ("panel", "core_top_panel_AMOLED55_macmini_v2.stl", True),
+         ("panel", "core_top_panel_AMOLED55_macmini_v3.stl", True),
          ("disp", "5.5\" AMOLED, ports to the rear (bought)", False),
          ("mini", "Mac mini M4 (team's own)", False),
          ("base", "core_base_macmini_v2.stl", True)]
@@ -190,7 +190,10 @@ notes = ["4: the LED holder hangs under the front edge of the top panel.",
          "Two M3 x 12 screws from the top (front corners) and two",
          "M3 x 10 from the rear hold the lid. Nothing is screwed",
          "from below, so the core never has to be turned over",
-         "with the Mac mini inside."]
+         "with the Mac mini inside.",
+         "Revision 3 of the panel: the rear stays open 15.6 mm",
+         "above the Mac mini, so the display's HDMI adapter and",
+         "USB plug go in from behind."]
 for i, t in enumerate(notes):
     d.text((X0, y + 90 + i * 44), t, font=F(SEMI, 30), fill=MUTED)
 cv.save(f"{OUT}/exploded.png", optimize=True)

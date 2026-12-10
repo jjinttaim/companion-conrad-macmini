@@ -1,16 +1,29 @@
-# CompAnIon core, Mac mini version (revision 2)
+# CompAnIon core, Mac mini version (core base revision 2, top panel revision 3)
 
 3D print files for the CompAnIon prototype with the team's **Apple Mac mini (M4, 2024, 127 × 127 × 50 mm)** inside the AI core instead of a Raspberry Pi 5.
 The original Raspberry Pi design lives in the main project repository and is unchanged; this repository holds only the Mac mini version.
 
 Every STL is already in print orientation and prints **without supports**, like the original set.
 
-> **Do not print the revision 1 core base and top panel.** `core_base_macmini.stl` and `core_top_panel_AMOLED55_macmini.stl` from the first commit had two design mistakes (see below) and were removed from this folder; they remain in the git history only.
-> Print the two files whose names end in **`_v2`**. The other 11 parts are byte-for-byte the same as in revision 1, so parts that are already printed can be used.
+> **Files to print now**: the core base is **`core_base_macmini_v2.stl`** and the top panel is **`core_top_panel_AMOLED55_macmini_v3.stl`**. The other 11 parts are byte-for-byte the same as in the first commit, so parts that are already printed can be used.
+> **Do not print the older files.** The revision 1 core base and top panel had two design mistakes, and the revision 2 top panel (`..._v2.stl`) made the display cables awkward to plug in (see below). They were removed from this folder and remain in the git history only. The core base is still revision 2 and does not have to be printed again.
 
 ![Front view, original vs Mac mini version](previews/compare_front.png)
 
-## What revision 2 fixes
+## What revision 3 changes (top panel only, 11 December)
+
+Found while drawing the wiring step of the assembly manual, by calculating whether the plugs can actually be pushed in.
+
+- The revision 2 panel had a 13.5 mm deep **tongue** under its rear edge, leaving only a 5 mm slot above the Mac mini. The display lies with its ports facing the rear, and that tongue stood 23 mm behind the HDMI socket.
+  - The HDMI adapter (about 30 mm long) could not be plugged in once the display was seated in the panel; it had to be fitted first.
+  - **A straight micro-USB plug could not be used at all** (only a right-angle one).
+- Revision 3 has no tongue. The rear edge of the panel fills only the top 3 mm of the rear window (the panel's own thickness), and **an opening 15.6 mm high and 116 mm wide stays above the Mac mini.** The HDMI adapter and the USB plug go straight in and out from behind, and a straight plug works.
+- The two rear screw blocks are 14 mm tall instead of 11.5 mm. A finished lid put down on a table stands on these two blocks and the LED holder, and the HDMI adapter does not touch the table (0.9 mm clear, by calculation).
+- **The core base, the gauge and every other part are unchanged** (the rebuilt files are byte-identical).
+
+A revision 2 panel that is already printed can still be used: plug the HDMI adapter into the display before seating the display, and use a right-angle plug on the display's USB cable. Reprinting is recommended (2 h 34 min, 42 g).
+
+## What revision 2 fixed (core base and top panel, 10 December)
 
 Both mistakes were found while preparing the assembly manual, by calculating whether the parts can actually be put together by hand.
 
@@ -37,7 +50,7 @@ The look and outer size are the same as revision 1, apart from two screw heads o
 | Judge box | 160 × 100 × 62 (+ lid) | unchanged |
 
 - The largest part is 170 × 140 × 71, so everything prints in **one piece on a Bambu Lab P1S** (256 × 256 bed). Nothing has to be split.
-- Why 15 mm taller: the Mac mini (50 mm) stands on the floor right under the display. Gaps above the Mac mini: 3.1 mm to the display's HDMI adapter, 10.8 mm to the display PCB, 4.1 mm to the LED holder.
+- Why 15 mm taller: the Mac mini (50 mm) stands on the floor right under the display. Gaps above the Mac mini: 3.1 mm to the display's HDMI adapter, 10.8 mm to the display PCB, 5.1 mm to the LED holder.
 
 ## What changed from the original design
 
@@ -46,15 +59,15 @@ The look and outer size are the same as revision 1, apart from two screw heads o
 - **Core base** (`core_base_macmini_v2.stl`)
   - 56 → 71 mm tall. The Mac mini stands on the floor, located by two front stops and four side guides (0.6 mm clearance).
   - **One big rear window** (116 mm wide, from the floor to just above the Mac mini). All rear ports (power, Ethernet, HDMI, 3 × Thunderbolt) are reachable, and the **hot air leaving the rear of the Mac mini's foot goes straight out**. The window is narrower than the Mac mini (127 mm), so it cannot come out backwards.
-  - The window is cut as an open-top U (no long bridge when printing). A **tongue** on the top panel closes it above a **5 mm cable slot**, where the display's HDMI ribbon and the USB cables leave the case.
+  - The window is cut as an open-top U (no long bridge when printing). Only its top 3 mm is filled by the rear edge of the top panel, so a **15.6 mm high cable opening** stays above the Mac mini: the display's HDMI adapter and USB plug go in from behind, and the cables drop straight down to the back of the Mac mini.
   - The front speaker grille becomes a **taller air-intake grille** (z 9 to 56). The Mac mini pulls air in at the front and sides of its foot.
   - 12 intake slots on the front half of each side wall (none near the rear exhaust).
   - The three LED windows move up above the Mac mini (z 62.5), with the EXECUTIVE / AUDIT / JUDICIARY labels. The light pipes are glued in from the front.
   - Four columns in the corners (the old rear-middle column hit the Mac mini). The two front columns take the screws from the top.
-- **Top panel** (`core_top_panel_AMOLED55_macmini_v2.stl`): AMOLED only.
-  - It carries the rear **tongue** that closes the window, the **LED holder** under its front edge (three LEDs pushed in from behind) and two **screw blocks** under its rear corners.
+- **Top panel** (`core_top_panel_AMOLED55_macmini_v3.stl`): AMOLED only.
+  - It carries the **LED holder** under its front edge (three LEDs pushed in from behind) and two **screw blocks** under its rear corners (they are also the lid's feet when it is put down).
   - The display is turned 180° so its **ports face the rear** (the HDMI ribbon goes straight back). Display window and clips are the same as before.
-- **Mac mini rear gauge** (`macmini_rear_gauge.stl`, 51 min): a plate with the same window as the rear wall. Hold it against the Mac mini before printing the 12-hour core base.
+- **Mac mini rear gauge** (`macmini_rear_gauge.stl`, 51 min): a plate with a window as wide as the one in the rear wall. Hold it against the Mac mini before printing the 12-hour core base. The gauge is unchanged from revision 2: its window (55.1 mm high) is lower than the real opening (65.6 mm), but every port of the Mac mini is below that, so it does not need to be printed again.
 - All other parts are **the same shape** as the original files. They are included so this folder is a complete set.
 
 ![Rear](previews/rear.png)
@@ -66,7 +79,7 @@ The look and outer size are the same as revision 1, apart from two screw heads o
 | `fit_test_coupon.stl` | fit test coupon (same as original) | 39 min | 10 g |
 | `macmini_rear_gauge.stl` | Mac mini rear gauge (before the core base) | 51 min | 15 g |
 | `core_base_macmini_v2.stl` | core base (**revision 2**) | 12 h 27 min | 192 g |
-| `core_top_panel_AMOLED55_macmini_v2.stl` | top panel, AMOLED (**revision 2**) | 2 h 47 min | 46 g |
+| `core_top_panel_AMOLED55_macmini_v3.stl` | top panel, AMOLED (**revision 3**) | 2 h 34 min | 42 g |
 | `hood_shell.stl` | hologram hood | 8 h 28 min | 143 g |
 | `hood_back_plate.stl` | hood back plate | 2 h 1 min | 38 g |
 | `judge_shell.stl` | judge box body | 8 h 47 min | 141 g |
@@ -76,16 +89,16 @@ The look and outer size are the same as revision 1, apart from two screw heads o
 | `light_pipes_x5.stl` | 5 LED light pipes (clear or translucent) | 7 min | 1 g |
 | `amoled_clip_x2.stl` | 2 AMOLED clips | 4 min | 1 g |
 
-- **Total**: one full set about 38 h and 627 g (original: 36 h, 600 g). One 1 kg spool of PLA is enough.
+- **Total**: one full set about 38 h and 623 g (original: 36 h, 600 g). One 1 kg spool of PLA is enough.
 - Times are PrusaSlicer 2.7 at normal speed, same settings as the original (`scripts/pla_standard.ini`: 0.4 nozzle, 0.2 mm layers, 3 walls, 15 % gyroid, no supports). **A P1S takes roughly half** (core base about 6 h).
 - Material: matte black PLA. If the Mac mini will run LLMs for long periods, print **the core base in PETG**: the Mac mini's bottom and rear air get warm, and PLA softens from about 55 to 60 °C.
-- Print tips are the same as the original: do not rotate the parts, elephant-foot compensation 0.1 to 0.15 mm, 5 mm brim on the hood. The top panel lies upside down on the bed (its top face down, the LED holder and tongue pointing up).
+- Print tips are the same as the original: do not rotate the parts, elephant-foot compensation 0.1 to 0.15 mm, 5 mm brim on the hood. The top panel lies upside down on the bed (its top face down, the LED holder and the screw blocks pointing up).
 
 ## Check first (before the 12-hour core base)
 
 The Mac mini size is Apple's official 127 × 127 × 50 mm, but **the port positions are not measured.**
 
-1. Print `macmini_rear_gauge.stl` (51 min) and hold it against the back of the Mac mini. All ports should show inside the 116 × 55.1 mm window and plugs should go in freely. Tick marks are 50 mm apart.
+1. Print `macmini_rear_gauge.stl` (51 min) and hold it against the back of the Mac mini. All ports should show inside the gauge's 116 × 55.1 mm window and plugs should go in freely. The tick marks at both sides show the Mac mini's 50 mm height.
 2. Measure the Mac mini. If it is taller than 50 mm, change `MINI_H` (the margin above it to the HDMI adapter is 3.1 mm).
 3. When the AMOLED arrives, check its HDMI socket position (taken from the concept model, see assumptions).
 
@@ -95,7 +108,7 @@ Same as the original: `DXF/half_mirror_161x120_3mm.dxf` (half mirror, 6 mm corne
 
 ## Small parts that change
 
-| Part | Original (Pi) | Mac mini version, revision 2 |
+| Part | Original (Pi) | Mac mini version |
 |---|---|---|
 | M3 × 12 screws | 4 (top panel, from under the base) | **2** (top panel, from the top at the front corners) |
 | M3 × 10 screws | 4 (judge box lid) | **6** (judge box lid 4 + core rear wall 2) |
@@ -119,16 +132,17 @@ An illustrated assembly manual (PDF) for the Mac mini version is in preparation.
 
 **Lid (top panel + display + LEDs + hood)**
 
-4. Lay the top panel upside down, place the AMOLED with its **ports towards the tongue**, and fasten the two clips with M2.5 × 8.
+4. Lay the top panel upside down, place the AMOLED with its **ports towards the rear edge (the side with the two screw blocks)**, and fasten the two clips with M2.5 × 8.
 5. Push three LEDs all the way into the LED holder at the front of the panel **from behind**. Starting from the hole nearest the middle of the panel: green (EXECUTIVE), purple (AUDIT), white (JUDICIARY). Seen from the front of the finished core this reads green, purple, white from left to right.
-6. Stick the flocking sheet inside the hood, slide in the half mirror, put the panel assembly on the upside-down hood and fasten it with four M3 × 8 from the panel side. In this position plug the HDMI adapter and the USB cable into the display and tidy the LED wires.
-7. Turn it upright and close the hood with the back plate (four M3 × 8).
+6. Stick the flocking sheet inside the hood, slide in the half mirror, put the panel assembly on the upside-down hood and fasten it with four M3 × 8 from the panel side.
+7. Still upside down, plug the HDMI adapter and the USB cable into the display and tidy the LED wires. They can also be plugged in later through the rear opening, but there is more room for fingers now.
 
 **Joining**
 
-8. Let the HDMI ribbon, the display USB cable and the LED wires hang out to the rear and **lower the lid straight down** onto the base. The cables leave through the 5 mm slot under the tongue. The slots of the LED holder pass over the light pipes as it comes down.
+8. Turn the lid upright in your hands, let the HDMI ribbon, the display USB cable and the LED wires hang out to the rear and **lower the lid straight down** onto the base. The cables simply drop into the U-shaped window of the rear wall. The slots of the LED holder pass over the light pipes as it comes down. If the lid with its cables has to be put down on a table for a moment, stand it on the two rear blocks and the LED holder, gently: the HDMI adapter is only about 1 mm off the table.
 9. Two M3 × 12 **from the top** at the front corners and two M3 × 10 **from the rear** into the holes at both ends of the rear wall. The screws cut their own thread in the PLA: turn gently and stop when they stop.
-10. Plug in at the back: HDMI ribbon into the Mac mini's HDMI; display USB, LED power and the judge box's USB-C into the three Thunderbolt ports; Ethernet to the router; the power cord last. The two front USB-C ports and the headphone jack of the Mac mini are inside the case and cannot be used.
+10. Close the hood with the back plate (four M3 × 8).
+11. Plug in at the back: HDMI ribbon into the Mac mini's HDMI; display USB, LED power and the judge box's USB-C into the three Thunderbolt ports; Ethernet to the router; the power cord last. The two front USB-C ports and the headphone jack of the Mac mini are inside the case and cannot be used.
 
 **Hold the Mac mini when unplugging a cable.** It is located only by the front stops and side guides; at the rear nothing holds it except that the window is narrower than the Mac mini. A firm pull on a cable can drag it back a few millimetres (push it forward again).
 
@@ -146,18 +160,20 @@ An illustrated assembly manual (PDF) for the Mac mini version is in preparation.
 ## What was checked (all by calculation; nothing has been printed or tried on a real Mac mini yet)
 
 - Every STL is a closed mesh, nothing starts in mid-air (no supports), everything fits a 256 mm bed.
-- Overlap volume 0 between: the Mac mini (with 0.6 mm extra height) and the core base, top panel and display; the display with its HDMI adapter and the base and panel; the top panel (LED holder, screw blocks) and the base and hood; the three LEDs and three light pipes and the base and panel; the half mirror and the hood and panel.
+- Overlap volume 0 between: the Mac mini (with 0.6 mm extra height) and the core base, top panel and display; the display with its HDMI adapter and the base and panel; the top panel (LED holder, screw blocks) and the base and hood; the three LEDs and three light pipes and the base and panel; the half mirror and the hood and panel; the hood and its back plate and the base.
 - **Putting the Mac mini in**: a square-cornered Mac mini box lifted straight up from 0 to 80 mm in 2 mm steps never overlaps the base.
 - **Closing the lid**: the top panel with its LEDs lifted from 0 to 20 mm never overlaps the base or the light pipes.
+- **Plugging in (revision 3)**: the HDMI adapter and a straight micro-USB plug (8 × 11 × 30 mm plus cable) pulled straight back up to 40 mm from their seated position never overlap the panel, the base or the Mac mini. The straight USB plug has 2.2 mm above it to the panel and 4.8 mm below it to the Mac mini.
+- The lid on a table: it stands on the rear blocks (14 mm) and the LED holder (10.5 mm); the HDMI adapter (12.5 mm) stays 0.9 mm above the table.
 - Thread engagement: 8.8 mm for the M3 × 12 in the front columns, 6.9 mm for the M3 × 10 in the panel blocks.
-- The 11 unchanged parts are byte-identical to the revision 1 STLs. Ten of them (all but the gauge) have the same shape as the original Raspberry Pi set: eight are byte-identical, and the hood and its back plate differ only in file bytes (rebuilt 15 mm higher; surface distance 0.0000 mm).
+- In revision 3, the 12 STLs other than the top panel (core base revision 2 and the gauge included) are byte-identical to the files committed before. The 11 parts that never changed are byte-identical to the revision 1 STLs. Ten of them (all but the gauge) have the same shape as the original Raspberry Pi set: eight are byte-identical, and the hood and its back plate differ only in file bytes (rebuilt 15 mm higher; surface distance 0.0000 mm).
 - One slicer warning: PrusaSlicer says "Thin fragile part, consider enabling supports" for the core base (revision 1 too). It is about the 2.2 mm bars of the intake grille and side slots, which are tied in at both ends; print without supports.
-- Raw output: `scripts/check/build_report_v2.txt`. The calculation showing that revision 1 does not go together: `scripts/check/insert_check_rev1.py` and its result table.
+- Raw output: `scripts/check/build_report_v3.txt` (revision 2: `build_report_v2.txt`). The calculation showing that revision 1 does not go together: `scripts/check/insert_check_rev1.py` and its result table.
 
 ## Not verified (assumptions)
 
-- Exact rear port positions, foot size and plan-view corner radius of the Mac mini (port shapes in the pictures are illustrative). Revision 2 goes together whatever the corner radius is, but how far the Mac mini can be dragged back by a cable depends on it (about 4 mm for a 16 mm radius).
-- The AMOLED's HDMI socket position and the size of the FPC adapter: concept-model values plus the thickness from Waveshare's wiki (4.8 mm to the PCB, 11 mm including the HDMI holder). Waveshare's drawing PDF could not be opened. If the adapter is longer than expected it could touch the panel's tongue, so measure the AMOLED and the FPC kit before printing the top panel if they arrive first.
+- Exact rear port positions, foot size and plan-view corner radius of the Mac mini (port shapes in the pictures are illustrative). From revision 2 on it goes together whatever the corner radius is, but how far the Mac mini can be dragged back by a cable depends on it (about 4 mm for a 16 mm radius).
+- The positions of the AMOLED's HDMI and USB sockets and the size of the FPC adapter: concept-model values plus the thickness from Waveshare's wiki (4.8 mm to the PCB, 11 mm including the HDMI holder). Waveshare's dimension drawing could not be opened from here. With the open rear of revision 3 it no longer matters where the sockets sit along the edge or how long the adapter is. Two conditions remain: the sockets must face a long edge of the display (that edge is turned to the rear), and display plus adapter must not hang more than 15 mm below the panel (12.5 mm now, 3.1 mm above the Mac mini).
 - Whether the Mac mini's built-in speaker is loud enough inside the case.
 - No part has been printed and test-fitted yet.
 
