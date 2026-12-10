@@ -23,3 +23,7 @@ firmware/judge_idf/sdkconfig.old
 companion.env
 exec.env
 audit.env
+# 맥미니판: 공유기에 들어가는 SSH 열쇠 (/etc/companion/keys 에만 있어야 합니다)
+router_*_ed25519
+router_*_ed25519.pub
+router_known_hosts
