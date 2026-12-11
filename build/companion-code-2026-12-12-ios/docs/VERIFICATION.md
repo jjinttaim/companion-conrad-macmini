@@ -529,3 +529,38 @@ Results:
 
 Not checked: a real OpenRouter sign-in and Claude answering through OpenRouter with tools; the menu bar squares, the menu, the hidden
 window's page staying live, and the disk eject on a real Mac.
+
+### 15.6 Connect with ChatGPT (2026-12-12)
+
+The team asked whether the app could connect straight to Claude or ChatGPT. Claude: no. Since February 2026 Anthropic's terms say
+Claude Free, Pro and Max logins are only for Claude Code and Claude.ai, and other products must use an API key. ChatGPT: yes. OpenAI's
+"Sign in with ChatGPT" (identity in July 2026, plan usage announced at DevDay on 29 September 2026) lets open-source projects and
+personal projects that run locally use a signed-in person's ChatGPT Plus or Pro plan with no client secret or API key; paid or hosted
+apps join a waitlist first. The flow below follows developers.openai.com/siwc (quickstart, "Registration and sign-in", "Accounts and
+sessions", "Token reference", "Models and inference", "Preview limitations"), read 2026-12-12.
+
+| | Change |
+| --- | --- |
+| Sign-in and tokens | `pi/companion/aiconnect.py`, new "ChatGPT" part: the sign-in link (`auth.openai.com/api/accounts/authorize`, `response_type=code`, `client_id=dynamic_agent_client` plus `agent_name_hint` the first time and the issued client id after that, the five scopes, `resource=https://api.openai.com/v1`, `state`, `nonce`, PKCE S256, `ext_agent_host_id`, `redirect_uri=http://127.0.0.1:<port>/ai/chatgpt/callback`); checks on the returned values (state, cancel, client id); the code trade and the refresh (form posts to `auth.openai.com/api/accounts/oauth/token` with `resource`, no secret); ID token checks (signature against the keys named by OpenAI's OpenID configuration, RS256 or ES256, issuer, audience, expiry, nonce); the plan-use scope check; the model list (`GET /v1/models`, `models[]` with `visibility == list`); revocation; `ChatGPTSession` (renews the one-hour access token five minutes early, saves each replacement refresh token, one renewal at a time); `ChatGPTStore` (a 600 file, or one Keychain item in `demo`; never the access or ID token) |
+| Executive brain | `executive/brain.py`: `ChatGPTBrain` calls `POST https://api.openai.com/v1/responses` with `store: false`, `stream: true`, `instructions` (the same system prompt), function tools made from the same tool list, and `include: ["reasoning.encrypted_content"]`; none of the fields OpenAI rejects on this route. It runs tool calls itself as `AnthropicBrain` does, sends reasoning and calls back without ids, and keeps earlier turns in `input`. Plan limits become the brain status `cloud_limit`, a lost sign-in `cloud_signin` |
+| Executive service | `executive/service.py`: announces `chatgpt: {host, client}` in `exec.health` (not secrets), opens the sealed ChatGPT bundle, trades and checks it, picks the model (`executive.chatgpt_model` if the account has it, otherwise the first listed), keeps the sign-in in `chatgpt.json` next to `key_file`, swaps its brain, and reports `exec.ai` with `via: chatgpt`. One connection at a time: connecting ChatGPT deletes the OpenRouter key; connecting OpenRouter or Disconnect revokes the ChatGPT sign-in at OpenAI and deletes it. Starts from a saved sign-in |
+| App gateway | `appgate/server.py`: `POST /api/ai/connect` takes `{"via": "chatgpt"}`; new `GET /ai/chatgpt/callback` (one use, 10 minutes, cannot take an OpenRouter state and the other way round); `POST /api/ai/code` also takes the pasted return address (a wrong paste keeps the sign-in waiting). The return page names ChatGPT or OpenRouter. The gateway still asks nothing of the internet and never sees a token |
+| Page | Preferences > AI: two buttons (Connect with OpenRouter, Connect with ChatGPT; "again" on the one in use), the address box for an app on another Mac, the model, notes on who pays, new reasons and two brain states in English and Korean; the event log line names which AI was connected |
+| Config | `executive.chatgpt_model` (empty: the first model the account lists). No new Mac mini config line: the sign-in lives in the same folder as `key_file` |
+| Mac app | `macapp/src/main.c` opens `https://auth.openai.com/` as well as `https://openrouter.ai/` in the default browser, nothing else |
+| `demo` | Uses a ChatGPT sign-in saved in the Keychain (account `chatgpt-session`) first; `--forget-key` removes it too |
+
+Results:
+
+| What | Result |
+| --- | --- |
+| New `test_chatgpt.py` | 21 passed. OpenAI's servers were replaced by a stand-in built from the documentation (this computer cannot reach `auth.openai.com`, `api.openai.com` or `developers.openai.com`; the docs were read through a fetch tool). The streaming reader was run against a local HTTP server |
+| All Python automated tests, Python 3.13.18 | 842 passed (337 s): the 821 of 15.5 plus 21 in the new `test_chatgpt.py` |
+| All Python automated tests, Python 3.11.18 | 842 passed (330 s) |
+| Page in headless Chrome | English and Korean: both buttons, the wait, the return page "Signed in to ChatGPT", "connected" with the model, the event log line, the address box when the page is opened through a LAN address, connecting by pasting, Disconnect. OpenAI's sign-in page was a stand-in page and the token trade a stand-in function. No console errors. `macapp/previews/chatgpt_connect_ko.png`; `ai_connect_ko.png` was taken again with the two buttons |
+| Native app | Both architectures compile with `-Wall -Wextra` and no warnings |
+| Disk image | 768,000 bytes, read back as in 15.4 |
+
+Not checked: a real ChatGPT sign-in and consent, OpenAI's real responses (the JWKS address in its OpenID configuration, the model
+list's order, whether the Responses route accepts reasoning items sent back without ids), GPT answering with tools on a real plan,
+plan limits, and a long refresh token in a Keychain item through `security -i`.

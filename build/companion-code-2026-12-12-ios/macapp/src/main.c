@@ -7,7 +7,8 @@
      - 맥다운 메뉴(복사, 붙여넣기, 새로 고침, 전체 화면)를 주고,
      - 메뉴 막대(상단바)에 삼권과 끊긴 기기를 작은 네모로 보여 주고(화면이 보내 준 상태 그대로),
      - 응용 프로그램에서 열리면 설치 디스크(같은 앱이 든 dmg)를 꺼내고, 디스크에서 바로 열리면 옮기라고 알려 주고,
-     - 화면의 "OpenRouter 로 연결"을 기본 브라우저로 열어 주고 (https://openrouter.ai/ 만),
+     - 화면의 "OpenRouter 로 연결", "ChatGPT 로 연결"을 기본 브라우저로 열어 주고
+       (https://openrouter.ai/ 와 https://auth.openai.com/ 만),
      - "CompAnIon 제거"(앱 메뉴, 또는 환경설정의 단추)로 이 맥에 남긴 것과 앱 자체를 지우는 것뿐입니다.
    판사 칩, 감사, 버스에는 직접 닿지 않습니다.
 
@@ -358,10 +359,18 @@ static void on_tick(id self, SEL cmd, id timer) {
     if (++ticks % 15 == 0) draw_status();
 }
 
-/* 웹 화면이 연 바깥 주소: OpenRouter 로그인만 기본 브라우저로 */
+/* 웹 화면이 연 바깥 주소: OpenRouter 와 ChatGPT(OpenAI) 로그인만 기본 브라우저로 */
+static const char *const OUTSIDE[] = { "https://openrouter.ai/", "https://auth.openai.com/" };
+
+static int outside_ok(const char *u) {
+    for (size_t i = 0; i < sizeof OUTSIDE / sizeof OUTSIDE[0]; i++)
+        if (strncmp(u, OUTSIDE[i], strlen(OUTSIDE[i])) == 0) return 1;
+    return 0;
+}
+
 static void open_outside(const char *u) {
     size_t n = strlen(u);
-    if (n > 2000 || strncmp(u, "https://openrouter.ai/", 22) != 0) return;
+    if (n > 4000 || !outside_ok(u)) return;
     for (size_t i = 0; i < n; i++) if ((unsigned char)u[i] <= 0x20 || u[i] == 0x7f || u[i] == '"' || u[i] == '\\') return;
     id url = M1(id, id)(C("NSURL"), S("URLWithString:"), str(u));
     if (!url) return;

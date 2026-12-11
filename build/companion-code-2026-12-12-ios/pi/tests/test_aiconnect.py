@@ -361,13 +361,16 @@ def test_pending_logins_are_few_and_short_lived(gate, monkeypatch):
     assert gate.post("/api/ai/code", {"code": "good-code-9", "state": states[-2]})[0] == 410
 
 
-def test_mac_app_opens_only_the_openrouter_sign_in():
-    """맥 앱(macapp/src/main.c)은 화면이 부탁한 바깥 주소 가운데 OpenRouter 로그인만 브라우저로 엽니다."""
+def test_mac_app_opens_only_the_two_sign_in_sites():
+    """맥 앱(macapp/src/main.c)은 화면이 부탁한 바깥 주소 가운데 OpenRouter 와 ChatGPT(OpenAI) 로그인만 브라우저로 엽니다."""
     import re
     from pathlib import Path
     src = (Path(__file__).resolve().parents[2] / "macapp" / "src" / "main.c").read_text(encoding="utf-8")
-    m = re.search(r'strncmp\(u, "([^"]+)", (\d+)\) != 0\) return;', src)
-    assert m and len(m.group(1)) == int(m.group(2)) == len("https://openrouter.ai/")
-    assert aiconnect.AUTH_URL.startswith(m.group(1))
+    m = re.search(r'static const char \*const OUTSIDE\[\] = \{([^}]*)\};', src)
+    assert m
+    allowed = re.findall(r'"([^"]+)"', m.group(1))
+    assert allowed == ["https://openrouter.ai/", "https://auth.openai.com/"]
+    assert aiconnect.AUTH_URL.startswith(allowed[0]) and aiconnect.CG_AUTHORIZE_URL.startswith(allowed[1])
+    assert "!outside_ok(u)) return;" in src
     js = (Path(aiconnect.__file__).parent / "appgate" / "static" / "app.js").read_text(encoding="utf-8")
     assert '"__open__" + url' in js and "kind: \"status\"" in js

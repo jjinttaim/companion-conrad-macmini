@@ -63,9 +63,12 @@ class ExecutiveConfig:
     provider: str = "anthropic"
     model: str = "claude-haiku-5-5"    # 저가 클라우드 모델 (기술 기준 문서: 회사와 모델은 미정)
     openrouter_model: str = "anthropic/claude-haiku-5.5"   # OpenRouter 에서의 같은 모델 이름
+    # 앱의 "ChatGPT 로 연결"로 쓸 모델 slug. 비우면 그 계정에 OpenAI 가 보여 주는 첫 모델
+    chatgpt_model: str = ""
     api_key_env: str = "ANTHROPIC_API_KEY"
     openrouter_key_env: str = "OPENROUTER_API_KEY"
-    # 앱으로 연결한 OpenRouter 키를 행정이 두는 파일 (행정만 읽고 씀, 0600). 맥미니에서는 /var/lib/companion/exec 아래
+    # 앱으로 연결한 OpenRouter 키를 행정이 두는 파일 (행정만 읽고 씀, 0600). 맥미니에서는 /var/lib/companion/exec 아래.
+    # ChatGPT 로그인은 같은 폴더의 chatgpt.json 에 둡니다.
     key_file: str = "data/exec/openrouter.key"
     effort: str = "low"
     max_tokens: int = 1024
@@ -338,6 +341,8 @@ def parse_config(raw: Optional[dict], base_dir: str = ".") -> Config:
         raise ConfigError("executive.provider must be anthropic, openrouter or scripted")
     if not re.fullmatch(r"[a-z0-9_\-]{1,40}/[A-Za-z0-9_.:\-]{1,80}", str(cfg.executive.openrouter_model)):
         raise ConfigError("executive.openrouter_model must look like anthropic/claude-haiku-5.5")
+    if cfg.executive.chatgpt_model and not re.fullmatch(r"[A-Za-z0-9_\-.:/]{1,80}", str(cfg.executive.chatgpt_model)):
+        raise ConfigError("executive.chatgpt_model must be a model name from the ChatGPT account, or empty")
     for where, lang in (("executive.language", cfg.executive.language), ("screen.language", cfg.screen.language)):
         if lang not in ("en", "ko"):
             raise ConfigError(f"{where} must be en or ko")

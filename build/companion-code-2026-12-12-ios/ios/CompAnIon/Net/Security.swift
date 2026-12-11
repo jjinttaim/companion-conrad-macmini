@@ -53,7 +53,9 @@ extension Data {
 
 /// 서버 인증서를 직접 확인하는 URLSession 대리자.
 /// expected 가 없으면(처음 연결) 본 값을 적어 두기만 하고, 있으면 그 값과 같은 서버에만 연결합니다.
-final class PinningDelegate: NSObject, URLSessionDelegate, @unchecked Sendable {
+/// 세션 단위와 작업 단위 두 곳 모두에서 받습니다. 실시간 줄(bytes(for:))은 작업 단위 대리자로만 물어보는 일이
+/// 있어서, 한쪽만 두면 시스템 기본 확인으로 넘어가 자체 서명 인증서를 거절합니다(-1202).
+final class PinningDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var _expected: String?
     private var _lastSeen: String?
@@ -85,6 +87,16 @@ final class PinningDelegate: NSObject, URLSessionDelegate, @unchecked Sendable {
 
     func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
                     completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        answer(challenge, completionHandler)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        answer(challenge, completionHandler)
+    }
+
+    private func answer(_ challenge: URLAuthenticationChallenge,
+                        _ completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
               let trust = challenge.protectionSpace.serverTrust else {
             completionHandler(.performDefaultHandling, nil)

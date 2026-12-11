@@ -36,6 +36,7 @@ class AppFeed(ScreenFeed):
         self._ai: dict = {"via": "", "model": "", "tail": "", "state": "", "why": "",
                           "can_connect": bool(cfg.app.allow_ai_connect)}
         self.keybox = ""
+        self.chatgpt = {"host": "", "client": ""}       # 행정이 알린 ChatGPT 로그인 이름 (비밀 아님)
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
         store.listeners.append(self._emit)
@@ -71,7 +72,7 @@ class AppFeed(ScreenFeed):
     @staticmethod
     def _ai_fields(p: dict) -> dict:
         ai = p if isinstance(p, dict) else {}
-        via = ai.get("via") if ai.get("via") in ("openrouter", "anthropic", "stand_in") else ""
+        via = ai.get("via") if ai.get("via") in ("openrouter", "chatgpt", "anthropic", "stand_in") else ""
         model, tail = str(ai.get("model") or "")[:80], str(ai.get("tail") or "")[:8]
         return {"via": via, "model": model, "tail": tail}
 
@@ -79,8 +80,10 @@ class AppFeed(ScreenFeed):
         self._on_health("exec", p)
         box = p.get("keybox")
         fields = self._ai_fields(p.get("ai"))
+        cg = p.get("chatgpt") if isinstance(p.get("chatgpt"), dict) else {}
         with self._lock:
             self.keybox = box if isinstance(box, str) and len(box) <= 64 else ""
+            self.chatgpt = {k: cg[k] if isinstance(cg.get(k), str) and len(cg[k]) <= 128 else "" for k in ("host", "client")}
             new = dict(self._ai, **fields, can_connect=bool(self.cfg.app.allow_ai_connect and self.keybox))
             if new == self._ai:
                 return

@@ -12,13 +12,14 @@
     GET  /api/lines        사건 코드를 사람 말로 바꾸는 표 (영어, 한국어)
     GET  /api/events       바뀔 때마다 밀어 주는 줄 (Server-Sent Events)
     POST /api/say          앱에 친 글을 행정 AI 에게 전합니다 (user.say)
-    POST /api/ai/connect   OpenRouter 로그인 주소를 만듭니다 (PKCE, 10분)
+    POST /api/ai/connect   OpenRouter 나 ChatGPT 로그인 주소를 만듭니다 (PKCE, 10분). 본문 {"via": "chatgpt"}
     GET  /ai/callback/{s}  OpenRouter 가 로그인 뒤 돌려보내는 곳 (같은 맥의 브라우저)
-    POST /api/ai/code      다른 맥에서 연 앱이 OpenRouter 가 보여 준 코드를 붙여 넣는 곳
-    POST /api/ai/forget    행정에게 받은 키를 지우라고 전합니다
+    GET  /ai/chatgpt/callback  ChatGPT(OpenAI) 가 로그인 뒤 돌려보내는 곳 (OpenAI 가 정한 고정 주소, state 는 쿼리)
+    POST /api/ai/code      다른 맥에서 연 앱이 OpenRouter 코드나 ChatGPT 가 돌려보낸 주소를 붙여 넣는 곳
+    POST /api/ai/forget    행정에게 받은 키(또는 ChatGPT 로그인)를 지우라고 전합니다
 
 이 서버가 버스에 내는 것은 user.say 와 user.ai_connect 둘뿐입니다. user.ai_connect 는 행정만 열 수 있게
-봉인한 상자이고(행정이 알린 공개키로 X25519 + ChaCha20-Poly1305), 이 서버는 OpenRouter 키를 보지 못합니다.
+봉인한 상자이고(행정이 알린 공개키로 X25519 + ChaCha20-Poly1305), 이 서버는 OpenRouter 키도 ChatGPT 토큰도 보지 못합니다.
 코드를 키로 바꾸고 확인하고 저장하는 일은 행정이 합니다. 감사 설정을 바꾸거나 판사 칩에 명령하거나
 끊긴 기기를 되살리는 길은 여기에도, 버스의 app 역할에도 없습니다.
 
@@ -27,8 +28,8 @@ HTTPS 로만 받고(phone.py 의 인증서), 세션 열쇠는 쿠키 대신 Auth
 연결은 코드 대신 "코드로 서명한 값"으로 합니다. 화면 파일(/, /static)과 AI 연결(/api/ai, /ai)은 열지 않고
 보기와 말하기용 /api 만 엽니다. 그래서 폰 쪽에서 내는 것은 user.say 하나뿐입니다.
 
-바깥 인터넷에는 아무것도 요청하지 않습니다 (글꼴도 이 폴더 안의 파일). OpenRouter 로그인 화면은 사람의
-브라우저가 엽니다.
+바깥 인터넷에는 아무것도 요청하지 않습니다 (글꼴도 이 폴더 안의 파일). OpenRouter 와 ChatGPT 로그인 화면은
+사람의 브라우저가 엽니다.
 """
 
 from __future__ import annotations
@@ -75,26 +76,27 @@ AI_PENDING_MAX = 4                 # 동시에 열어 둘 수 있는 로그인 (
 AI_MIN_GAP_SEC = 1.0
 STATE_RE = re.compile(r"[A-Za-z0-9_\-]{20,64}")
 
-CALLBACK_WORDS = {
+CALLBACK_WORDS = {      # {via} 는 OpenRouter 또는 ChatGPT (둘 다 모음으로 끝나 조사는 "가", "로")
     "en": {"title": "CompAnIon",
-           "sent": ("Signed in to OpenRouter", "The executive is checking the key now. Close this tab and go back "
+           "sent": ("Signed in to {via}", "The executive is checking the sign-in now. Close this tab and go back "
                     "to CompAnIon; Preferences shows the result in a few seconds."),
            "expired": ("This sign-in link has expired", "It was already used, or it is more than 10 minutes old. "
-                       "Go back to CompAnIon and press Connect with OpenRouter again."),
-           "refused": ("OpenRouter did not send a code", "The sign-in was cancelled or refused. Go back to "
+                       "Go back to CompAnIon and press Connect with {via} again."),
+           "refused": ("{via} did not send a code", "The sign-in was cancelled or refused. Go back to "
                        "CompAnIon and try again."),
            "busy": ("The executive is not ready", "CompAnIon could not hand the code over. Check that the "
                     "services are running, then try again.")},
     "ko": {"title": "CompAnIon",
-           "sent": ("OpenRouter 로그인 완료", "행정이 지금 키를 확인하고 있어요. 이 탭을 닫고 CompAnIon 으로 돌아가면 "
+           "sent": ("{via} 로그인 완료", "행정이 지금 연결을 확인하고 있어요. 이 탭을 닫고 CompAnIon 으로 돌아가면 "
                     "몇 초 뒤 환경설정에 결과가 보여요."),
            "expired": ("이 로그인 링크는 끝났어요", "이미 썼거나 10분이 지났어요. CompAnIon 으로 돌아가 "
-                       "OpenRouter 로 연결을 다시 눌러 주세요."),
-           "refused": ("OpenRouter 가 코드를 보내지 않았어요", "로그인을 취소했거나 거절됐어요. CompAnIon 으로 "
+                       "{via} 로 연결을 다시 눌러 주세요."),
+           "refused": ("{via} 가 코드를 보내지 않았어요", "로그인을 취소했거나 거절됐어요. CompAnIon 으로 "
                        "돌아가 다시 해 주세요."),
            "busy": ("행정이 아직 준비되지 않았어요", "코드를 넘기지 못했어요. 서비스가 켜져 있는지 확인하고 "
                     "다시 해 주세요.")},
 }
+VIA_NAMES = {"openrouter": "OpenRouter", "chatgpt": "ChatGPT"}
 
 
 def host_allowed(host_header: str, bind_host: str) -> bool:
@@ -188,9 +190,10 @@ def _host_port(host_header: str, fallback: int) -> int:
     return fallback
 
 
-def callback_page(kind: str, lang: str) -> str:
+def callback_page(kind: str, lang: str, via: str = "openrouter") -> str:
     words = CALLBACK_WORDS["ko" if lang == "ko" else "en"]
-    head, body = words[kind]
+    name = VIA_NAMES.get(via, "OpenRouter")
+    head, body = (part.replace("{via}", name) for part in words[kind])
     mark = "ok" if kind == "sent" else "warn"
     return ("<!doctype html>\n<html lang=\"%s\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
@@ -208,7 +211,7 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
     """phone_fp 가 있으면 iPhone 용 창구(HTTPS, Bearer 열쇠, 코드로 서명한 연결)를 만듭니다. 그 값은 이 서버 인증서의 SHA-256."""
     last_say = {"t": -1e9} if last_say is None else last_say      # 맥 앱과 폰이 같은 속도 제한을 나눠 씀
     say_lock = say_lock or threading.Lock()
-    ai_pending: dict = {}             # state -> {"verifier", "t"}
+    ai_pending: dict = {}             # state -> {"via", "verifier", "t"} (+ ChatGPT: nonce, redirect, client, host)
     ai_lock = threading.Lock()
     last_ai = {"t": -1e9}
     is_phone = phone_fp is not None
@@ -423,7 +426,7 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
             return JSONResponse({"ok": False, "code": "hub_unreachable"}, status_code=503)
         return JSONResponse({"ok": True})
 
-    # ---- AI 연결 (OpenRouter) ----
+    # ---- AI 연결 (OpenRouter, ChatGPT) ----
     def ai_refuse() -> Optional[JSONResponse]:
         if not cfg.app.allow_ai_connect:
             return JSONResponse({"ok": False, "code": "ai_connect_off"}, status_code=403)
@@ -433,13 +436,27 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
             return JSONResponse({"ok": False, "code": "exec_not_ready"}, status_code=503)
         return None
 
-    def ai_take(state: str) -> Optional[str]:
-        """state 로 기다리던 로그인을 꺼냅니다(한 번만). 10분이 지났으면 None."""
+    def ai_peek(state: str, via: str) -> Optional[dict]:
         with ai_lock:
-            item = ai_pending.pop(state, None)
-        if item is None or time.monotonic() - item["t"] > aiconnect.CODE_TTL_SEC:
+            item = ai_pending.get(state)
+        if item is None or item["via"] != via or time.monotonic() - item["t"] > aiconnect.CODE_TTL_SEC:
             return None
-        return item["verifier"]
+        return item
+
+    def ai_take(state: str, via: str = "openrouter") -> Optional[dict]:
+        """state 로 기다리던 로그인을 꺼냅니다(한 번만). 10분이 지났거나 다른 길의 것이면 None."""
+        with ai_lock:
+            item = ai_pending.get(state)
+            if item is None or item["via"] != via:
+                return None
+            ai_pending.pop(state, None)
+        if time.monotonic() - item["t"] > aiconnect.CODE_TTL_SEC:
+            return None
+        return item
+
+    def chatgpt_bundle(item: dict, code: str, client: str) -> dict:
+        return {"via": "chatgpt", "code": code, "verifier": item["verifier"], "nonce": item["nonce"],
+                "redirect": item["redirect"], "client": client, "host": item["host"]}
 
     def ai_hand_over(data: dict) -> bool:
         """행정만 열 수 있게 봉인해 버스에 냅니다."""
@@ -468,6 +485,11 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
         bad = guard_post(request) or ai_refuse()
         if bad:
             return bad
+        data = await read_json(request, 512)
+        via = data.get("via") if isinstance(data, dict) and data.get("via") in VIA_NAMES else "openrouter"
+        reg = dict(feed.chatgpt)
+        if via == "chatgpt" and not aiconnect.HOST_ID_RE.fullmatch(reg.get("host", "")):
+            return JSONResponse({"ok": False, "code": "exec_not_ready"}, status_code=503)
         with ai_lock:
             now = time.monotonic()
             if now - last_ai["t"] < AI_MIN_GAP_SEC:
@@ -479,8 +501,20 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
                 ai_pending.pop(min(ai_pending, key=lambda k: ai_pending[k]["t"]))
             state = secrets.token_urlsafe(24)
             verifier, challenge = aiconnect.pkce_pair()
-            ai_pending[state] = {"verifier": verifier, "t": now}
+            ai_pending[state] = {"via": via, "verifier": verifier, "t": now}
         host = request.headers.get("host", "")
+        if via == "chatgpt":
+            # OpenAI 는 http://127.0.0.1:{포트}/ai/chatgpt/callback 만 받습니다. 같은 맥이면 브라우저가 이 창구로
+            # 바로 돌아오고, 다른 맥이면 그 맥의 127.0.0.1 에는 아무도 없어 사람이 주소를 붙여 넣습니다.
+            loop = _loopback_host(host)
+            redirect = aiconnect.chatgpt_redirect(_host_port(host, cfg.app.port) if loop else cfg.app.port)
+            client = reg.get("client", "") if aiconnect.CLIENT_RE.fullmatch(reg.get("client", "")) else ""
+            nonce = secrets.token_urlsafe(24)
+            with ai_lock:
+                ai_pending[state].update(nonce=nonce, redirect=redirect, client=client, host=reg["host"])
+            url = aiconnect.chatgpt_auth_url(challenge, state, nonce, redirect, reg["host"], client)
+            return JSONResponse({"ok": True, "via": via, "url": url, "mode": "callback" if loop else "paste",
+                                 "state": state, "expires_in": aiconnect.CODE_TTL_SEC})
         if _loopback_host(host):
             # 같은 맥의 브라우저가 로그인 뒤 이 창구로 바로 돌아옵니다 (OpenRouter 는 localhost 를 받음)
             port = _host_port(host, cfg.app.port)
@@ -490,7 +524,7 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
             # 다른 맥에서 연 앱: OpenRouter 가 보여 주는 코드를 앱에 붙여 넣습니다
             url = aiconnect.auth_url(challenge)
             mode = "code"
-        return JSONResponse({"ok": True, "url": url, "mode": mode, "state": state,
+        return JSONResponse({"ok": True, "via": via, "url": url, "mode": mode, "state": state,
                              "expires_in": aiconnect.CODE_TTL_SEC})
 
     async def ai_callback(request: Request) -> Response:
@@ -499,14 +533,30 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
         code = request.query_params.get("code", "")
         if not STATE_RE.fullmatch(state):
             return HTMLResponse(callback_page("expired", lang), status_code=400)
-        verifier = ai_take(state)
-        if verifier is None:
+        item = ai_take(state)
+        if item is None:
             return HTMLResponse(callback_page("expired", lang), status_code=410)
         if not aiconnect.CODE_RE.fullmatch(code):
             return HTMLResponse(callback_page("refused", lang), status_code=400)
-        if ai_refuse() is not None or not ai_hand_over({"code": code, "verifier": verifier}):
+        if ai_refuse() is not None or not ai_hand_over({"code": code, "verifier": item["verifier"]}):
             return HTMLResponse(callback_page("busy", lang), status_code=503)
         return HTMLResponse(callback_page("sent", lang))
+
+    async def chatgpt_callback(request: Request) -> Response:
+        lang = ai_page_lang(request)
+        state = request.query_params.get("state", "")
+        if not STATE_RE.fullmatch(state):
+            return HTMLResponse(callback_page("expired", lang, "chatgpt"), status_code=400)
+        item = ai_take(state, "chatgpt")
+        if item is None:
+            return HTMLResponse(callback_page("expired", lang, "chatgpt"), status_code=410)
+        try:
+            code, client = aiconnect.parse_callback(dict(request.query_params), state, item["client"])
+        except aiconnect.ConnectError:
+            return HTMLResponse(callback_page("refused", lang, "chatgpt"), status_code=400)
+        if ai_refuse() is not None or not ai_hand_over(chatgpt_bundle(item, code, client)):
+            return HTMLResponse(callback_page("busy", lang, "chatgpt"), status_code=503)
+        return HTMLResponse(callback_page("sent", lang, "chatgpt"))
 
     async def ai_code(request: Request) -> Response:
         if session(request) is None:
@@ -514,18 +564,33 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
         bad = guard_post(request) or ai_refuse()
         if bad:
             return bad
-        data = await read_json(request, 2048)
+        data = await read_json(request, 10240)
         if data is None or not isinstance(data.get("code"), str) or not isinstance(data.get("state"), str):
             return JSONResponse({"ok": False, "code": "bad_request"}, status_code=400)
         code, state = data["code"].strip(), data["state"]
         if not STATE_RE.fullmatch(state):
             return JSONResponse({"ok": False, "code": "expired"}, status_code=410)
+        if ai_peek(state, "chatgpt") is not None:
+            # ChatGPT: 브라우저 주소창의 주소를 통째로 붙여 넣음. 틀리게 붙여 넣으면 기다리던 로그인은 그대로 둠
+            try:
+                params = aiconnect.parse_pasted(code)
+                code, client = aiconnect.parse_callback(params, state, ai_peek(state, "chatgpt")["client"])
+            except (aiconnect.ConnectError, TypeError) as e:
+                return JSONResponse({"ok": False, "code": getattr(e, "code", "bad_code")}, status_code=400)
+            item = ai_take(state, "chatgpt")
+            if item is None:
+                return JSONResponse({"ok": False, "code": "expired"}, status_code=410)
+            if not ai_hand_over(chatgpt_bundle(item, code, client)):
+                return JSONResponse({"ok": False, "code": "hub_unreachable"}, status_code=503)
+            return JSONResponse({"ok": True})
+        if ai_peek(state, "openrouter") is None:
+            return JSONResponse({"ok": False, "code": "expired"}, status_code=410)
         if not aiconnect.CODE_RE.fullmatch(code):
             return JSONResponse({"ok": False, "code": "bad_code"}, status_code=400)
-        verifier = ai_take(state)
-        if verifier is None:
+        item = ai_take(state)
+        if item is None:
             return JSONResponse({"ok": False, "code": "expired"}, status_code=410)
-        if not ai_hand_over({"code": code, "verifier": verifier}):
+        if not ai_hand_over({"code": code, "verifier": item["verifier"]}):
             return JSONResponse({"ok": False, "code": "hub_unreachable"}, status_code=503)
         return JSONResponse({"ok": True})
 
@@ -560,6 +625,7 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
         routes += [
             Route("/api/ai/connect", ai_connect, methods=["POST"]),
             Route("/ai/callback/{state}", ai_callback),
+            Route(aiconnect.CG_CALLBACK_PATH, chatgpt_callback),
             Route("/api/ai/code", ai_code, methods=["POST"]),
             Route("/api/ai/forget", ai_forget, methods=["POST"]),
             Mount("/static", StaticFiles(directory=STATIC_DIR), name="static"),

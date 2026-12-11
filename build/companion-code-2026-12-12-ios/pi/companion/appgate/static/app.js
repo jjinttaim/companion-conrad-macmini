@@ -124,7 +124,8 @@
     const vars = { dev: label || (P.lang === "ko" ? "기기" : "the device"), code: code,
       health: rec.health ? tOr("health_" + rec.health, rec.health) : "",
       brain: rec.brain ? tOr("brain_" + rec.brain, rec.brain) : "",
-      why: rec.why ? aiWhy(rec.why) : "" };
+      why: rec.why ? aiWhy(rec.why) : "",
+      via: rec.via ? tOr("pr_ai_via_" + rec.via, rec.via) : "" };
     const tbl = window.I18N[P.lang] || window.I18N.en;
     if (key in tbl || key in window.I18N.en) return t(key, vars);
     return code.replace(/_/g, " ");
@@ -1193,25 +1194,27 @@
     requestAnimationFrame(step);
   }
 
-  // ------------------------------------------------------------------ AI 연결 (OpenRouter 로그인)
-  // 앱은 로그인 주소를 받아 브라우저로 열 뿐입니다. 키는 행정이 받아 갖고, 이 앱에는 오지 않습니다.
-  const AIC = { wait: null, msg: null, code: "" };     // wait: { mode, state, until }, msg: { text, bad }
+  // ------------------------------------------------------------------ AI 연결 (OpenRouter, ChatGPT 로그인)
+  // 앱은 로그인 주소를 받아 브라우저로 열 뿐입니다. 키와 토큰은 행정이 받아 갖고, 이 앱에는 오지 않습니다.
+  const AIC = { wait: null, msg: null, code: "" };     // wait: { via, mode, state, until }, msg: { text, bad }
+  const AI_VIAS = ["openrouter", "chatgpt"];
+  const AI_NAME = { openrouter: "OpenRouter", chatgpt: "ChatGPT" };
   function aiWhy(code) { return tOr("ai_why_" + code, tOr("ai_why_error", code)); }
   function openOutside(url, win) {
     if (nativeShell()) { window.webkit.messageHandlers.companion.postMessage("__open__" + url); return; }
     if (win) { try { win.opener = null; win.location.href = url; return; } catch (e) { /* 아래로 */ } }
     window.open(url, "_blank", "noopener");
   }
-  async function aiConnect() {
+  async function aiConnect(via) {
     // 브라우저는 누른 그 순간에 연 창만 허락하므로 빈 창을 먼저 엽니다 (맥 앱은 기본 브라우저로 엶)
     const win = nativeShell() ? null : window.open("", "_blank");
-    const r = await api("/api/ai/connect", {});
+    const r = await api("/api/ai/connect", { via: via });
     if (!r.ok) {
       if (win) win.close();
       AIC.wait = null; AIC.msg = { text: t("pr_ai_failed", { why: aiWhy(r.data.code) }), bad: true };
       renderAI(); return;
     }
-    AIC.wait = { mode: r.data.mode, state: r.data.state, until: Date.now() + (r.data.expires_in || 600) * 1000 };
+    AIC.wait = { via: r.data.via || via, mode: r.data.mode, state: r.data.state, until: Date.now() + (r.data.expires_in || 600) * 1000 };
     AIC.msg = null; AIC.code = "";
     openOutside(r.data.url, win);
     renderAI();
@@ -1239,7 +1242,8 @@
     const was = S.ai || {};
     S.ai = d;
     if (d.state && (AIC.wait || d.state !== was.state || d.tail !== was.tail)) {
-      const done = { connected: ["pr_ai_ok", false], connected_unsaved: ["pr_ai_ok_unsaved", false], forgotten: ["pr_ai_forgotten", false] }[d.state];
+      const okKey = d.via === "chatgpt" ? "pr_ai_ok_chatgpt" : "pr_ai_ok";
+      const done = { connected: [okKey, false], connected_unsaved: ["pr_ai_ok_unsaved", false], forgotten: ["pr_ai_forgotten", false] }[d.state];
       if (done) { AIC.msg = { text: t(done[0]), bad: false }; if (AIC.wait || d.state === "forgotten") toast(t(done[0])); AIC.wait = null; }
       else if (d.state === "failed" && was.state !== undefined) { AIC.msg = { text: t("pr_ai_failed", { why: aiWhy(d.why) }), bad: true }; AIC.wait = null; }
     }
@@ -1255,7 +1259,8 @@
   function aiBody() {
     const a = S.ai || {};
     const via = a.via || "";
-    const on = via === "openrouter" || via === "anthropic";
+    const on = via === "openrouter" || via === "chatgpt" || via === "anthropic";
+    const linked = AI_VIAS.indexOf(via) >= 0;          // 앱에서 연결한 것 (끊기 단추를 보임)
     const name = via ? t("pr_ai_via_" + via) : t("pr_ai_via_unknown");
     const kv = [h("dt", { text: t("pr_ai_now") }), h("dd", {}, h("i", { class: "ai-dot" + (on ? " on" : "") }), name)];
     if (on && a.model) kv.push(h("dt", { text: t("pr_ai_model") }), h("dd", { class: "mono", text: a.model }));
@@ -1263,27 +1268,30 @@
     const ready = !!a.can_connect;
     const waiting = AIC.wait && Date.now() < AIC.wait.until;
     const rows = [h("dl", { class: "kv" }, kv)];
-    if (waiting && AIC.wait.mode === "code") {
-      const input = h("input", { class: "input mono ai-code", value: AIC.code, placeholder: t("pr_ai_code_place"), maxlength: 512, autocomplete: "off", spellcheck: "false" });
+    if (waiting && (AIC.wait.mode === "code" || AIC.wait.mode === "paste")) {
+      // OpenRouter 는 화면에 코드를, ChatGPT 는 열리지 않는 127.0.0.1 페이지의 주소를 붙여 넣습니다
+      const paste = AIC.wait.mode === "paste";
+      const input = h("input", { class: "input mono ai-code", value: AIC.code, placeholder: t(paste ? "pr_ai_url_place" : "pr_ai_code_place"), maxlength: paste ? 8192 : 512, autocomplete: "off", spellcheck: "false" });
       input.addEventListener("input", () => { AIC.code = input.value.trim(); });
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") aiSendCode(AIC.code); });
-      rows.push(h("p", { class: "muted ai-note", text: t("pr_ai_code_hint") }),
+      rows.push(h("p", { class: "muted ai-note", text: t(paste ? "pr_ai_url_hint" : "pr_ai_code_hint") }),
         h("div", { class: "pref-row" }, input,
           h("button", { class: "btn exec", type: "button", onclick: () => aiSendCode(AIC.code) }, t("pr_ai_code_send")),
           h("button", { class: "btn", type: "button", onclick: () => { AIC.wait = null; renderAI(); } }, t("cancel"))));
     } else if (waiting) {
       rows.push(h("div", { class: "pref-row ai-wait" }, h("span", { class: "dots", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
-        h("span", { text: t(AIC.wait.mode === "sent" ? "pr_ai_checking" : "pr_ai_waiting") }),
+        h("span", { text: t(AIC.wait.mode === "sent" ? "pr_ai_checking" : "pr_ai_waiting", { via: AI_NAME[AIC.wait.via] || "OpenRouter" }) }),
         h("button", { class: "btn", type: "button", onclick: () => { AIC.wait = null; renderAI(); } }, t("cancel"))));
     } else {
+      // 연결은 한 번에 하나. 지금 쓰는 쪽은 "다시 연결", 다른 쪽은 그쪽으로 바꿈
       rows.push(h("div", { class: "pref-row" },
-        h("button", { class: "btn" + (via === "openrouter" ? "" : " exec"), type: "button", disabled: !ready, onclick: aiConnect },
-          icon("link"), t(via === "openrouter" ? "pr_ai_reconnect" : "pr_ai_connect")),
-        via === "openrouter" ? h("button", { class: "btn danger", type: "button", disabled: !ready, onclick: aiForget }, icon("x"), t("pr_ai_forget")) : null));
+        AI_VIAS.map((v) => h("button", { class: "btn" + (linked ? "" : " exec"), type: "button", disabled: !ready, onclick: () => aiConnect(v) },
+          icon("link"), t(via === v ? "pr_ai_reconnect_" + v : "pr_ai_connect_" + v))),
+        linked ? h("button", { class: "btn danger", type: "button", disabled: !ready, onclick: aiForget }, icon("x"), t("pr_ai_forget")) : null));
       if (!ready) rows.push(h("p", { class: "muted ai-note", text: t(S.config && S.config.ai_connect === false ? "pr_ai_off" : "pr_ai_not_ready") }));
     }
     if (AIC.msg) rows.push(h("p", { class: "ai-msg" + (AIC.msg.bad ? " bad" : ""), role: "status", text: AIC.msg.text }));
-    rows.push(h("p", { class: "muted ai-note", text: t("pr_ai_credit") }));
+    rows.push(h("p", { class: "muted ai-note", text: t(via === "openrouter" ? "pr_ai_credit" : via === "chatgpt" ? "pr_ai_plan" : "pr_ai_choose") }));
     return h("div", { class: "pref-body" }, rows);
   }
 

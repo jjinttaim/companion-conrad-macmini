@@ -40,6 +40,7 @@ final class RemoteGateway: Gateway, @unchecked Sendable {
         c.waitsForConnectivity = false
         c.httpCookieAcceptPolicy = .never
         c.httpShouldSetCookies = false
+        c.urlCredentialStorage = nil          // 인증서 판단을 저장해 두지 않음 (매번 고정 값과 비교)
         c.urlCache = nil
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
         return c
@@ -154,7 +155,7 @@ final class RemoteGateway: Gateway, @unchecked Sendable {
                         var req = try self.request(self.gate.addresses[i], "/api/events", method: "GET", body: nil)
                         req.setValue("text/event-stream", forHTTPHeaderField: "Accept")
                         self.pinning.resetMismatch()
-                        let (bytes, resp) = try await self.streamSession.bytes(for: req)
+                        let (bytes, resp) = try await self.streamSession.bytes(for: req, delegate: self.pinning)
                         guard let http = resp as? HTTPURLResponse else { throw GateError.badResponse }
                         guard http.statusCode == 200 else { throw RemoteGateway.httpError(http.statusCode, Data()) }
                         self.setPreferred(i)
@@ -171,6 +172,9 @@ final class RemoteGateway: Gateway, @unchecked Sendable {
                         if e == .notPaired { break }
                     } catch {
                         if Task.isCancelled { break }
+                        #if DEBUG
+                        print("CompAnIon events \(self.gate.addresses[i]): \(error)")
+                        #endif
                         failure = self.pinning.sawMismatch ? GateError.certificateChanged : GateError.unreachable
                     }
                 }

@@ -1,6 +1,8 @@
 """행정의 머리: 사람의 말을 듣고 어떤 도구를 쓸지 정합니다.
 
 - AnthropicBrain: 클라우드 모델 (Anthropic Messages API, 공식 SDK). 도구 호출을 직접 돌립니다.
+- OpenRouterBrain: 같은 Claude 모델을 OpenRouter 를 거쳐 (앱의 "OpenRouter 로 연결").
+- ChatGPTBrain:   사람의 ChatGPT 구독으로 GPT 모델 (앱의 "ChatGPT 로 연결", OpenAI Responses API).
 - ScriptedBrain:  모델 없이 정해진 말만 알아듣는 대역. API 키가 없을 때, 클라우드가 끊겼을 때,
                   시험과 데모에서 씁니다.
 
@@ -387,15 +389,229 @@ class OpenRouterBrain(AnthropicBrain):
         return self._create(**kw)          # effort 는 넣지 않음 (OpenRouter 가 모르는 값일 수 있음)
 
 
-def make_brain(cfg: Config, connected_key: str = ""):
+class _HTTPStatus(Exception):
+    def __init__(self, status: int, body: Optional[dict]):
+        super().__init__(status)
+        self.status, self.body = status, body or {}
+
+
+def _sse_data(lines) -> "iter":
+    """SSE 줄들에서 data: 덩어리를 하나씩 꺼냅니다 (빈 줄이 한 사건의 끝)."""
+    buf: list[str] = []
+    for raw in lines:
+        text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+        text = text.rstrip("\r\n")
+        if not text:
+            if buf:
+                yield "\n".join(buf)
+                buf = []
+            continue
+        if text.startswith("data:"):
+            buf.append(text[5:].lstrip())
+    if buf:
+        yield "\n".join(buf)
+
+
+def responses_stream(url: str, token: str, body: dict, timeout: float):
+    """Responses API 를 stream=true 로 부르고 사건(dict)을 하나씩 돌려줍니다. HTTP 오류면 _HTTPStatus."""
+    import urllib.error
+    import urllib.request
+    from ..certs import https_context
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Accept", "text/event-stream")
+    req.add_header("Authorization", "Bearer " + token)
+    try:
+        resp = urllib.request.urlopen(req, timeout=timeout, context=https_context())
+    except urllib.error.HTTPError as e:
+        try:
+            data = json.loads(e.read(65536).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError, OSError):
+            data = None
+        raise _HTTPStatus(e.code, data if isinstance(data, dict) else None) from None
+    with resp:
+        for chunk in _sse_data(resp):
+            if chunk == "[DONE]":
+                return
+            try:
+                ev = json.loads(chunk)
+            except ValueError:
+                continue
+            if isinstance(ev, dict):
+                yield ev
+
+
+def _error_code(obj) -> str:
+    if not isinstance(obj, dict):
+        return ""
+    err = obj.get("error") if isinstance(obj.get("error"), dict) else obj
+    code = err.get("code") or err.get("type") or ""
+    return code if isinstance(code, str) else ""
+
+
+class ChatGPTBrain:
+    """사람의 ChatGPT 구독(Sign in with ChatGPT)으로 도는 머리. OpenAI Responses API 의 함수 호출을 직접 돌립니다.
+
+    이 길에서 정해진 것 (OpenAI 문서): store=false, stream=true, 시스템 역할 메시지 대신 instructions,
+    max_output_tokens·temperature 없음, previous_response_id 없음(지난 대화는 input 에 다시 넣음).
+    """
+
+    name = "chatgpt"
+    KEEP_TURNS = AnthropicBrain.KEEP_TURNS
+
+    def __init__(self, cfg: Config, session, transport=None):
+        self.cfg = cfg
+        ex = cfg.executive
+        self.lang = ex.language
+        self.session = session
+        self._transport = transport or responses_stream
+        self.system = SYSTEM_PROMPT.format(language="Korean, in polite 해요체" if ex.language == "ko" else "English")
+        self.history: list[dict] = []
+        self.context: list[str] = []
+        self.last_usage: Optional[dict] = None
+
+    @property
+    def model(self) -> str:
+        return self.session.model
+
+    def context_text(self) -> str:
+        return "\n".join(self.context)
+
+    def _token(self) -> str:
+        from ..aiconnect import ConnectError
+        try:
+            return self.session.access_token()
+        except ConnectError as e:
+            raise BrainUnavailable("cloud_signin" if e.code == "signin_expired" else
+                                   "cloud_unreachable" if e.code == "unreachable" else "cloud_error") from None
+
+    def _request(self, items: list, tools: Optional[list] = None, instructions: Optional[str] = None) -> dict:
+        from ..aiconnect import CG_API_BASE, PLAN_LIMIT_CODES
+        body = {"model": self.model, "instructions": instructions or self.system, "input": items,
+                "store": False, "stream": True, "include": ["reasoning.encrypted_content"]}
+        if tools:
+            body["tools"] = tools
+        for attempt in (0, 1):
+            token = self._token()
+            try:
+                final = None
+                for ev in self._transport(CG_API_BASE + "/responses", token, body, self.cfg.executive.timeout_sec):
+                    kind = ev.get("type")
+                    if kind in ("response.completed", "response.incomplete"):
+                        final = ev.get("response") if isinstance(ev.get("response"), dict) else {}
+                        break
+                    if kind in ("response.failed", "error"):
+                        code = _error_code(ev.get("response")) or _error_code(ev)
+                        if code in PLAN_LIMIT_CODES:
+                            raise BrainUnavailable("cloud_limit")
+                        log.warning("model request failed: %s", code or kind)
+                        raise BrainUnavailable("cloud_error")
+                if final is None:                      # 흐름이 중간에 끊김
+                    raise BrainUnavailable("cloud_error")
+                return final
+            except _HTTPStatus as e:
+                code = _error_code(e.body)
+                if e.status == 401 and attempt == 0:
+                    self.session.invalidate()          # 접근 토큰을 새로 받아 한 번 더
+                    continue
+                if code in PLAN_LIMIT_CODES:
+                    raise BrainUnavailable("cloud_limit") from None
+                if e.status in (401, 403):
+                    raise BrainUnavailable("cloud_signin") from None
+                if e.status == 429:
+                    raise BrainUnavailable("cloud_busy") from None
+                log.warning("model request failed: %s", e.status)
+                raise BrainUnavailable("cloud_error") from None
+            except (OSError, ValueError) as e:         # URLError, 시간 초과, 끊긴 연결
+                log.warning("model request failed: %s", type(e).__name__)
+                raise BrainUnavailable("cloud_unreachable") from None
+        raise BrainUnavailable("cloud_signin")
+
+    @staticmethod
+    def _tools(specs: list) -> list:
+        return [{"type": "function", "name": s["name"], "description": s.get("description", ""),
+                 "parameters": s.get("input_schema") or {"type": "object", "properties": {}}} for s in specs]
+
+    @staticmethod
+    def _text(resp: dict) -> tuple[str, bool]:
+        """(글, 거절했는지)."""
+        parts, refused = [], False
+        for item in resp.get("output") or []:
+            if not isinstance(item, dict) or item.get("type") != "message":
+                continue
+            for c in item.get("content") or []:
+                if isinstance(c, dict) and c.get("type") == "output_text" and isinstance(c.get("text"), str):
+                    parts.append(c["text"])
+                elif isinstance(c, dict) and c.get("type") == "refusal":
+                    refused = True
+        return "".join(parts).strip(), refused
+
+    def _usage(self, resp: dict) -> None:
+        u = resp.get("usage") if isinstance(resp.get("usage"), dict) else {}
+        self.last_usage = {"input": u.get("input_tokens", 0), "output": u.get("output_tokens", 0)}
+
+    @staticmethod
+    def _echo(item: dict) -> dict:
+        # store=false 라 서버에 남은 항목이 없으므로 id 와 status 는 빼고 그대로 돌려줍니다
+        return {k: v for k, v in item.items() if k not in ("id", "status")}
+
+    def respond(self, user_text: str, toolbox: Toolbox) -> str:
+        items = list(self.history) + [{"role": "user", "content": user_text}]
+        self.context = [f"person: {user_text}"]
+        tools = self._tools(toolbox.specs())
+        text = ""
+        for _ in range(self.cfg.executive.max_tool_rounds + 1):
+            resp = self._request(items, tools)
+            self._usage(resp)
+            output = [o for o in resp.get("output") or [] if isinstance(o, dict)]
+            calls = [o for o in output if o.get("type") == "function_call"]
+            if calls:
+                items += [self._echo(o) for o in output]
+                for c in calls:
+                    try:
+                        args = json.loads(c.get("arguments") or "{}")
+                    except ValueError:
+                        args = {}
+                    if not isinstance(args, dict):
+                        args = {}
+                    out = toolbox.call_json(str(c.get("name", "")), args)
+                    self.context.append(f"tool {c.get('name')} {json.dumps(args, ensure_ascii=False)} -> {out}")
+                    items.append({"type": "function_call_output", "call_id": c.get("call_id", ""), "output": out})
+                continue
+            text, refused = self._text(resp)
+            if refused and not text:
+                text = line("refused", self.lang)
+            elif not text:
+                text = line("too_long", self.lang)
+            break
+        else:
+            text = line("too_long", self.lang)
+        self.history += [{"role": "user", "content": user_text}, {"role": "assistant", "content": text}]
+        self.history = self.history[-2 * self.KEEP_TURNS:]
+        return text
+
+    def ask(self, system: str, text: str, max_tokens: int = 256) -> str:
+        resp = self._request([{"role": "user", "content": text[:8000]}], instructions=system)
+        self._usage(resp)
+        return self._text(resp)[0]
+
+    def self_review(self, context: str) -> bool:
+        answer = self.ask(REVIEW_PROMPT, context).upper()
+        return answer.startswith("ALLOW") and "DENY" not in answer
+
+
+def make_brain(cfg: Config, connected_key: str = "", chatgpt=None):
     """설정에 맞는 머리를 만듭니다. (머리, 상태 코드) 를 돌려줍니다.
 
+    chatgpt: 앱의 "ChatGPT 로 연결"로 받은 연결(aiconnect.ChatGPTSession). 있으면 가장 먼저 씁니다.
     connected_key: 앱의 "AI 연결"로 받아 행정이 저장해 둔 OpenRouter 키. 있으면 provider 보다 먼저 씁니다
     (사람이 앱에서 직접 연결했으므로. 끊으려면 앱의 "AI 연결 끊기"). 그다음 provider 를 따릅니다. anthropic 은 환경 변수(executive.api_key_env)의 키를 읽고, 없어도 개발용 컴퓨터에서
     `ant auth login` 으로 로그인해 두었다면 SDK 가 그 로그인을 씁니다. 둘 다 없으면 말을 걸 때마다
     "cloud_auth" 상태가 되고, 간단한 일은 대역(ScriptedBrain)이 대신합니다.
     """
     ex = cfg.executive
+    if chatgpt is not None:
+        return ChatGPTBrain(cfg, chatgpt), "ok"
     try:
         if connected_key:
             return OpenRouterBrain(cfg, connected_key), "ok"
@@ -412,6 +628,8 @@ def make_brain(cfg: Config, connected_key: str = ""):
 def brain_info(brain, cfg: Config) -> dict:
     """앱에 보일 "지금 어떤 AI 인가". 키는 끝 네 자리만."""
     inner = getattr(brain, "real", brain)           # 데모의 SceneAwareBrain 은 진짜 머리를 real 에 둠
+    if isinstance(inner, ChatGPTBrain):
+        return {"via": "chatgpt", "model": inner.model, "tail": ""}
     if isinstance(inner, OpenRouterBrain):
         return {"via": "openrouter", "model": cfg.executive.openrouter_model, "tail": inner.key_tail}
     if isinstance(inner, AnthropicBrain):
