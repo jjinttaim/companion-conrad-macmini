@@ -1,0 +1,12 @@
+menu "CompAnIon judge"
+
+    config JUDGE_SIGN_SOFTKEY
+        bool "Sign event records with a key kept in encrypted flash"
+        default n
+        help
+            Adds an ECDSA P-256 signature (a SIG line) to every event record (EVENT line).
+            The key is made inside the chip on first boot and kept in NVS. This only means something
+            on a board with Flash Encryption and NVS encryption turned on (without them the key can be read out).
+            It is the alternative to using an ATECC608 secure element. At boot the public key is announced on a PUBKEY line.
+
+endmenu

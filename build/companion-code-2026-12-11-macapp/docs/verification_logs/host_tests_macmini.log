@@ -1,0 +1,32 @@
+make: Entering directory '/home/user/work/code_mm/src/firmware/host'
+cc -std=c99 -O1 -g -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wformat=2 -I../judge_core -fsanitize=address,undefined -fno-omit-frame-pointer -o test_core test_core.c ../judge_core/judge_core.c ../judge_core/jc_sha256.c
+./test_core
+sha256
+init validation
+threshold rule
+learn mode, relay-less device
+serial commands
+request, button, approval
+pending request is cancelled when something gets cut
+request rate limit
+v0.2 compatible scope (approve all)
+cut survives reboot
+blank storage starts cut (fail closed)
+frame parsing
+millis wrap-around (49 days)
+button debounce and long press
+signed event chain
+fuzz: random frames and serial lines
+
+125 checks, 0 failed
+./test_fake
+private addresses only
+commands: runs
+commands: target, base, stop, status, mistakes
+rate over time
+bytes sent over a whole run
+fuzz: random lines
+
+79 checks, 0 failed
+make: Leaving directory '/home/user/work/code_mm/src/firmware/host'
+rc=0

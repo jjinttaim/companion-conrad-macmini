@@ -1,0 +1,35 @@
+CompAnIon for Mac: first open
+==============================
+
+1. Drag CompAnIon into the Applications folder.
+2. Double-click CompAnIon. macOS says it cannot check the app for malware,
+   because the app is signed by the team, not by an Apple developer account.
+   Click Done (not Move to Trash).
+3. Open System Settings > Privacy & Security. Scroll down to Security.
+   Next to "CompAnIon was blocked", click Open Anyway, then enter your password.
+   (macOS 14 or older: right-click CompAnIon in Applications, choose Open, then Open.)
+4. CompAnIon opens. Choose a language, then type the connection code.
+   Get the code on the Mac mini:
+       sudo bash /opt/companion/deploy/macos/companionctl.sh app-code
+
+You only do steps 2 and 3 once.
+This app only watches and talks to the executive AI. It cannot command the
+judge chip, change the audit, or bring back a cut device.
+
+
+CompAnIon 맥 앱: 처음 여는 법
+============================
+
+1. CompAnIon 을 응용 프로그램 폴더로 끌어다 놓습니다.
+2. CompAnIon 을 두 번 누릅니다. 애플 개발자 계정이 아니라 팀이 서명한 앱이라
+   "악성 코드가 있는지 확인할 수 없다"는 창이 뜹니다. 완료를 누릅니다 (휴지통으로 이동 말고).
+3. 시스템 설정 > 개인정보 보호 및 보안을 열고 아래 보안 칸으로 내려갑니다.
+   "CompAnIon 이(가) 차단되었습니다" 옆의 그래도 열기를 누르고 암호를 넣습니다.
+   (macOS 14 이하: 응용 프로그램에서 CompAnIon 을 오른쪽 클릭 > 열기 > 열기)
+4. CompAnIon 이 열립니다. 언어를 고르고 연결 코드를 넣습니다.
+   코드는 맥미니에서 받습니다:
+       sudo bash /opt/companion/deploy/macos/companionctl.sh app-code
+
+2, 3번은 처음 한 번만 하면 됩니다.
+이 앱은 보기와 행정 AI 에게 말하기만 합니다. 판사 칩에 명령하거나, 감사를 바꾸거나,
+끊긴 기기를 되살릴 수 없습니다.

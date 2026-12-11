@@ -1,0 +1,101 @@
+TAP version 13
+# Subtest: calm home: nothing acted, no button line, devices in config order
+ok 1 - calm home: nothing acted, no button line, devices in config order
+  ---
+  duration_ms: 2.884979
+  type: 'test'
+  ...
+# Subtest: cut: only the judge is solid, the wire is cut, the button restores
+ok 2 - cut: only the judge is solid, the wire is cut, the button restores
+  ---
+  duration_ms: 0.403639
+  type: 'test'
+  ...
+# Subtest: details of a cut device show the measurement taken before the cut
+ok 3 - details of a cut device show the measurement taken before the cut
+  ---
+  duration_ms: 1.158995
+  type: 'test'
+  ...
+# Subtest: asking: the judge asks, the executive requested, the button allows
+ok 4 - asking: the judge asks, the executive requested, the button allows
+  ---
+  duration_ms: 0.260742
+  type: 'test'
+  ...
+# Subtest: audit flags make the audit panel solid and name the device
+ok 5 - audit flags make the audit panel solid and name the device
+  ---
+  duration_ms: 0.246872
+  type: 'test'
+  ...
+# Subtest: a power that is off or offline is drawn dead, never solid
+ok 6 - a power that is off or offline is drawn dead, never solid
+  ---
+  duration_ms: 0.243745
+  type: 'test'
+  ...
+# Subtest: strip shows trouble first but keeps config order, and never more than max
+ok 7 - strip shows trouble first but keeps config order, and never more than max
+  ---
+  duration_ms: 0.16253
+  type: 'test'
+  ...
+# Subtest: setup findings become a caution badge with a plain label
+ok 8 - setup findings become a caution badge with a plain label
+  ---
+  duration_ms: 0.154178
+  type: 'test'
+  ...
+# Subtest: view choice: fixed, calm, rotating while blocked, once for alerts
+ok 9 - view choice: fixed, calm, rotating while blocked, once for alerts
+  ---
+  duration_ms: 0.270814
+  type: 'test'
+  ...
+# Subtest: stage size follows the window and stays inside sane limits
+ok 10 - stage size follows the window and stays inside sane limits
+  ---
+  duration_ms: 0.316962
+  type: 'test'
+  ...
+# Subtest: powers layout keeps panels left of the device box for every width
+ok 11 - powers layout keeps panels left of the device box for every width
+  ---
+  duration_ms: 0.588303
+  type: 'test'
+  ...
+# Subtest: texts: both languages have every key, numbers stay out of status words
+ok 12 - texts: both languages have every key, numbers stay out of status words
+  ---
+  duration_ms: 0.320487
+  type: 'test'
+  ...
+# Subtest: small helpers
+ok 13 - small helpers
+  ---
+  duration_ms: 0.817201
+  type: 'test'
+  ...
+# Subtest: missing or odd state never throws
+ok 14 - missing or odd state never throws
+  ---
+  duration_ms: 0.276871
+  type: 'test'
+  ...
+# Subtest: a stand-in judge is recognised by its firmware tag
+ok 15 - a stand-in judge is recognised by its firmware tag
+  ---
+  duration_ms: 0.323333
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 72.721276
+exit=0

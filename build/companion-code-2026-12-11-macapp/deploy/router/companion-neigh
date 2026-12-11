@@ -1,0 +1,16 @@
+#!/bin/sh
+# CompAnIon: the address table the executive reads. Installed on the IoT router as /usr/bin/companion-neigh.
+#
+# 행정의 열쇠는 공유기의 authorized_keys 에서 이 명령 하나에 묶여 있습니다. 주소와 MAC 표만 보냅니다
+# (우리 기기의 지금 주소를 찾을 때 씁니다). 연결 기록은 보내지 않습니다: 그것은 감사만 봅니다.
+# 읽기만 하고 인자를 받지 않습니다. 모양은 pi/companion/audit/router.py 가 읽는 것과 같아야 합니다.
+
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+ARP=/proc/net/arp
+
+echo "### companion-neigh 1"
+echo "### neigh"
+if ! ip neigh show 2>/dev/null; then
+  awk 'NR > 1 && $3 != "0x0" { print $1 " dev " $6 " lladdr " $4 " REACHABLE" }' $ARP 2>/dev/null
+fi
+echo "### end"

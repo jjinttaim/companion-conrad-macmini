@@ -1,0 +1,7 @@
+#!/bin/sh
+# 흉내 systemctl: 받은 명령을 적기만 합니다 (컨테이너에는 systemd 가 없습니다)
+echo "systemctl $*" >> /tmp/systemctl.log
+case "$1" in
+  is-active) [ "${2:-}" = "--quiet" ] && exit 0; echo unknown; exit 3 ;;
+esac
+exit 0

@@ -1,0 +1,22 @@
+# Home Assistant (Container 방식). CompAnIon 과 같은 라즈베리파이에서 돕니다.
+#
+#   cd /opt/companion/deploy/homeassistant
+#   sudo docker compose up -d          # 처음에는 이미지를 받느라 몇 분 걸립니다
+#   브라우저에서 http://<Pi 주소>:8123 을 열어 계정을 만듭니다
+#
+# 공식 설치 안내의 구성과 같습니다 (https://www.home-assistant.io/installation/alternative/).
+# network_mode: host 는 Home Assistant 가 같은 망의 기기(Tapo 전구, 플러그)를 찾는 데 필요합니다.
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: ghcr.io/home-assistant/home-assistant:stable
+    volumes:
+      - ./config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    environment:
+      TZ: Asia/Seoul
+    restart: unless-stopped
+    stop_grace_period: 60s
+    privileged: true
+    network_mode: host
