@@ -8,7 +8,8 @@ A Mac app that opens CompAnIon in its own window. With it a person can:
 - read the event log: audit flags, judge chip cuts, button approvals, the hub's notices;
 - look at graphs: traffic per device, audit scores against the threshold, protection events, executive activity,
   when people give commands, who decided, how healthy each power was, how long the audit took;
-- connect the executive to Claude by signing in to OpenRouter (Preferences > AI), with no key to copy;
+- connect the executive's AI by signing in, with no key to copy (Preferences > AI): Claude through OpenRouter, or GPT on the
+  person's own ChatGPT Plus or Pro plan;
 - see the three powers in the Mac's menu bar, even with the window closed.
 
 The app can only **look, talk to the executive, and hand the executive an AI sign-in**. It cannot change the audit's settings, give the
@@ -17,7 +18,8 @@ judge chip a command or bring a cut device back. Bringing a device back stays wi
 On-screen text is in English or Korean (chosen on the first run, changeable in Settings).
 
 Pictures from the headless Chrome check, with simulated data: `macapp/previews/` (overview in Korean, talk and statistics in English,
-and `ai_connect_ko.png`: Preferences > AI before, while waiting for the sign-in, connected, and after Disconnect).
+`ai_connect_ko.png`: Preferences > AI before, while waiting for the sign-in, connected, and after Disconnect, and `chatgpt_connect_ko.png`:
+the same with ChatGPT, including the paste box an app on another Mac shows).
 
 ## Installing
 
@@ -43,8 +45,19 @@ To use it from another Mac, see `deploy/macos/README.md` section 16.
 
 ## Connecting the AI
 
-The executive thinks with Claude (`claude-haiku-5-5`). Anthropic does not let other apps offer a "sign in with Claude" button, so the app
-uses OpenRouter, which can sign a person in from a browser and runs the same Claude model.
+Preferences > AI has two buttons. Only one connection is active at a time; connecting the other one replaces it.
+
+| Button | Model | Who pays |
+|---|---|---|
+| Connect with OpenRouter | Claude (`anthropic/claude-haiku-5.5`) | the credit on your OpenRouter account |
+| Connect with ChatGPT | GPT (a model your ChatGPT account offers) | your ChatGPT Plus or Pro plan limits, no extra charge |
+
+Anthropic does not let other apps offer a "sign in with Claude" button (since February 2026, Claude Free, Pro and Max logins are for
+Anthropic's own apps; other apps must use an API key), so Claude comes through OpenRouter. OpenAI does offer "Sign in with ChatGPT"
+with plan usage for open-source projects and personal projects that run locally (announced at OpenAI DevDay, 29 September 2026).
+CompAnIon on the team's own Mac mini is that. A paid or hosted version would need OpenAI's approval first (their waitlist).
+
+### OpenRouter
 
 1. Preferences > AI > **Connect with OpenRouter**. Your browser opens OpenRouter's sign-in page.
 2. Sign in (or make an account) and press Allow. OpenRouter makes a key labelled "CompAnIon" on your account.
@@ -63,8 +76,35 @@ the key's last four characters. The code works once and only for 10 minutes.
 When the app runs on another Mac, the browser cannot come back to the Mac mini's own address, so OpenRouter shows the code on the page
 instead, and you paste it into the box that appears under the button.
 
-`app.allow_ai_connect: false` in the config turns the button off. `companionctl.sh set-key` (an Anthropic key in `exec.env`) still works;
-a key connected from the app comes first.
+### ChatGPT
+
+1. Preferences > AI > **Connect with ChatGPT**. Your browser opens OpenAI's sign-in page (`auth.openai.com`).
+2. Sign in with a ChatGPT Plus or Pro account and allow CompAnIon to use your plan. A free account cannot share its plan.
+3. The browser comes back to `http://127.0.0.1:8090/ai/chatgpt/callback`, a CompAnIon page that says "Signed in to ChatGPT". Close
+   the tab. In a few seconds Preferences shows "GPT on your ChatGPT plan" with the model's name, and the executive says so.
+
+Each answer counts against your ChatGPT plan's usage limits (you can see them in ChatGPT Settings > Usage, and limit or disconnect
+CompAnIon there). When the limit is reached the executive's status reads "ChatGPT plan limit reached" and simple commands fall back to
+the stand-in. **Disconnect AI** revokes the sign-in at OpenAI and deletes it on the CompAnIon side.
+
+How it travels: the same as OpenRouter, with OpenAI's rules. The gateway makes the sign-in link (PKCE S256, `state`, `nonce`, the
+scopes `openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`, `resource=https://api.openai.com/v1`, and
+`ext_agent_host_id`, a fixed name for the executive). The first sign-in registers CompAnIon with `client_id=dynamic_agent_client`;
+OpenAI returns a client id that later sign-ins reuse. The gateway seals the returned code for the executive. The executive trades it
+at `auth.openai.com`, checks the ID token's signature against OpenAI's published keys, its issuer, audience, expiry and nonce, checks
+that plan use was allowed, lists the account's models, and keeps the client id and the refresh token in
+`/var/lib/companion/exec/chatgpt.json` (mode 600). The access token lasts an hour and stays in memory; the executive renews it with the
+refresh token, which OpenAI replaces on each renewal. Requests go to `https://api.openai.com/v1/responses` with `store: false` and
+`stream: true`, as OpenAI requires for plan usage. The model is the first one your account lists, or `executive.chatgpt_model`.
+
+OpenAI accepts only `http://127.0.0.1:<port>/ai/chatgpt/callback` as the return address. When the app runs on another Mac, the browser
+goes to that Mac's own 127.0.0.1, where nothing answers, and shows an error page. That is expected: copy the whole address from the
+browser's address bar and paste it into the box under the button.
+
+### Both
+
+`app.allow_ai_connect: false` in the config turns the buttons off. `companionctl.sh set-key` (an Anthropic key in `exec.env`) still
+works; a connection made from the app comes first.
 
 ## Menu bar
 
@@ -109,13 +149,13 @@ venv/bin/python -m companion demo --port 8081
   The app gateway stays on 8090 (`--app-port` to change it, then type the same address in the app).
 - Look for the line `App gateway: http://127.0.0.1:8090   code for the Mac app: XXXX-XXXX-XXXX` and type that code in the app.
   The demo makes a new code each time it starts.
-- If you connected the AI from the app before, the demo uses that OpenRouter key from the Keychain (item "CompAnIon", account
-  `openrouter-api-key`) and asks nothing. Otherwise it asks for an Anthropic API key; press Enter to skip it and use Preferences > AI >
-  Connect with OpenRouter in the app instead.
+- If you connected the AI from the app before, the demo uses that connection from the Keychain (item "CompAnIon", account
+  `chatgpt-session` for ChatGPT or `openrouter-api-key` for OpenRouter) and asks nothing. Otherwise it asks for an Anthropic API key;
+  press Enter to skip it and use Preferences > AI > Connect with OpenRouter or Connect with ChatGPT in the app instead.
 - When it asks for an Anthropic API key (nothing shows while you paste it) and you give one, what you type in the app or
   on the screen goes to the real model; the scenes' own lines still go to the stand-in, so the scenes stay the same and do not use
   the model. On a Mac it offers to keep the key in the Keychain (item "CompAnIon"), so the next start does not ask.
-  `--no-key` skips the question and both keys, `--forget-key` removes both saved keys, and an `ANTHROPIC_API_KEY` in the environment
+  `--no-key` skips the question and the saved connections, `--forget-key` removes the saved keys and ChatGPT sign-in, and an `ANTHROPIC_API_KEY` in the environment
   is used without asking.
 - Without an API key the executive is a stand-in that knows fixed phrases only. It understands device names ("Turn on the desk lamp",
   "Show me the living room camera"), kinds ("the camera", "조명"), "back on" for a cut device (it answers that only the judge box button
@@ -214,6 +254,17 @@ Checked (on Linux):
   (session, app header, one use per link, 10 minutes, at most four waiting, paste mode for another Mac, the off switch).
   In headless Chrome, English and Korean: the button, the wait, the return page, "connected", the event log line, Disconnect.
   OpenRouter itself was replaced by a stand-in: this computer cannot reach openrouter.ai.
+- ChatGPT connection (`pi/tests/test_chatgpt.py`, 21 tests): the sign-in link has exactly the parameters OpenAI's docs list (first
+  registration and reuse of the issued client id); the returned values are checked (state, cancel, missing or different client id);
+  the ID token is checked with RS256 and ES256 keys (wrong key, nonce, audience, issuer, expiry); the code exchange and the refresh
+  send the documented form with no client secret; refresh tokens are replaced and saved; a sign-in without plan use is refused; the
+  saved file is mode 600 and holds no access token, and the Keychain item is one space-free line on standard input; the GPT brain sends
+  `store: false`, `stream: true`, `instructions`, function tools, and none of the fields OpenAI rejects, passes reasoning and tool calls
+  back without ids, keeps earlier turns in `input`, retries once after a 401, and maps plan limits, sign-in loss and outages; the real
+  streaming reader against a local server; the executive switches to ChatGPT, drops the OpenRouter key, never puts tokens on the bus,
+  revokes on Disconnect or when switching to OpenRouter, and starts from the saved sign-in; the gateway's routes on the same Mac and in
+  paste mode for another Mac, one use per link, no crossing between the OpenRouter and ChatGPT links.
+  OpenAI itself was replaced by a stand-in built from its documentation: this computer cannot reach auth.openai.com or api.openai.com.
 - The menu bar, the disk eject and the "open from Applications" notice compile for both architectures with no warnings.
 - The Mac mini install: `setup_mac.sh`, `companionctl.sh` (including `app-code`) and `check_install_mac.sh` against stand-ins for the
   macOS tools, with the real gateway answering the install check.
@@ -230,6 +281,10 @@ Not checked (needs a real Mac):
 - A real OpenRouter sign-in: the sign-in page, the return to `http://localhost:8090/ai/callback/...`, trading the code for a key, and
   Claude answering through OpenRouter's Messages endpoint with tools. The model name `anthropic/claude-haiku-5.5` is from OpenRouter's
   model list; if OpenRouter renames it, change `executive.openrouter_model`.
+- A real ChatGPT sign-in: OpenAI's sign-in and consent pages, the return to `http://127.0.0.1:8090/ai/chatgpt/callback`, the token
+  exchange, ID token keys, the model list's shape and order, and GPT answering through the Responses API with tools on a real plan.
+  OpenAI's docs name the endpoints and fields but not every response shape (for example the JWKS address comes from OpenAI's
+  OpenID configuration, and which model comes first). The Keychain item's length limit for `security -i` with a long refresh token.
 - The menu bar squares (drawn with `NSImage lockFocus`), the menu, keeping the window's page alive while the window is closed (WebKit
   may slow a hidden page down), and the disk eject (`unmountAndEjectDeviceAtURL:error:`) on a real Mac.
 - WebKit (Safari's engine) drawing the page: only Chrome was used here.

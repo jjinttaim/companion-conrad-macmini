@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import ipaddress
+import os
 import logging
 import queue
 import shlex
@@ -41,7 +42,7 @@ class ExecutiveService:
                  now: Callable[[], float] = time.time,
                  on_view: Optional[Callable[[str, bool], None]] = None,
                  neigh: Optional[Callable[[], dict]] = None,
-                 keystore=None, wrap_brain: Optional[Callable] = None):
+                 keystore=None, wrap_brain: Optional[Callable] = None, chatgpt_store=None):
         self.cfg, self.bus, self.home, self.brain, self.now = cfg, bus, home, brain, now
         self._base_brain = brain                 # 앱에서 AI 연결을 끊으면 돌아갈 머리 (켜질 때의 머리)
         self.fallback = brain if isinstance(brain, ScriptedBrain) else ScriptedBrain(cfg)
@@ -73,6 +74,15 @@ class ExecutiveService:
                 log.info("cryptography is not installed, so the app's Connect AI button cannot be used")
         from .. import aiconnect
         self._ai_exchange, self._ai_check = aiconnect.exchange, aiconnect.check   # 시험에서 바꿔 끼움
+        # ChatGPT 연결: 토큰이 사는 이 기기의 고정 이름(host)과 OpenAI 가 준 client_id. 둘 다 비밀이 아니라
+        # exec.health 로 앱 창구에 알려 로그인 주소에 넣게 합니다. 연결이 없으면 이번 실행 동안 쓸 이름을 새로 만듭니다.
+        self.chatgpt_store = chatgpt_store
+        self._cg_http = aiconnect._http
+        self._cg_exchange, self._cg_models = aiconnect.chatgpt_exchange, aiconnect.chatgpt_models
+        self._cg_revoke = aiconnect.chatgpt_revoke
+        sess = getattr(getattr(brain, "real", brain), "session", None)
+        self._cg_host = sess.host if sess is not None else aiconnect.new_host_id()
+        self._cg_client = sess.client if sess is not None else ""
         self.toolbox = Toolbox(cfg, home, bus, snapshot=lambda: self._snapshot,
                                request_view=self.request_view, inspect=self.run_inspection,
                                close_view=self.close_view)
@@ -102,7 +112,8 @@ class ExecutiveService:
         """
         code = self._brain_health if self._home_health == "ok" else "home_" + self._home_health
         payload = {"code": code, "brain": self._brain_health, "home": self._home_health,
-                   "ai": brain_info(self.brain, self.cfg), "keybox": self.keybox.pub if self.keybox else ""}
+                   "ai": brain_info(self.brain, self.cfg), "keybox": self.keybox.pub if self.keybox else "",
+                   "chatgpt": {"host": self._cg_host, "client": self._cg_client}}
         if again or payload != self._health_sent:
             self._health_sent = payload
             self.bus.publish("exec.health", dict(payload))
@@ -172,30 +183,46 @@ class ExecutiveService:
         self.brain = brain
         self._set_health(brain=health)
 
-    def run_ai_job(self, sealed: str) -> str:
-        """봉인을 열어 OpenRouter 의 code 를 키로 바꾸고, 확인하고, 저장하고, 머리를 바꿉니다. 결과 state 를 돌려줍니다.
+    def _chatgpt_session(self):
+        return getattr(getattr(self.brain, "real", self.brain), "session", None)
 
-        키는 이 함수 밖으로 나가지 않습니다: 버스에는 결과와 키의 끝 네 자리만 냅니다.
+    def _drop_chatgpt(self) -> None:
+        """ChatGPT 연결을 끊습니다: 갱신 토큰을 OpenAI 에 취소하고(안 되면 ChatGPT 설정에서 끊으면 됨), 저장한 것을 지웁니다."""
+        sess = self._chatgpt_session()
+        if sess is not None and not self._cg_revoke(sess.record, self._cg_http):
+            log.info("could not confirm the ChatGPT sign-out; it can also be removed in ChatGPT settings")
+        if self.chatgpt_store is not None:
+            self.chatgpt_store.forget()
+        self._cg_client = ""
+
+    def run_ai_job(self, sealed: str) -> str:
+        """봉인을 열어 OpenRouter 의 code 를 키로 (또는 ChatGPT 의 code 를 토큰으로) 바꾸고, 확인하고, 저장하고,
+        머리를 바꿉니다. 결과 state 를 돌려줍니다.
+
+        키와 토큰은 이 함수 밖으로 나가지 않습니다: 버스에는 결과와 키의 끝 네 자리만 냅니다.
         """
         from ..aiconnect import ConnectError, tail
-        from .brain import OpenRouterBrain, make_brain
+        from .brain import ChatGPTBrain, OpenRouterBrain, make_brain
         try:
             data = self.keybox.open(sealed)
         except ConnectError as e:
             self._ai_result("failed", e.code)
             return "failed"
         if data.get("forget") is True:
+            self._drop_chatgpt()
             if self.keystore is not None:
                 self.keystore.forget()
             base = self._base_brain
-            if isinstance(getattr(base, "real", base), OpenRouterBrain):
-                self._swap_brain(*make_brain(self.cfg))          # 켜질 때부터 연결된 키였으면 설정대로
+            if isinstance(getattr(base, "real", base), (OpenRouterBrain, ChatGPTBrain)):
+                self._swap_brain(*make_brain(self.cfg))          # 켜질 때부터 연결돼 있었으면 설정대로
             else:
                 self._swap_brain(base, "scripted" if isinstance(base, ScriptedBrain) else "ok", wrap=False)
             log.info("AI connection removed from the app")
             self._ai_result("forgotten")
             self._say(line("ai_forgotten", self.lang))
             return "forgotten"
+        if data.get("via") == "chatgpt":
+            return self._connect_chatgpt(data)
         try:
             key = self._ai_exchange(data.get("code"), data.get("verifier"))
         except ConnectError as e:
@@ -211,9 +238,36 @@ class ExecutiveService:
             self._ai_result("failed", "sdk_missing")
             return "failed"
         saved = self.keystore is not None and self.keystore.save(key)
+        self._drop_chatgpt()                                     # 연결은 한 번에 하나
         self._swap_brain(brain, "ok")
         log.info("AI connected through OpenRouter from the app (key %s, kept in the %s)", tail(key),
                  self.keystore.where() if saved else "memory only")
+        state = "connected" if saved else "connected_unsaved"
+        self._ai_result(state)
+        self._say(line("ai_connected", self.lang))
+        return state
+
+    def _connect_chatgpt(self, data: dict) -> str:
+        from ..aiconnect import ChatGPTSession, ConnectError, pick_model
+        from .brain import ChatGPTBrain
+        try:
+            record = self._cg_exchange(data, self._cg_host, self._cg_http)
+            record["model"] = pick_model(self._cg_models(record["access"], self._cg_http),
+                                         self.cfg.executive.chatgpt_model)
+        except ConnectError as e:
+            self._ai_result("failed", e.code)
+            return "failed"
+        old = self._chatgpt_session()
+        if old is not None and old.record.get("client") != record["client"]:
+            self._cg_revoke(old.record, self._cg_http)           # 다른 계정으로 바꿈: 이전 연결은 취소
+        session = ChatGPTSession(record, self.chatgpt_store, self._cg_http, self.now)
+        saved = self.chatgpt_store is not None and self.chatgpt_store.save(record)
+        if self.keystore is not None:
+            self.keystore.forget()                               # 연결은 한 번에 하나 (OpenRouter 키는 지움)
+        self._cg_client = record["client"]
+        self._swap_brain(ChatGPTBrain(self.cfg, session), "ok")
+        log.info("AI connected with a ChatGPT plan from the app (model %s, kept in the %s)", record["model"],
+                 self.chatgpt_store.where() if saved else "memory only")
         state = "connected" if saved else "connected_unsaved"
         self._ai_result(state)
         self._say(line("ai_connected", self.lang))
@@ -426,13 +480,25 @@ class ExecutiveService:
     def from_config(cls, cfg: Config, bus: Bus, now: Callable[[], float] = time.time) -> "ExecutiveService":
         from .brain import make_brain
         from .home import make_home
-        store = exec_keystore(cfg)
-        brain, health = make_brain(cfg, store.load() if store else "")
+        from ..aiconnect import ChatGPTSession
+        store, cg_store = exec_keystore(cfg), exec_chatgpt_store(cfg)
+        record = cg_store.load() if cg_store else {}
+        session = ChatGPTSession(record, cg_store, now=now) if record else None
+        brain, health = make_brain(cfg, store.load() if store else "", session)
         neigh = make_neigh(cfg) if cfg.judge.mode == "serial" else None
-        return cls(cfg, bus, make_home(cfg), brain, brain_health=health, now=now, neigh=neigh, keystore=store)
+        return cls(cfg, bus, make_home(cfg), brain, brain_health=health, now=now, neigh=neigh, keystore=store,
+                   chatgpt_store=cg_store)
 
 
 def exec_keystore(cfg: Config):
     """앱으로 연결한 키를 두는 파일 (executive.key_file). 비워 두면 저장하지 않음."""
     from ..aiconnect import KeyStore
     return KeyStore(path=cfg.resolve(cfg.executive.key_file)) if cfg.executive.key_file else None
+
+
+def exec_chatgpt_store(cfg: Config):
+    """앱으로 연결한 ChatGPT 로그인을 두는 파일. executive.key_file 과 같은 폴더의 chatgpt.json (행정만 읽음)."""
+    from ..aiconnect import ChatGPTStore
+    if not cfg.executive.key_file:
+        return None
+    return ChatGPTStore(path=os.path.join(os.path.dirname(cfg.resolve(cfg.executive.key_file)), "chatgpt.json"))

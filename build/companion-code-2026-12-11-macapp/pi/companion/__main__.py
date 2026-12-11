@@ -493,22 +493,28 @@ def cmd_demo(args) -> int:
     from .demo import Director, SceneAwareBrain, choose_key, demo_config, make_stack, prepare, real_brain, scene_lines
     from .executive.brain import ScriptedBrain
 
+    from .aiconnect import CG_KEYCHAIN_ACCOUNT, ChatGPTSession, ChatGPTStore, KeyStore
     from .aiconnect import KEYCHAIN_ACCOUNT as OR_ACCOUNT
-    from .aiconnect import KeyStore
 
     if args.forget_key:
-        gone = [name for name, account in (("Anthropic", apikey.KEYCHAIN_ACCOUNT), ("OpenRouter", OR_ACCOUNT))
+        gone = [name for name, account in (("Anthropic key", apikey.KEYCHAIN_ACCOUNT),
+                                           ("OpenRouter key", OR_ACCOUNT), ("ChatGPT sign-in", CG_KEYCHAIN_ACCOUNT))
                 if apikey.keychain_forget(account=account)]
-        print("Removed the saved %s key from the Keychain." % " and ".join(gone) if gone
+        print("Removed the saved %s from the Keychain." % " and ".join(gone) if gone
               else "There was no saved key in the Keychain (or this is not a Mac).")
+        if "ChatGPT sign-in" in gone:
+            print("To end it on OpenAI's side too, disconnect CompAnIon in ChatGPT Settings.")
         return 0
     for name in ("httpx", "httpx2"):           # 모델 요청마다 찍히는 INFO 줄은 데모 화면에서는 군더더기
         logging.getLogger(name).setLevel(logging.WARNING)
     # 앱의 "AI 연결"로 받은 OpenRouter 키: 맥이면 키체인, 아니면 이번 실행 동안만 (임시 폴더는 끝나면 지워짐)
+    # ChatGPT 로그인도 같은 자리(맥이면 키체인)에 둡니다
     ai_store = KeyStore(keychain=apikey.keychain_available())
-    or_key = "" if args.no_key else ai_store.load()
-    key, source = ("", "openrouter") if or_key else choose_key(args.no_key, os.environ, sys.stdin.isatty(),
-                                                               getpass.getpass, _ask_yes, print)
+    cg_store = ChatGPTStore(keychain=apikey.keychain_available())
+    cg_record = {} if args.no_key else cg_store.load()
+    or_key = "" if args.no_key or cg_record else ai_store.load()
+    key, source = ("", "connected") if (or_key or cg_record) else choose_key(
+        args.no_key, os.environ, sys.stdin.isatty(), getpass.getpass, _ask_yes, print)
     with tempfile.TemporaryDirectory(prefix="companion-demo-") as tmp:
         cfg = demo_config(tmp, port=args.port, lang=args.lang, view=args.view)
         brain = None
@@ -516,7 +522,10 @@ def cmd_demo(args) -> int:
         def scene_aware(real):
             return SceneAwareBrain(real, ScriptedBrain(cfg), scene_lines(cfg))
 
-        if or_key or key:
+        if cg_record:
+            from .executive.brain import ChatGPTBrain
+            brain = scene_aware(ChatGPTBrain(cfg, ChatGPTSession(cg_record, cg_store)))
+        elif or_key or key:
             try:
                 if or_key:
                     from .executive.brain import OpenRouterBrain
@@ -530,13 +539,18 @@ def cmd_demo(args) -> int:
         stack = make_stack(cfg, brain=brain)
         # 앱에서 연결하면 행정이 이 자리에 키를 두고, 데모 장면의 말은 계속 대역이 답하게 감쌉니다
         stack.exec.keystore = ai_store
+        stack.exec.chatgpt_store = cg_store
         stack.exec.wrap_brain = scene_aware
         prepare(stack)
         stack.start()
         port = stack.start_screen(args.port)
         print(f"Demo screen: http://127.0.0.1:{port}   (Ctrl-C to stop)")
         print("These scenes are imitated without a board or a camera. SIM in the corner of the screen means the judge chip is a stand-in.")
-        if or_key:
+        if cg_record:
+            print(f"Executive: GPT on your ChatGPT plan ({cg_record.get('model') or 'the first model'}), sign-in from "
+                  "the Keychain. The scenes' own lines still use the stand-in; what you type goes to the model. "
+                  "To disconnect: the app's Preferences > AI > Disconnect AI.")
+        elif or_key:
             print(f"Executive: Claude through OpenRouter ({cfg.executive.openrouter_model}), key from the Keychain "
                   f"ending in {or_key[-4:]}. The scenes' own lines still use the stand-in; what you type goes to the model. "
                   "To disconnect: the app's Preferences > AI > Disconnect AI.")
@@ -546,7 +560,8 @@ def cmd_demo(args) -> int:
                   "The scenes' own lines still use the stand-in; what you type goes to the model.")
         else:
             print("Executive: the stand-in (no API key). It understands set phrases only. "
-                  "To talk with the real model, open the app and press Preferences > AI > Connect with OpenRouter.")
+                  "To talk with a real model, open the app and press Preferences > AI > Connect with OpenRouter "
+                  "or Connect with ChatGPT.")
         gate = None
         if not args.no_app:
             from .appgate.simulate import simulated_store

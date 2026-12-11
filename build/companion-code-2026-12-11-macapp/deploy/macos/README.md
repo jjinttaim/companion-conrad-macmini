@@ -498,7 +498,7 @@ event log (audit flags, judge chip cuts) and look at graphs of traffic, audit sc
 
 It **cannot** change the audit's settings, give the judge chip a command or bring a cut device back. Those routes do not exist,
 neither in the gateway nor on the bus for the `app` role: the only messages it may send are `user.say` (what a person typed) and
-`user.ai_connect` (an OpenRouter sign-in sealed so that only the executive can open it), and it may not listen to `audit.window`
+`user.ai_connect` (an OpenRouter or ChatGPT sign-in sealed so that only the executive can open it), and it may not listen to `audit.window`
 (the numbers the auditor sees). Bringing a device back stays with the button on the judge box.
 `check_install_mac.sh` section 11 and section 3 check this on the installed Mac.
 
@@ -521,7 +521,12 @@ Allow, the browser returns to the gateway, the gateway seals the one-time code f
 checks it and keeps it in `/var/lib/companion/exec/openrouter.key` (folder 700 and file 600, user `_companion_exec`; `setup_mac.sh`
 makes the folder, `check_install_mac.sh` section 4 checks that only the executive can read it). A key connected this way comes before
 `companionctl.sh set-key`. Disconnect AI in the app deletes the file. `app.allow_ai_connect: false` turns the button off. Answers use the
-credit on the OpenRouter account that signed in. Details: `macapp/README.md`, "Connecting the AI".
+credit on the OpenRouter account that signed in.
+Preferences > AI > Connect with ChatGPT works the same way with OpenAI's "Sign in with ChatGPT": the browser returns to
+`http://127.0.0.1:8090/ai/chatgpt/callback` (the only return address OpenAI accepts), the executive trades the code for tokens, checks
+the ID token and that plan use was allowed, and keeps the refresh token in `/var/lib/companion/exec/chatgpt.json` (same folder, mode 600).
+Answers then count against that person's ChatGPT Plus or Pro plan, and the executive needs to reach `auth.openai.com` and
+`api.openai.com`. Only one connection is active at a time. Details: `macapp/README.md`, "Connecting the AI".
 
 **A new code.** `sudo bash /opt/companion/deploy/macos/companionctl.sh app-code --new` makes a new code and disconnects every app.
 The running service picks it up by itself.
