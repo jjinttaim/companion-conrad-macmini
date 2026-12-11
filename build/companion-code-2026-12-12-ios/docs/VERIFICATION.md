@@ -588,7 +588,7 @@ driven by `.github/workflows/ios-app.yml`. It has still not run on a real iPhone
 | All Python automated tests, Python 3.11.18 | 856 passed (270 s) |
 | PC unit tests for the judge chip rules and the fake device | passed (the firmware did not change) |
 | iPhone app build | Debug for the simulator and Release for `generic/platform=iOS` (unsigned) both build with Xcode 26.6 |
-| iPhone app tests | 32 passed, 0 failed, 0 skipped (commit ff80624): 28 unit tests, the live test against `demo --phone` on the runner (5 s), and three screenshot tours (English 1 min 23 s, Korean 1 min 8 s, first setup 42 s) |
+| iPhone app tests | 32 passed, 0 failed, 0 skipped (commit ff80624, and again on d2207e6 after the bottom bar became the system tab bar, drawn in Liquid Glass on iOS 26): 28 unit tests, the live test against `demo --phone` on the runner (5 s), and three screenshot tours (English 1 min 23 s, Korean 1 min 8 s, first setup 42 s) |
 | Screenshots | 33 (12 screens plus the AI consent screen in each language, and 7 first-setup steps), 1206 × 2622, kept on the `ios-ci-output` branch |
 
 What the iPhone tests cover: the pairing proof against the same known vector as the Python tests, code typing forgiveness, the QR link and addresses,
