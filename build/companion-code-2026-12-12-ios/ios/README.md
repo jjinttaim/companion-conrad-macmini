@@ -79,6 +79,7 @@ ios/
 ```
 
 Design follows the CompAnIon design system: black, executive green `#2CFF05`, audit purple `#BF00FF`, judge white, red only for a cut; no bubbles, no glow, no gradients; corners 2, 6 or 12; IBM Plex Sans, Mono and Sans KR. Motion follows the system "Reduce Motion" setting.
+One deliberate exception: the bottom bar is the system tab bar, so iOS 26 draws it in Liquid Glass (a floating glass bar whose selection slides between tabs), and iOS 17 and 18 show the ordinary tab bar. Switching tabs fades the new screen in with a short spring and a light selection tap; a cut device shows a red count on Overview.
 
 ## Build and run
 

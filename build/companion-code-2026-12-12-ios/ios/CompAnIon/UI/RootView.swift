@@ -26,29 +26,27 @@ struct RootView: View {
 
 struct MainView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         @Bindable var model = model
         VStack(spacing: 0) {
             linkBanner
-            ZStack {
-                switch model.tab {
-                case .home: OverviewView()
-                case .talk: TalkView()
-                case .records: RecordsView()
-                case .stats: StatsView()
-                case .settings: SettingsView()
-                }
+            // 아래 막대는 iOS 의 기본 탭 막대입니다. iOS 26 에서는 시스템이 리퀴드 글라스로 그리고
+            // (떠 있는 유리 막대, 고른 탭으로 미끄러지는 유리 알), iOS 17, 18 에서는 보통 탭 막대입니다.
+            TabView(selection: $model.tab) {
+                page(.home) { OverviewView() }
+                page(.talk) { TalkView() }
+                page(.records) { RecordsView() }
+                page(.stats) { StatsView() }
+                page(.settings) { SettingsView() }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .sensoryFeedback(.selection, trigger: model.tab)
             .sheet(item: $model.consentAsk) { _ in
                 AIConsentSheet()
                     .presentationDetents([.large])
                     .presentationBackground(Theme.surface)
                     .interactiveDismissDisabled()
             }
-            TabBar()
         }
         .background(Theme.surface.ignoresSafeArea())
         .overlay(alignment: .top) {
@@ -63,6 +61,17 @@ struct MainView: View {
                 .presentationDetents([.medium])
                 .presentationBackground(Theme.surface)
         }
+    }
+
+    /// 탭 하나: 내용, 바탕, 고를 때의 전환, 탭 막대의 아이콘과 이름. 끊긴 기기가 있으면 개요 탭에 빨간 숫자.
+    private func page<Content: View>(_ t: Tab, @ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.surface.ignoresSafeArea())
+            .modifier(TabEntrance(selected: model.tab == t))
+            .tabItem { Label(t.title, systemImage: t.icon) }
+            .badge(t == .home ? model.cutDevices.count : 0)
+            .tag(t)
     }
 
     @ViewBuilder
@@ -88,14 +97,9 @@ struct MainView: View {
     }
 }
 
-/// 아래 탭 막대. 고른 탭은 위에 초록 선과 흰 글자.
-struct TabBar: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @Namespace private var ns
-
-    private func icon(_ t: Tab) -> String {
-        switch t {
+extension Tab {
+    var icon: String {
+        switch self {
         case .home: return "house"
         case .talk: return "waveform"
         case .records: return "clock.arrow.circlepath"
@@ -104,8 +108,8 @@ struct TabBar: View {
         }
     }
 
-    private func title(_ t: Tab) -> String {
-        switch t {
+    var title: String {
+        switch self {
         case .home: return L10n.t("p_overview")
         case .talk: return L10n.t("p_talk")
         case .records: return L10n.t("g_records")
@@ -113,51 +117,30 @@ struct TabBar: View {
         case .settings: return L10n.t("g_settings")
         }
     }
+}
 
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Tab.allCases) { t in
-                let on = model.tab == t
-                Button {
-                    withAnimation(.companion(reduce, .spring(response: 0.32, dampingFraction: 0.86))) { model.tab = t }
-                } label: {
-                    VStack(spacing: 5) {
-                        ZStack {
-                            if on {
-                                Rectangle().fill(Theme.exec).frame(height: 2).matchedGeometryEffect(id: "bar", in: ns)
-                            } else {
-                                Rectangle().fill(Color.clear).frame(height: 2)
-                            }
-                        }
-                        Image(systemName: icon(t))
-                            .font(.system(size: 18, weight: on ? .semibold : .regular))
-                            .foregroundStyle(on ? Theme.exec : Theme.muted)
-                            .frame(height: 22)
-                            .symbolEffect(.bounce, value: on)
-                        Text(title(t))
-                            .font(Theme.sans(10, on ? .semibold : .medium, relativeTo: .caption2))
-                            .foregroundStyle(on ? Theme.ink : Theme.muted)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, 4)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(title(t))
-                .accessibilityIdentifier("tab-" + t.rawValue)
-                .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
-                .overlay(alignment: .topTrailing) {
-                    if t == .home && !model.cutDevices.isEmpty {
-                        Rectangle().fill(Theme.block).frame(width: 7, height: 7).offset(x: -18, y: 8)
-                    }
+/// 탭을 고르면 내용이 아래에서 살짝 떠오르며 나타납니다 (스프링). 움직임 줄이기를 켜면 바로 바뀝니다.
+struct TabEntrance: ViewModifier {
+    let selected: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var shown: Bool
+
+    init(selected: Bool) {
+        self.selected = selected
+        _shown = State(initialValue: selected)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown || reduce ? 0 : 10)
+            .onChange(of: selected) { _, now in
+                if now {
+                    withAnimation(.companion(reduce, .spring(response: 0.42, dampingFraction: 0.88))) { shown = true }
+                } else {
+                    shown = false              // 떠날 때는 바로 (다음에 고를 때 다시 떠오르게)
                 }
             }
-        }
-        .padding(.horizontal, 6)
-        .background(Theme.surface)
-        .overlay(alignment: .top) { Rule() }
     }
 }
 

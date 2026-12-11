@@ -15,8 +15,18 @@ final class ScreenshotTests: XCTestCase {
         add(a)
     }
 
+    private static let tabOrder = ["home", "talk", "records", "stats", "settings"]
+
+    /// 아래 탭 막대의 단추. iOS 기본 탭 막대라 이름(언어마다 다름) 대신 순서로 찾습니다.
+    private func tabButton(_ app: XCUIApplication, _ id: String, timeout: TimeInterval = 10) -> XCUIElement {
+        let bar = app.tabBars.firstMatch
+        _ = bar.waitForExistence(timeout: timeout)
+        if bar.exists, let i = Self.tabOrder.firstIndex(of: id) { return bar.buttons.element(boundBy: i) }
+        return app.buttons["tab-" + id]
+    }
+
     private func tab(_ app: XCUIApplication, _ id: String) {
-        let b = app.buttons["tab-" + id]
+        let b = tabButton(app, id, timeout: 5)
         XCTAssertTrue(b.waitForExistence(timeout: 5), "tab \(id)")
         b.tap()
         sleep(1)
@@ -26,7 +36,7 @@ final class ScreenshotTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiDemo", lang]
         app.launch()
-        XCTAssertTrue(app.buttons["tab-home"].waitForExistence(timeout: 10))
+        XCTAssertTrue(tabButton(app, "home").waitForExistence(timeout: 10))
         sleep(3)
         shot(app, "\(lang)-01-overview")
         app.swipeUp()
@@ -81,8 +91,9 @@ final class ScreenshotTests: XCTestCase {
         let voice = XCUIApplication()
         voice.launchArguments = ["-uiDemo", lang, "-uiVoice"]
         voice.launch()
-        XCTAssertTrue(voice.buttons["tab-talk"].waitForExistence(timeout: 10))
-        voice.buttons["tab-talk"].tap()
+        let talk = tabButton(voice, "talk")
+        XCTAssertTrue(talk.waitForExistence(timeout: 10))
+        talk.tap()
         sleep(2)
         shot(voice, "\(lang)-12-listening")
         voice.terminate()
@@ -120,7 +131,7 @@ final class ScreenshotTests: XCTestCase {
         sleep(1)
         shot(app, "setup-6-rights")
         app.buttons["setup-start"].tap()
-        XCTAssertTrue(app.buttons["tab-home"].waitForExistence(timeout: 5))
+        XCTAssertTrue(tabButton(app, "home").waitForExistence(timeout: 10))
         sleep(2)
         shot(app, "setup-7-home")
     }
