@@ -1,0 +1,22 @@
+name: iOS app
+on:
+  push:
+    branches: [ios-app]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-latest
+    steps:
+      - name: Tool versions
+        run: |
+          sw_vers
+          ls /Applications | grep -i xcode || true
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | head -40
+          echo "::notice title=xcode::$(xcodebuild -version | tr '\n' ' ')"
+          echo "::notice title=xcodes::$(ls /Applications | grep -i xcode | tr '\n' ' ')"
+          echo "::notice title=runtimes::$(xcrun simctl list runtimes | tr '\n' ' ' | cut -c1-900)"
+          echo "::notice title=python::$(python3 --version)"
