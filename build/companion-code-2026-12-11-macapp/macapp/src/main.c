@@ -5,6 +5,9 @@
      - 창구 주소를 기억하고 (NSUserDefaults "server"),
      - 창구에 닿지 않으면 앱 안에 든 연결 화면(connect.html)을 보여 주고,
      - 맥다운 메뉴(복사, 붙여넣기, 새로 고침, 전체 화면)를 주고,
+     - 메뉴 막대(상단바)에 삼권과 끊긴 기기를 작은 네모로 보여 주고(화면이 보내 준 상태 그대로),
+     - 응용 프로그램에서 열리면 설치 디스크(같은 앱이 든 dmg)를 꺼내고, 디스크에서 바로 열리면 옮기라고 알려 주고,
+     - 화면의 "OpenRouter 로 연결"을 기본 브라우저로 열어 주고 (https://openrouter.ai/ 만),
      - "CompAnIon 제거"(앱 메뉴, 또는 환경설정의 단추)로 이 맥에 남긴 것과 앱 자체를 지우는 것뿐입니다.
    판사 칩, 감사, 버스에는 직접 닿지 않습니다.
 
@@ -48,10 +51,12 @@ static void *(*rt_poolPush)(void);
 #define M2(ret, a, b) ((ret (*)(id, SEL, a, b))msgSend)
 #define M3(ret, a, b, c) ((ret (*)(id, SEL, a, b, c))msgSend)
 #define M4(ret, a, b, c, d) ((ret (*)(id, SEL, a, b, c, d))msgSend)
+#define M5(ret, a, b, c, d, e) ((ret (*)(id, SEL, a, b, c, d, e))msgSend)
 
-static id app, win, web;
+static id app, win, web, del_obj;
 static int korean;
 static void ask_remove(void);
+static void status_offline(void);
 
 /* ------------------------------------------------------------------ 작은 도구 */
 static id str(const char *s) { return M1(id, const char *)(C("NSString"), S("stringWithUTF8String:"), s); }
@@ -96,6 +101,7 @@ static void show_connect(const char *reason) {
     html = replace(html, "__REASON__", reason);
     html = replace(html, "__VERSION__", APP_VERSION);
     M2(id, id, id)(web, S("loadHTMLString:baseURL:"), html, NULL);
+    status_offline();
 }
 
 static void load_server(void) {
@@ -153,6 +159,7 @@ static void build_menu(id del) {
     M1(void, unsigned long)(fs, S("setKeyEquivalentModifierMask:"), MOD_CTRL | MOD_CMD);
 
     id w = add_menu(bar, L("Window", "윈도우"));
+    add_item(w, L("Close", "닫기"), "performClose:", "w", NULL);
     add_item(w, L("Minimize", "최소화"), "performMiniaturize:", "m", NULL);
     add_item(w, L("Zoom", "확대/축소"), "performZoom:", "", NULL);
     M1(void, id)(app, S("setWindowsMenu:"), w);
@@ -160,10 +167,213 @@ static void build_menu(id del) {
     M1(void, id)(app, S("setMainMenu:"), bar);
 }
 
+/* ------------------------------------------------------------------ 메뉴 막대(상단바)의 상태 */
+/* 네모 셋: 행정(초록), 감사(보라), 판사 칩(흰색, 밝은 메뉴 막대에서는 검정). 채운 네모 = 정상, 빈 네모 = 멈춤 또는 연결 안 됨.
+   끊긴 기기가 있으면 빨간 네모가 하나 더 붙습니다. 상태는 창구 화면(app.js)이 보내 준 그대로이고, 앱이 따로 묻지 않습니다. */
+static id status_item, status_lines, tick_timer;
+static struct { long live, exec, audit, judge, cut; } st_now;
+static int eject_left, ticks;
+
+static id rgba(double r, double g, double b, double a) {
+    return M4(id, double, double, double, double)(C("NSColor"), S("colorWithSRGBRed:green:blue:alpha:"), r, g, b, a);
+}
+
+static int menu_bar_dark(void) {
+    id button = status_item ? M0(id)(status_item, S("button")) : NULL;
+    id ap = button ? M0(id)(button, S("effectiveAppearance")) : NULL;
+    id name = ap ? M0(id)(ap, S("name")) : NULL;
+    return name && strstr(cstr(name), "Dark") != NULL;
+}
+
+static void square(double x, id fill, id edge) {
+    Rect r = {x + 0.5, 5.5, 7, 7};
+    if (fill) {
+        M0(void)(fill, S("setFill"));
+        M1(void, Rect)(C("NSBezierPath"), S("fillRect:"), r);
+    }
+    M0(void)(edge, S("setStroke"));
+    M1(void, Rect)(C("NSBezierPath"), S("strokeRect:"), r);
+}
+
+static void draw_status(void) {
+    if (!status_item) return;
+    id button = M0(id)(status_item, S("button"));
+    if (!button) return;
+    int dark = menu_bar_dark();
+    id ink = dark ? rgba(0.95, 0.95, 0.95, 1) : rgba(0.08, 0.08, 0.08, 1);
+    id off = dark ? rgba(1, 1, 1, 0.45) : rgba(0, 0, 0, 0.45);
+    id rim = dark ? NULL : rgba(0, 0, 0, 0.55);           /* 밝은 메뉴 막대에서 초록과 흰 네모의 가장자리 */
+    id colors[3] = {rgba(0x2c / 255.0, 1, 0x05 / 255.0, 1), rgba(0xbf / 255.0, 0, 1, 1), ink};
+    long on[3] = {st_now.exec, st_now.audit, st_now.judge};
+    double w = st_now.cut ? 40 : 28;
+    id img = M1(id, Size)(M0(id)(C("NSImage"), S("alloc")), S("initWithSize:"), (Size){w, 18});
+    M0(void)(img, S("lockFocus"));
+    for (int i = 0; i < 3; i++) {
+        int lit = st_now.live && on[i];
+        square(1 + i * 9, lit ? colors[i] : NULL, lit ? (rim ? rim : colors[i]) : off);
+    }
+    if (st_now.live && st_now.cut) {
+        id red = rgba(1, 0x4d / 255.0, 0x4d / 255.0, 1);
+        square(31, red, red);
+    }
+    M0(void)(img, S("unlockFocus"));
+    M1(void, id)(button, S("setImage:"), img);
+    M0(void)(img, S("release"));
+}
+
+static id menu_text(id s) {      /* 화면이 보낸 글: 120자까지 */
+    if (!s || !M1(B, Class)(s, S("isKindOfClass:"), rt_getClass("NSString"))) return NULL;
+    if (M0(unsigned long)(s, S("length")) > 120) s = M1(id, unsigned long)(s, S("substringToIndex:"), 120);
+    return s;
+}
+
+static void build_status_menu(void) {
+    if (!status_item) return;
+    id menu = new_("NSMenu");
+    M1(void, B)(menu, S("setAutoenablesItems:"), 0);
+    id first = NULL;
+    unsigned long n = status_lines ? M0(unsigned long)(status_lines, S("count")) : 0;
+    if (!st_now.live || n == 0) {
+        first = str(st_now.live ? "CompAnIon" : L("Not connected to CompAnIon", "CompAnIon 에 연결되지 않음"));
+        M1(void, B)(add_item(menu, cstr(first), NULL, "", NULL), S("setEnabled:"), 0);
+    }
+    for (unsigned long i = 0; st_now.live && i < n && i < 12; i++) {
+        id t = menu_text(M1(id, unsigned long)(status_lines, S("objectAtIndex:"), i));
+        if (!t) continue;
+        if (!first) first = t;
+        id item = M3(id, id, SEL, id)(menu, S("addItemWithTitle:action:keyEquivalent:"), t, NULL, str(""));
+        M1(void, B)(item, S("setEnabled:"), 0);
+    }
+    add_sep(menu);
+    add_item(menu, L("Open CompAnIon", "CompAnIon 열기"), "showMain:", "", del_obj);
+    add_item(menu, L("Quit CompAnIon", "CompAnIon 종료"), "terminate:", "", app);
+    M1(void, id)(status_item, S("setMenu:"), menu);
+    M0(void)(menu, S("release"));
+    id button = M0(id)(status_item, S("button"));
+    if (button && first) {
+        M1(void, id)(button, S("setToolTip:"), first);
+        if (responds(button, "setAccessibilityLabel:")) M1(void, id)(button, S("setAccessibilityLabel:"), first);
+    }
+}
+
+static void status_offline(void) {
+    st_now.live = 0;
+    draw_status();
+    build_status_menu();
+}
+
+static long num_of(id dict, const char *key) {
+    id v = M1(id, id)(dict, S("objectForKey:"), str(key));
+    if (!v || !M1(B, Class)(v, S("isKindOfClass:"), rt_getClass("NSNumber"))) return 0;
+    return M0(long)(v, S("longValue"));
+}
+
+/* 화면이 보낸 {kind: "status", live, exec, audit, judge, cut, lines: [...]} */
+static void on_status(id dict) {
+    id kind = M1(id, id)(dict, S("objectForKey:"), str("kind"));
+    if (!kind || !M1(B, Class)(kind, S("isKindOfClass:"), rt_getClass("NSString")) || strcmp(cstr(kind), "status") != 0) return;
+    st_now.live = num_of(dict, "live") != 0;
+    st_now.exec = num_of(dict, "exec") != 0;
+    st_now.audit = num_of(dict, "audit") != 0;
+    st_now.judge = num_of(dict, "judge") != 0;
+    st_now.cut = num_of(dict, "cut");
+    id lines = M1(id, id)(dict, S("objectForKey:"), str("lines"));
+    if (status_lines) M0(void)(status_lines, S("release"));
+    status_lines = (lines && M1(B, Class)(lines, S("isKindOfClass:"), rt_getClass("NSArray"))) ? M0(id)(lines, S("copy")) : NULL;
+    draw_status();
+    build_status_menu();
+}
+
+static void make_status_item(void) {
+    id bar = M0(id)(C("NSStatusBar"), S("systemStatusBar"));
+    status_item = bar ? M1(id, double)(bar, S("statusItemWithLength:"), -1.0) : NULL;   /* NSVariableStatusItemLength */
+    if (!status_item) return;
+    M0(id)(status_item, S("retain"));
+    if (responds(status_item, "setAutosaveName:")) M1(void, id)(status_item, S("setAutosaveName:"), str("CompAnIonStatus"));
+    status_offline();
+}
+
+static void show_main(void) {
+    if (!win) return;
+    M1(void, id)(win, S("makeKeyAndOrderFront:"), NULL);
+    M1(void, B)(app, S("activateIgnoringOtherApps:"), 1);
+}
+
+/* ------------------------------------------------------------------ 설치 디스크 꺼내기 */
+static const char *bundle_path(void) {
+    id p = M0(id)(M0(id)(C("NSBundle"), S("mainBundle")), S("bundlePath"));
+    return p ? cstr(p) : "";
+}
+
+/* 디스크 이미지에서 바로, 또는 macOS 가 격리해 둔 자리(AppTranslocation)에서 도는가 */
+static int running_from_disk(void) {
+    const char *p = bundle_path();
+    return strncmp(p, "/Volumes/", 9) == 0 || strstr(p, "/AppTranslocation/") != NULL;
+}
+
+/* 이 앱이 깔린 그 설치 디스크: /Volumes 아래, 창 그림(.background.tiff)이 있고, 안의 CompAnIon 실행 파일이 지금 도는 것과
+   바이트까지 같은 것. 다른 판의 dmg(새 버전을 깔려고 연 것)나 남의 디스크는 건드리지 않습니다. */
+static id find_install_disk(void) {
+    id fm = M0(id)(C("NSFileManager"), S("defaultManager"));
+    id vols = M2(id, id, unsigned long)(fm, S("mountedVolumeURLsIncludingResourceValuesForKeys:options:"), NULL, 0);
+    id me = M0(id)(M0(id)(C("NSBundle"), S("mainBundle")), S("executablePath"));
+    unsigned long n = vols ? M0(unsigned long)(vols, S("count")) : 0;
+    for (unsigned long i = 0; me && i < n; i++) {
+        id url = M1(id, unsigned long)(vols, S("objectAtIndex:"), i);
+        id path = url ? M0(id)(url, S("path")) : NULL;
+        if (!path || strncmp(cstr(path), "/Volumes/", 9) != 0) continue;
+        id exe = M1(id, id)(path, S("stringByAppendingPathComponent:"), str("CompAnIon.app/Contents/MacOS/CompAnIon"));
+        id bg = M1(id, id)(path, S("stringByAppendingPathComponent:"), str(".background.tiff"));
+        if (!M1(B, id)(fm, S("fileExistsAtPath:"), exe) || !M1(B, id)(fm, S("fileExistsAtPath:"), bg)) continue;
+        if (!M2(B, id, id)(fm, S("contentsEqualAtPath:andPath:"), exe, me)) continue;
+        return url;
+    }
+    return NULL;
+}
+
+static void try_eject(void) {
+    id url = find_install_disk();
+    if (!url) { eject_left = 0; return; }
+    id ws = M0(id)(C("NSWorkspace"), S("sharedWorkspace"));
+    if (M2(B, id, void *)(ws, S("unmountAndEjectDeviceAtURL:error:"), url, NULL)) eject_left = 0;
+    else eject_left--;                                    /* Finder 가 아직 붙잡고 있으면 2초 뒤 다시 */
+}
+
+static void hint_move(void) {
+    id alert = new_("NSAlert");
+    M1(void, id)(alert, S("setMessageText:"), str(L("Open CompAnIon from Applications", "응용 프로그램에서 열어 주세요")));
+    M1(void, id)(alert, S("setInformativeText:"), str(L(
+        "CompAnIon is not in Applications yet. Drag it onto the Applications folder in the disk window, "
+        "then open it from Applications. The installer disk then ejects itself.",
+        "CompAnIon 이 아직 응용 프로그램 폴더에 없어요. 디스크 창에서 CompAnIon 을 응용 프로그램 폴더로 끌어다 놓고, "
+        "응용 프로그램에서 열어 주세요. 그러면 설치 디스크는 알아서 꺼내져요.")));
+    M1(id, id)(alert, S("addButtonWithTitle:"), str(L("OK", "확인")));
+    M0(long)(alert, S("runModal"));
+}
+
+/* 2초마다: 디스크 꺼내기를 몇 번 더 해 보고, 30초마다 메뉴 막대 그림을 다시 그림(밝은/어두운 메뉴 막대가 바뀔 수 있음) */
+static void on_tick(id self, SEL cmd, id timer) {
+    (void)self; (void)cmd; (void)timer;
+    if (eject_left > 0) try_eject();
+    if (++ticks % 15 == 0) draw_status();
+}
+
+/* 웹 화면이 연 바깥 주소: OpenRouter 로그인만 기본 브라우저로 */
+static void open_outside(const char *u) {
+    size_t n = strlen(u);
+    if (n > 2000 || strncmp(u, "https://openrouter.ai/", 22) != 0) return;
+    for (size_t i = 0; i < n; i++) if ((unsigned char)u[i] <= 0x20 || u[i] == 0x7f || u[i] == '"' || u[i] == '\\') return;
+    id url = M1(id, id)(C("NSURL"), S("URLWithString:"), str(u));
+    if (!url) return;
+    M1(B, id)(M0(id)(C("NSWorkspace"), S("sharedWorkspace")), S("openURL:"), url);
+}
+
 /* ------------------------------------------------------------------ 위임 객체의 메서드 */
 static void on_launch(id self, SEL cmd, id note) {
     (void)cmd; (void)note;
+    del_obj = self;
     build_menu(self);
+    make_status_item();
 
     Rect r = {0, 0, 1280, 820};
     win = M4(id, Rect, unsigned long, unsigned long, B)(M0(id)(C("NSWindow"), S("alloc")),
@@ -175,6 +385,7 @@ static void on_launch(id self, SEL cmd, id note) {
     if (dark) M1(void, id)(win, S("setAppearance:"), dark);
     M0(void)(win, S("center"));
     M1(B, id)(win, S("setFrameAutosaveName:"), str("CompAnIonMain"));   /* 창 위치와 크기를 기억 */
+    M1(void, B)(win, S("setReleasedWhenClosed:"), 0);    /* 창을 닫아도 앱은 메뉴 막대에 남고, Dock 이나 메뉴로 다시 엶 */
 
     id cfg = new_("WKWebViewConfiguration");
     id ucc = new_("WKUserContentController");
@@ -190,9 +401,20 @@ static void on_launch(id self, SEL cmd, id note) {
     M1(void, id)(win, S("makeKeyAndOrderFront:"), NULL);
     M1(void, B)(app, S("activateIgnoringOtherApps:"), 1);
     load_server();
+
+    tick_timer = M5(id, double, id, SEL, id, B)(C("NSTimer"), S("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"),
+                                               2.0, self, S("tick:"), NULL, 1);
+    if (running_from_disk()) hint_move();
+    else eject_left = 8;                                  /* 처음 2초 뒤부터 최대 8번 (약 16초) */
 }
 
-static B on_last_window_closed(id self, SEL cmd, id sender) { (void)self; (void)cmd; (void)sender; return 1; }
+static B on_last_window_closed(id self, SEL cmd, id sender) { (void)self; (void)cmd; (void)sender; return 0; }
+static B on_reopen(id self, SEL cmd, id sender, B visible) {
+    (void)self; (void)cmd; (void)sender;
+    if (!visible) show_main();
+    return 1;
+}
+static void on_show_main(id self, SEL cmd, id sender) { (void)self; (void)cmd; (void)sender; show_main(); }
 static B on_secure_restore(id self, SEL cmd, id sender) { (void)self; (void)cmd; (void)sender; return 1; }
 
 /* 창구에 닿지 못함 → 연결 화면. 다른 페이지로 옮기며 취소된 것(-999)은 무시 */
@@ -203,15 +425,18 @@ static void on_fail_provisional(id self, SEL cmd, id wv, id nav, id err) {
     show_connect("unreachable");
 }
 
-/* 웹 화면이 보내는 말: "__connect__"(연결 화면 열기), "__retry__"(다시 시도), "__uninstall__"(이 맥에서 지우기), 또는 새 창구 주소 */
+/* 웹 화면이 보내는 말: "__connect__"(연결 화면 열기), "__retry__"(다시 시도), "__uninstall__"(이 맥에서 지우기),
+   "__open__<주소>"(OpenRouter 로그인을 브라우저로), 상태 묶음({kind: "status", ...}, 메뉴 막대용), 또는 새 창구 주소 */
 static void on_message(id self, SEL cmd, id ucc, id message) {
     (void)self; (void)cmd; (void)ucc;
     id body = M0(id)(message, S("body"));
+    if (body && M1(B, Class)(body, S("isKindOfClass:"), rt_getClass("NSDictionary"))) { on_status(body); return; }
     if (!body || !M1(B, Class)(body, S("isKindOfClass:"), rt_getClass("NSString"))) return;
     const char *s = cstr(body);
     if (strcmp(s, "__connect__") == 0) { show_connect("asked"); return; }
     if (strcmp(s, "__retry__") == 0) { load_server(); return; }
     if (strcmp(s, "__uninstall__") == 0) { ask_remove(); return; }
+    if (strncmp(s, "__open__", 8) == 0) { open_outside(s + 8); return; }
     if (!valid_server(s)) return;
     M2(void, id, id)(defaults(), S("setObject:forKey:"), str(s), str("server"));
     load_server();
@@ -347,6 +572,9 @@ static Class make_delegate_class(void) {
     rt_addMethod(cls, S("changeServer:"), (IMP)on_change_server, "v@:@");
     rt_addMethod(cls, S("goHome:"), (IMP)on_go_home, "v@:@");
     rt_addMethod(cls, S("removeApp:"), (IMP)on_remove_app, "v@:@");
+    rt_addMethod(cls, S("applicationShouldHandleReopen:hasVisibleWindows:"), (IMP)on_reopen, "c@:@c");
+    rt_addMethod(cls, S("showMain:"), (IMP)on_show_main, "v@:@");
+    rt_addMethod(cls, S("tick:"), (IMP)on_tick, "v@:@");
     const char *protos[] = {"NSApplicationDelegate", "WKNavigationDelegate", "WKScriptMessageHandler"};
     for (int i = 0; i < 3; i++) {
         void *p = rt_getProtocol ? rt_getProtocol(protos[i]) : NULL;

@@ -102,8 +102,9 @@ def choose_key(no_key: bool, environ, interactive: bool, ask: Callable[[str], st
     if not source:
         if not interactive:
             return "", "none"
-        out("To talk with the real model, paste an Anthropic API key (console.anthropic.com > API keys).")
-        key = apikey.clean(ask("Key (nothing shows while you paste), or just Enter for the stand-in: "))
+        out("To talk with the real model, paste an Anthropic API key (console.anthropic.com > API keys). "
+            "Or press Enter now and use Connect with OpenRouter in the app's Preferences: you only sign in, no key to copy.")
+        key = apikey.clean(ask("Key (nothing shows while you paste), or just Enter: "))
         if not key:
             return "", "skipped"
         if not apikey.looks_right(key):

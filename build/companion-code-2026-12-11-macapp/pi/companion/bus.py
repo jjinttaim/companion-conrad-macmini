@@ -44,22 +44,23 @@ PUBLISH: dict[str, tuple[str, ...]] = {
     "exec": ("exec.*", "home.*", "judge.cmd"),
     "audit": ("audit.*", "judge.cmd"),
     "screen": ("user.say",),
-    # 맥 앱(appgate): 사람이 앱에 친 글을 행정에게 전하는 것 하나뿐입니다. judge.cmd 는 없습니다.
-    # 감사 설정을 바꾸거나 끊긴 기기를 되살리는 주제는 버스에 아예 없고, 되살리기는 판사 박스의 버튼으로만 합니다.
-    "app": ("user.say",),
+    # 맥 앱(appgate): 사람이 앱에 친 글을 행정에게 전하는 것, 그리고 "AI 연결" 버튼의 봉인된 덩어리(행정만 열 수 있음).
+    # judge.cmd 는 없습니다. 감사 설정을 바꾸거나 끊긴 기기를 되살리는 주제는 버스에 아예 없고,
+    # 되살리기는 판사 박스의 버튼으로만 합니다.
+    "app": ("user.say", "user.ai_connect"),
     "tool": ("user.say",),
 }
 # 역할별로 들을 수 있는 주제. 감사 줄에 글자가 실리는 주제가 없다는 것이 핵심입니다.
 # 행정과 화면은 audit.verdict 만 듣고 audit.window(감사자가 보는 숫자 12개 그대로)는 듣지 못합니다.
 SUBSCRIBE: dict[str, tuple[str, ...]] = {
     "hub": ("*",),
-    "exec": ("judge.*", "audit.verdict", "state.*", "hub.*", "user.say"),
+    "exec": ("judge.*", "audit.verdict", "state.*", "hub.*", "user.say", "user.ai_connect"),
     "audit": ("judge.stat", "judge.event", "judge.radio", "exec.intent"),
     "screen": ("state.*", "exec.say", "exec.health", "exec.findings", "home.*", "audit.verdict",
                "audit.health", "judge.event", "judge.radio", "hub.*"),
     # 맥 앱은 화면이 듣는 것에 더해 기록과 그래프에 쓸 것(사람의 말, 행정의 행동 코드, 판사 칩의 측정값과 연결
     # 상태)을 듣습니다. 화면과 같이 audit.window(감사자가 보는 숫자 12개)는 듣지 못합니다.
-    "app": ("state.*", "user.say", "exec.say", "exec.intent", "exec.health", "exec.findings", "home.*",
+    "app": ("state.*", "user.say", "exec.say", "exec.intent", "exec.health", "exec.findings", "exec.ai", "home.*",
             "audit.verdict", "audit.health", "judge.stat", "judge.event", "judge.radio", "judge.link",
             "judge.hello", "hub.*"),
     "tool": ("*",),

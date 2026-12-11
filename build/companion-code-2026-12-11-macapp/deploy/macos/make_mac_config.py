@@ -3,7 +3,7 @@
 
     python3 deploy/macos/make_mac_config.py pi/config.example.yaml /etc/companion/config.yaml --operator teamuser
 
-바꾸는 것은 아홉 줄입니다. 기기 목록, 채널 같은 나머지는 팀이 직접 고칩니다.
+바꾸는 것은 열 줄입니다. 기기 목록, 채널 같은 나머지는 팀이 직접 고칩니다.
 
     judge.port             auto                               (맥은 꽂는 구멍에 따라 포트 이름이 바뀝니다)
     data_dir               /var/lib/companion/hub             (허브만 쓸 수 있는 폴더)
@@ -14,6 +14,7 @@
     network.home_net       IoT 망 + 맥미니 자신의 주소         (맥미니와 기기 사이의 통신은 "집 안"으로 셉니다)
     network.baseline_path  /var/lib/companion/audit/...
     app.data_dir           /var/lib/companion/app             (맥 앱 창구만 쓸 수 있는 폴더: 대화 기록, 연결 코드)
+    executive.key_file     /var/lib/companion/exec/...        (앱의 "AI 연결"로 받은 OpenRouter 키: 행정만 읽고 씀)
 
 라즈베리파이판의 make_pi_config.py 와 같은 방식입니다: 주석을 지우지 않으려고 YAML 로 읽어 다시 쓰지 않고,
 정확히 그 줄만 찾아 바꿉니다. 줄을 못 찾으면 멈춥니다.
@@ -64,6 +65,7 @@ def convert(text: str, operator: str = "", brain_ip: str = BRAIN_IP, iot_net: st
         (r"^  home_net: 192\.168\.50\.0/24(\s+#.*)?$", f'  home_net: "{home}"'),
         (r"^  baseline_path: data/baseline\.json\s*$", f"  baseline_path: {STATE}/audit/baseline.json"),
         (r"^  data_dir: data/app(\s+#.*)?$", f"  data_dir: {STATE}/app"),
+        (r"^  key_file: data/exec/openrouter\.key(\s+#.*)?$", f"  key_file: {STATE}/exec/openrouter.key"),
     ]
     for pattern, replacement in edits:
         text, n = re.subn(pattern, replacement, text, flags=re.M)

@@ -70,6 +70,10 @@ LINES = {
     "cloud_down": ("I cannot reach my cloud brain, so I can only do simple things for now.",
                    "클라우드에 연결되지 않아서 지금은 간단한 일만 할 수 있어요."),
     "refused": ("I cannot help with that.", "그건 도와드릴 수 없어요."),
+    "ai_connected": ("My AI is connected. You can talk to me normally now.",
+                     "AI가 연결됐어요. 이제 편하게 말해 주세요."),
+    "ai_forgotten": ("My AI connection was removed. I can only do simple things now.",
+                     "AI 연결을 지웠어요. 이제 간단한 일만 할 수 있어요."),
     "too_long": ("That took too many steps. Please ask again more simply.",
                  "단계가 너무 많았어요. 조금 더 간단히 다시 말씀해 주세요."),
 }
@@ -358,16 +362,58 @@ class AnthropicBrain:
         return answer.startswith("ALLOW") and "DENY" not in answer
 
 
-def make_brain(cfg: Config):
+class OpenRouterBrain(AnthropicBrain):
+    """같은 모델을 OpenRouter 를 거쳐 부르는 머리. OpenRouter 가 Anthropic Messages 모양(/api/v1/messages)을 그대로
+    받으므로 공식 SDK 의 주소와 키만 바꿉니다. 키는 Authorization: Bearer 로만 갑니다(ANTHROPIC_API_KEY 는 쓰지 않음)."""
+
+    name = "openrouter"
+
+    def __init__(self, cfg: Config, key: str, client=None):
+        if client is None:
+            import anthropic
+            from ..aiconnect import API_BASE
+            client = anthropic.Anthropic(base_url=API_BASE, auth_token=key, timeout=cfg.executive.timeout_sec,
+                                         max_retries=1, default_headers={"X-Title": "CompAnIon"})
+        super().__init__(cfg, client=client)
+        self.key_tail = "…" + key[-4:] if key else ""
+
+    def _request(self, messages: list, tools: Optional[list] = None, system: Optional[str] = None,
+                 max_tokens: Optional[int] = None):
+        ex = self.cfg.executive
+        kw = dict(model=ex.openrouter_model, max_tokens=max_tokens or ex.max_tokens,
+                  system=system or self.system, messages=messages)
+        if tools:
+            kw["tools"] = tools
+        return self._create(**kw)          # effort 는 넣지 않음 (OpenRouter 가 모르는 값일 수 있음)
+
+
+def make_brain(cfg: Config, connected_key: str = ""):
     """설정에 맞는 머리를 만듭니다. (머리, 상태 코드) 를 돌려줍니다.
 
-    API 키는 환경 변수(executive.api_key_env)에서 읽습니다. 키가 없어도 개발용 컴퓨터에서
+    connected_key: 앱의 "AI 연결"로 받아 행정이 저장해 둔 OpenRouter 키. 있으면 provider 보다 먼저 씁니다
+    (사람이 앱에서 직접 연결했으므로. 끊으려면 앱의 "AI 연결 끊기"). 그다음 provider 를 따릅니다. anthropic 은 환경 변수(executive.api_key_env)의 키를 읽고, 없어도 개발용 컴퓨터에서
     `ant auth login` 으로 로그인해 두었다면 SDK 가 그 로그인을 씁니다. 둘 다 없으면 말을 걸 때마다
     "cloud_auth" 상태가 되고, 간단한 일은 대역(ScriptedBrain)이 대신합니다.
     """
-    if cfg.executive.provider == "scripted":
-        return ScriptedBrain(cfg), "scripted"
+    ex = cfg.executive
     try:
+        if connected_key:
+            return OpenRouterBrain(cfg, connected_key), "ok"
+        if ex.provider == "scripted":
+            return ScriptedBrain(cfg), "scripted"
+        if ex.provider == "openrouter":
+            key = ex.openrouter_key
+            return (OpenRouterBrain(cfg, key), "ok") if key else (ScriptedBrain(cfg), "scripted")
         return AnthropicBrain(cfg), "ok"
     except ImportError:
         return ScriptedBrain(cfg), "sdk_missing"
+
+
+def brain_info(brain, cfg: Config) -> dict:
+    """앱에 보일 "지금 어떤 AI 인가". 키는 끝 네 자리만."""
+    inner = getattr(brain, "real", brain)           # 데모의 SceneAwareBrain 은 진짜 머리를 real 에 둠
+    if isinstance(inner, OpenRouterBrain):
+        return {"via": "openrouter", "model": cfg.executive.openrouter_model, "tail": inner.key_tail}
+    if isinstance(inner, AnthropicBrain):
+        return {"via": "anthropic", "model": cfg.executive.model, "tail": ""}
+    return {"via": "stand_in", "model": "", "tail": ""}

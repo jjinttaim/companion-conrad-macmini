@@ -12,11 +12,14 @@ CompAnIon for Mac: first open
    Get the code on the Mac mini:
        sudo bash /opt/companion/deploy/macos/companionctl.sh app-code
 
-You only do steps 2 and 3 once.
+You only do steps 2 and 3 once. Once CompAnIon opens from Applications, the installer disk
+ejects itself.
+5. To connect the AI: Preferences > AI > Connect with OpenRouter, then sign in to OpenRouter
+   in the browser and press Allow. No key to copy.
 To remove the app later: CompAnIon menu > Remove CompAnIon... It deletes the app's
 settings and saved data on this Mac and moves the app to the Trash.
-This app only watches and talks to the executive AI. It cannot command the
-judge chip, change the audit, or bring back a cut device.
+This app only watches, talks to the executive AI, and hands the executive an AI sign-in.
+It cannot command the judge chip, change the audit, or bring back a cut device.
 
 
 CompAnIon 맥 앱: 처음 여는 법
@@ -32,8 +35,10 @@ CompAnIon 맥 앱: 처음 여는 법
    코드는 맥미니에서 받습니다:
        sudo bash /opt/companion/deploy/macos/companionctl.sh app-code
 
-2, 3번은 처음 한 번만 하면 됩니다.
+2, 3번은 처음 한 번만 하면 됩니다. 응용 프로그램에서 CompAnIon 이 열리면 설치 디스크는 알아서 꺼내집니다.
+5. AI 연결: 환경설정 > AI 연결 > OpenRouter 로 연결을 누르고, 브라우저에서 OpenRouter 에 로그인한 뒤
+   허용을 누르면 끝납니다. 키를 복사할 필요가 없습니다.
 나중에 지우려면: CompAnIon 메뉴 > CompAnIon 제거... 를 누르면 이 맥에 남은 설정과 자료를
 지우고 앱을 휴지통으로 옮깁니다.
-이 앱은 보기와 행정 AI 에게 말하기만 합니다. 판사 칩에 명령하거나, 감사를 바꾸거나,
-끊긴 기기를 되살릴 수 없습니다.
+이 앱은 보기, 행정 AI 에게 말하기, 행정에게 AI 로그인 넘겨 주기만 합니다. 판사 칩에 명령하거나,
+감사를 바꾸거나, 끊긴 기기를 되살릴 수 없습니다.

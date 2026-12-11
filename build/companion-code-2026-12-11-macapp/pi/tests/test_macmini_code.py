@@ -714,13 +714,13 @@ def test_scripts_use_the_same_experiment_file_as_the_python_side():
 # 설치용 설정 만들기 (deploy/macos/make_mac_config.py)
 # ---------------------------------------------------------------------------
 
-def test_mac_config_changes_exactly_nine_lines(tmp_path):
+def test_mac_config_changes_exactly_ten_lines(tmp_path):
     example = (ROOT / "pi" / "config.example.yaml").read_text(encoding="utf-8")
     made = make_mac_config.convert(example, operator="teamuser")
     before, after = example.splitlines(), made.splitlines()
     assert len(before) == len(after)
     changed = [(b, a) for b, a in zip(before, after) if b != a]
-    assert len(changed) == 9
+    assert len(changed) == 10
     path = tmp_path / "config.yaml"
     path.write_text(made, encoding="utf-8")
     cfg = load_config(str(path))
@@ -730,6 +730,7 @@ def test_mac_config_changes_exactly_nine_lines(tmp_path):
     assert cfg.bus.users == {"exec": "_companion_exec", "audit": "_companion_audit", "screen": "_companion_screen",
                              "app": "_companion_app", "tool": "teamuser"}
     assert cfg.app.data_dir == "/var/lib/companion/app"
+    assert cfg.resolve(cfg.executive.key_file) == "/var/lib/companion/exec/openrouter.key"
     assert cfg.network.source == "router"
     assert cfg.network.home_net == "192.168.50.0/24,192.168.8.2/32"
     assert cfg.audit.model_path == "/var/lib/companion/audit/number_auditor.npz"
