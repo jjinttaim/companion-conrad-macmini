@@ -1,0 +1,11 @@
+# CompAnIon 전체를 한 번에 켜고 끄는 묶음.
+#   sudo systemctl start companion.target      켜기
+#   sudo systemctl stop companion.target       전부 끄기 (Pi 장악 조건 실험 전에)
+#   systemctl list-dependencies companion.target
+[Unit]
+Description=CompAnIon (hub, audit, executive, screen)
+Wants=companion-hub.service companion-audit.service companion-exec.service companion-screen.service
+After=network.target
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,19 @@
+# 잠금 (development). Secure Boot V2 + Flash Encryption "development" 모드 + NVS 암호화.
+# 예비 보드에서 먼저 연습하고, 데모 보드에도 이 설정을 권합니다 (docs/LOCKING.md 의 "권하는 순서").
+#
+#   !!! 이 설정으로 만든 펌웨어를 올리면, 첫 부팅 때 칩의 eFuse 가 영구히 바뀝니다. 되돌릴 수 없습니다.
+#   !!! 반드시 예비 보드에서 먼저 하고, docs/LOCKING.md 를 끝까지 읽은 뒤에 하세요.
+#
+# development 모드: 팀 키로 서명한 펌웨어만 부팅합니다. 서명한 펌웨어를 USB 로 다시 올리는 것은 계속 됩니다
+# (idf.py encrypted-app-flash). 서명 키(keys/secure_boot_signing_key.pem)를 잃으면 그 보드는 더 이상 업데이트할 수 없습니다.
+
+CONFIG_SECURE_BOOT=y
+CONFIG_SECURE_BOOT_V2_ENABLED=y
+CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y
+CONFIG_SECURE_BOOT_SIGNING_KEY="keys/secure_boot_signing_key.pem"
+
+CONFIG_SECURE_FLASH_ENC_ENABLED=y
+CONFIG_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT=y
+
+# 끊긴 상태 같은 저장값도 암호화합니다 (키는 nvs_keys 파티션에, 그 파티션은 플래시 암호화로 보호)
+CONFIG_NVS_ENCRYPTION=y

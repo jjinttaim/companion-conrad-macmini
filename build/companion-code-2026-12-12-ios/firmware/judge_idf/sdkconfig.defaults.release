@@ -1,0 +1,16 @@
+# 최종 잠금 (선택). sdkconfig.defaults.locked 에 덧붙여 씁니다.
+#
+#   !!! 이 설정으로 잠근 보드에는 펌웨어를 다시 올릴 수 없습니다. 그 보드는 지금 펌웨어로 영구히 굳습니다.
+#         - 플래시 암호화 키는 칩 안에서 만들어져 팀도 모릅니다.
+#         - release 모드에서는 USB 로 올린 것을 칩이 암호화해 주지 않습니다 (암호화 안 된 펌웨어는 부팅되지 않음).
+#         - 이 펌웨어에는 무선 업데이트(OTA)가 없습니다.
+#       judge_config.h 의 MAC, 채널, 기준값도 함께 굳습니다. 카메라를 바꾸거나 채널을 옮기면 그 보드는 못 씁니다.
+#   !!! development 모드(sdkconfig.defaults.locked)에서 전부 되는 것을 확인하고, 값이 다 정해진 뒤에만 쓰세요.
+#       docs/LOCKING.md 의 6단계를 먼저 읽으세요. 되돌릴 수 없습니다.
+#
+# 이 모드가 development 모드에 더하는 것:
+#   - USB 다운로드 모드가 "보안 모드"로 바뀌어, 칩 안의 내용과 eFuse 를 USB 로 읽어 갈 수 없습니다.
+#   - 서명 키를 가진 사람(팀 자신 포함)도 펌웨어를 바꿀 수 없습니다.
+
+CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y
+CONFIG_SECURE_ENABLE_SECURE_ROM_DL_MODE=y

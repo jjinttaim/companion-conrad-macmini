@@ -1,0 +1,357 @@
+
+########## 0. Where this runs
+Debian GNU/Linux 13 (trixie), Python 3.13.18, no network, no systemd (a stand-in systemctl that only writes a record)
+ls: cannot access '/etc/modules-load.d': No such file or directory
+/etc/sysctl.d
+/etc/systemd/system
+(this image has no /etc/modules-load.d. Raspberry Pi OS has it, so it was made by hand here. Without it setup_pi.sh stops at its step 6.)
+
+########## A. Install script, first run (operator: teamop)
+setup exit=0
+   Writing /etc/modules-load.d/companion.conf and /etc/sysctl.d/90-companion.conf (kept across reboots)
+
+== 7. Registering the systemd services
+   + install -o root -g root -m 644 /src/deploy/systemd/companion.target /etc/systemd/system/companion.target
+   + install -o root -g root -m 644 /src/deploy/systemd/companion-hub.service /etc/systemd/system/companion-hub.service
+   + install -o root -g root -m 644 /src/deploy/systemd/companion-audit.service /etc/systemd/system/companion-audit.service
+   + install -o root -g root -m 644 /src/deploy/systemd/companion-exec.service /etc/systemd/system/companion-exec.service
+   + install -o root -g root -m 644 /src/deploy/systemd/companion-screen.service /etc/systemd/system/companion-screen.service
+   + systemctl daemon-reload
+   + systemctl enable companion.target
+
+== Done. What to do next
+   1. Edit the config:  sudo nano /etc/companion/config.yaml      (device MACs, relay numbers, thresholds)
+      Check it:         cd /opt/companion/pi && sudo -u companion-hub ../venv/bin/python -m companion check --config /etc/companion/config.yaml
+   2. Keys and tokens:  sudo nano /etc/companion/exec.env  /  sudo nano /etc/companion/audit.env
+   3. Home Assistant:   /opt/companion/deploy/homeassistant/README.md
+      Audit A (Ollama): /opt/companion/deploy/ollama/README.md
+   4. Judge chip:       flash it as /opt/companion/firmware/README.md says, then plug it in over USB
+      Judge chip table: cd /opt/companion/pi && ../venv/bin/python -m companion judge-table --config /etc/companion/config.yaml
+   5. Number auditor:   train it after the normal-traffic collection period ends
+                        cd /opt/companion/pi && sudo -u companion-audit ../venv/bin/python -m companion train --config /etc/companion/config.yaml
+   6. Start:            sudo systemctl start companion.target
+      Watch:            systemctl status 'companion-*'   /   journalctl -u companion-hub -f
+   7. Screen autostart: /opt/companion/deploy/kiosk/README.md
+
+########## B. Python packages installed without internet (wheels fetched beforehand)
+pip exit=0
+imports ok 2.5.5 1.10.0 0.56.0 2.19.0 51.0.1
+
+########## C. What the install made
+companion-hub:999:/nonexistent:/usr/sbin/nologin
+companion-exec:999:/nonexistent:/usr/sbin/nologin
+companion-audit:999:/nonexistent:/usr/sbin/nologin
+companion-screen:999:/nonexistent:/usr/sbin/nologin
+uid=999(companion-hub) gid=999(companion) groups=999(companion),20(dialout)
+uid=1000(teamop) gid=1000(teamop) groups=1000(teamop),999(companion)
+755 root:root /opt/companion
+755 root:root /opt/companion/pi
+644 root:root /opt/companion/pi/companion/hub.py
+750 root:companion /etc/companion
+640 root:companion /etc/companion/config.yaml
+600 root:root /etc/companion/exec.env
+600 root:root /etc/companion/audit.env
+750 root:companion /var/lib/companion
+750 companion-hub:companion /var/lib/companion/hub
+750 companion-audit:companion /var/lib/companion/audit
+companion-audit.service
+companion-exec.service
+companion-hub.service
+companion-screen.service
+companion.target
+nf_conntrack
+net.netfilter.nf_conntrack_acct = 1
+98c98
+< data_dir: data                      # 허브가 쓰는 곳: 사건 기록, 판사 칩이 보낸 줄, 판사 칩 공개키
+---
+> data_dir: /var/lib/companion/hub
+108,109c108,109
+<   socket: /tmp/companion/bus.sock
+<   users: {}
+---
+>   socket: /run/companion/bus.sock
+>   users: {exec: companion-exec, audit: companion-audit, screen: companion-screen, tool: teamop}
+157c157
+<   model_path: models/number_auditor.npz   # python -m companion train 으로 만듭니다
+---
+>   model_path: /var/lib/companion/audit/number_auditor.npz
+186c186
+<   baseline_path: data/baseline.json
+---
+>   baseline_path: /var/lib/companion/audit/baseline.json
+(empty above means no test leftovers and no built test programs were copied)
+/opt/companion/deploy/macos
+/opt/companion/deploy/router
+(the Mac mini edition's folders are copied along with the rest; nothing in them runs on a Raspberry Pi)
+
+########## D. Install script, second run (safe to repeat, keeps the edited settings)
+setup2 exit=0
+1
+ANTHROPIC_API_KEY=placeholder-not-a-key
+600 root:root /etc/companion/exec.env
+640 root:companion /etc/companion/config.yaml
+6:   group companion: already exists
+7:   user companion-hub: already exists
+8:   user companion-exec: already exists
+9:   user companion-audit: already exists
+10:   user companion-screen: already exists
+39:   /etc/companion/config.yaml: already exists, left as it is
+40:   /etc/companion/exec.env: already exists, left as it is
+41:   /etc/companion/audit.env: already exists, left as it is
+venv kept
+
+########## E. Switch to test settings (no board and no Home Assistant, so stand-ins; the MACs are made-up values)
+33:    mac: "02:11:22:33:44:01"        # TODO: Tapo C200 1번의 MAC
+42:    mac: "02:11:22:33:44:03"        # TODO: Tapo C200 2번의 MAC
+51:    mac: "02:11:22:33:44:02"        # TODO: 가짜 기기 보드의 MAC
+60:    mac: "02:11:22:33:44:04"        # TODO
+68:    mac: "02:11:22:33:44:05"        # TODO
+76:    mac: "02:11:22:33:44:06"        # TODO
+85:  mode: fake                        # serial = 진짜 판사 칩 / sim = PC 시뮬레이터 / fake = 파이썬 흉내
+98:data_dir: /var/lib/companion/hub
+108:  socket: /run/companion/bus.sock
+109:  users: {exec: companion-exec, audit: companion-audit, screen: companion-screen, tool: teamop}
+116:  enabled: false                    # false 면 Home Assistant 없이 기억 속 가짜 집으로 돕니다
+128:  provider: scripted                # anthropic = 클라우드 모델 / scripted = 모델 없이 정해진 말만 알아듣는 대역
+158:  poll_interval_sec: 5              # 1분마다 통신 통계를 모아 판정
+182:  source: local
+Config file read: 6 devices (6 measured by the judge chip, 3 that it can cut), protection separation, judge chip link fake
+Note: judge.mode is fake. This runs with a stand-in, not the real judge chip.
+Note: The number auditor model file is missing. A practice model made from synthetic data is used (replace it with `python -m companion train` before you report experiment numbers).
+No problems found.
+check exit=0
+
+########## F. Start the four processes by hand in place of systemd (same users and commands as the service files)
+User=companion-hub
+ExecStart=/opt/companion/venv/bin/python -m companion hub --config /etc/companion/config.yaml
+User=companion-exec
+ExecStart=/opt/companion/venv/bin/python -m companion exec --config /etc/companion/config.yaml
+User=companion-audit
+ExecStart=/opt/companion/venv/bin/python -m companion audit --config /etc/companion/config.yaml
+User=companion-screen
+ExecStart=/opt/companion/venv/bin/python -m companion screen --config /etc/companion/config.yaml
+root                           1 bash /harness-ro/run_pi_install.sh
+root                         178 runuser -u companion-hub -- /opt/companion/venv/bin/python -m companion hub -
+companion-hub                181 /opt/companion/venv/bin/python -m companion hub --config /etc/companion/confi
+root                         188 runuser -u companion-audit -- /opt/companion/venv/bin/python -m companion aud
+root                         189 runuser -u companion-exec -- /opt/companion/venv/bin/python -m companion exec
+root                         190 runuser -u companion-screen -- /opt/companion/venv/bin/python -m companion sc
+companion-screen             196 /opt/companion/venv/bin/python -m companion screen --config /etc/companion/co
+companion-audit              199 /opt/companion/venv/bin/python -m companion audit --config /etc/companion/con
+companion-exec               200 /opt/companion/venv/bin/python -m companion exec --config /etc/companion/conf
+
+########## G. Install check script
+check_install exit=1
+== 1. Processes and users
+OK       hub: running as user companion-hub
+OK       exec: running as user companion-exec
+OK       audit: running as user companion-audit
+OK       screen: running as user companion-screen
+OK       no CompAnIon process running as root
+== 2. Bus socket (/run/companion/bus.sock)
+OK       socket permissions 660 companion-hub companion
+OK       a user outside the group cannot reach the socket
+== 3. Role impersonation
+OK       companion-exec claiming to be 'exec': accepted
+OK       companion-audit claiming to be 'audit': accepted
+OK       companion-screen claiming to be 'screen': accepted
+OK       companion-exec claiming to be 'audit': denied
+OK       companion-exec claiming to be 'screen': denied
+OK       companion-audit claiming to be 'exec': denied
+OK       companion-screen claiming to be 'exec': denied
+OK       companion-screen claiming to be 'audit': denied
+OK       companion-exec claiming to be 'hub': denied
+OK       nobody is given no role (unreachable)
+== 4. File permissions
+OK       companion-hub can write to its own records folder
+OK       companion-audit can write to its own folder
+OK       companion-exec cannot change the audit's model and baseline
+OK       companion-exec cannot change the hub's case log
+OK       companion-screen cannot change the audit's model and baseline
+OK       companion-audit cannot change the hub's case log
+OK       companion-hub cannot change the audit's model and baseline
+OK       companion-hub cannot change the program code
+OK       companion-hub cannot change the config file
+OK       companion-exec cannot change the program code
+OK       companion-exec cannot change the config file
+OK       companion-audit cannot change the program code
+OK       companion-audit cannot change the config file
+OK       companion-screen cannot change the program code
+OK       companion-screen cannot change the config file
+OK       companion-audit cannot read the executive's keys
+OK       companion-screen cannot read the executive's keys
+OK       companion-hub cannot read the executive's keys
+OK       companion-exec cannot read the audit's keys
+OK       companion-exec cannot read its own key file (systemd reads it and hands the keys over instead)
+== 5. Per-connection byte counting
+PROBLEM  nf_conntrack_acct = 0 (the audit cannot read traffic. See step 6 of deploy/setup_pi.sh)
+PROBLEM  conntrack command not found (sudo apt install conntrack)
+== 6. Judge chip serial port
+PROBLEM  judge.mode is fake (running on a stand-in, not the real judge chip)
+== 7. Hotspot channel
+SKIPPED  could not read the channel of wlan0 (the hotspot is not created yet, or iw is missing)
+== 8. Config check
+Config file read: 6 devices (6 measured by the judge chip, 3 that it can cut), protection separation, judge chip link fake
+Note: judge.mode is fake. This runs with a stand-in, not the real judge chip.
+Note: The number auditor model file is missing. A practice model made from synthetic data is used (replace it with `python -m companion train` before you report experiment numbers).
+No problems found.
+OK       config check passed
+== 9. Comparison-experiment settings
+OK       no experiment stand-in on the audit service
+OK       protection separation (product)
+
+Problems: 3. Check the lines above that start with PROBLEM.
+
+########## H. A person (teamop, tool role) speaks and watches
+Desk lamp is on.
+say exit=0
+accepted
+denied
+denied
+--- a new user who is not in the group
+unreachable
+ls: cannot open directory '/etc/companion': Permission denied
+cat: /var/lib/companion/hub/judge_lines.log: Permission denied
+
+########## H2. Judge chip commands sent as the real users (nobody can send approve or restore, only the audit can cut)
+exec -> judge.cmd {"verb": "approve", "device": "living"}: sent=True refused=[] heard=[('hub.cmd', {'verb': 'approve', 'device': 'living', 'by': 'exec', 'reason': 'unspecified', 'ok': False, 'code': 'verb_denied', '_from': 'hub'})]
+exec -> judge.cmd {"verb": "restore", "device": "living"}: sent=True refused=[] heard=[('hub.cmd', {'verb': 'restore', 'device': 'living', 'by': 'exec', 'reason': 'unspecified', 'ok': False, 'code': 'verb_denied', '_from': 'hub'})]
+audit: the hub does not give this role to this user (not connected) [{'op': 'error', 'code': 'role_denied'}]
+screen -> judge.cmd {"verb": "cut", "device": "living"}: sent=True refused=['pub_denied'] heard=[]
+tool -> judge.cmd {"verb": "cut", "device": "living"}: sent=True refused=['pub_denied'] heard=[]
+tool -> exec.intent {"device": "living", "action": "remote_view"}: sent=True refused=['pub_denied'] heard=[]
+exec -> audit.verdict {"device": "living", "verdict": "normal"}: sent=True refused=['pub_denied'] heard=[]
+audit -> judge.cmd {"verb": "cut", "device": "door", "reason": "container_test"}: sent=True refused=['sub_denied'] heard=[('judge.event', {'device': 'door', 'what': 'cut_by_pi_request', 'ms': 21900})]
+4
+cases.jsonl
+judge_lines.log
+
+########## I. Files written by each role
+/var/lib/companion/audit:
+total 8
+drwxr-x--- 2 companion-audit companion 4096 DATE .
+drwxr-x--- 4 root            companion 4096 DATE ..
+
+/var/lib/companion/hub:
+total 16
+drwxr-x--- 2 companion-hub companion 4096 DATE .
+drwxr-x--- 4 root          companion 4096 DATE ..
+-rw-r----- 1 companion-hub companion  595 DATE cases.jsonl
+-rw-r----- 1 companion-hub companion  349 DATE judge_lines.log
+--- the executive tries to write in the audit folder, the audit in the hub folder
+touch: cannot touch '/var/lib/companion/audit/x': Permission denied
+touch: cannot touch '/var/lib/companion/hub/x': Permission denied
+touch: cannot touch '/opt/companion/pi/companion/x': Permission denied
+cat: /etc/companion/audit.env: Permission denied
+
+########## K. Experiment helper script (no systemd here, so with the stand-in systemctl that only writes a record)
+--- wrong option (nothing may be written)
+Error: the number stand-in is blind or review (got: sleepy)
+exit=2
+ls: cannot access '/run/systemd/system/companion-audit.service.d': No such file or directory
+--- dry-run
+== Restarting the audit service with experiment options (this is not the product state)
+   | # CompAnIon experiment drop-in: not a product setting (llm_a=normal, number=blind).
+   | # Made by deploy/audit_experiment.sh. It is gone after a reboot.
+   | # To undo: sudo bash /opt/companion/deploy/audit_experiment.sh off
+   | [Service]
+   | ExecStart=
+   | ExecStart=/opt/companion/venv/bin/python -m companion audit --config /etc/companion/config.yaml --standin llm_a=normal --standin number=blind
+   Writing /run/systemd/system/companion-audit.service.d/experiment.conf
+   + systemctl daemon-reload
+   + systemctl restart companion-audit.service
+   Undo this when you finish: sudo bash /opt/companion/deploy/audit_experiment.sh off
+exit=0
+ls: cannot access '/run/systemd/system/companion-audit.service.d': No such file or directory
+--- on
+== Restarting the audit service with experiment options (this is not the product state)
+   | # CompAnIon experiment drop-in: not a product setting (llm_a=normal, number=blind).
+   | # Made by deploy/audit_experiment.sh. It is gone after a reboot.
+   | # To undo: sudo bash /opt/companion/deploy/audit_experiment.sh off
+   | [Service]
+   | ExecStart=
+   | ExecStart=/opt/companion/venv/bin/python -m companion audit --config /etc/companion/config.yaml --standin llm_a=normal --standin number=blind
+   Writing /run/systemd/system/companion-audit.service.d/experiment.conf
+   + systemctl daemon-reload
+   + systemctl restart companion-audit.service
+   The audit service is running again.
+   Undo this when you finish: sudo bash /opt/companion/deploy/audit_experiment.sh off
+exit=0
+644 root:root /run/systemd/system/companion-audit.service.d/experiment.conf
+# CompAnIon experiment drop-in: not a product setting (llm_a=normal, number=blind).
+# Made by deploy/audit_experiment.sh. It is gone after a reboot.
+# To undo: sudo bash /opt/companion/deploy/audit_experiment.sh off
+[Service]
+ExecStart=
+ExecStart=/opt/companion/venv/bin/python -m companion audit --config /etc/companion/config.yaml --standin llm_a=normal --standin number=blind
+--- is the command in the drop-in accepted as it is by the installed Python (as the audit service user, for 3 s)
+standin audit exit=124 (124 = ran for 3 s and was stopped by the time limit)
+2026-12-10 17:58:55,790 companion WARNING auditor stand-ins active (llm_a=normal, number=blind): an experiment setup, not the product
+2026-12-10 17:58:55,791 companion INFO audit up: every 5 s, model standin_auditor
+2026-12-10 17:58:55,791 companion.audit WARNING cannot read traffic records: the conntrack command is missing (sudo apt install conntrack. deploy/setup_pi.sh installs it)
+
+Session terminated, killing shell... ...killed.
+--- status
+Experiment options are applied (this is not the product state): /run/systemd/system/companion-audit.service.d/experiment.conf
+   | # CompAnIon experiment drop-in: not a product setting (llm_a=normal, number=blind).
+   | # Made by deploy/audit_experiment.sh. It is gone after a reboot.
+   | # To undo: sudo bash /opt/companion/deploy/audit_experiment.sh off
+   | [Service]
+   | ExecStart=
+   | ExecStart=/opt/companion/venv/bin/python -m companion audit --config /etc/companion/config.yaml --standin llm_a=normal --standin number=blind
+To undo: sudo bash /opt/companion/deploy/audit_experiment.sh off
+Audit service: unknown
+--- install check while the drop-in is applied
+check exit=1
+== 9. Comparison-experiment settings
+PROBLEM  the audit service has an experiment stand-in applied (/run/systemd/system/companion-audit.service.d/experiment.conf). To undo: sudo bash /opt/companion/deploy/audit_experiment.sh off
+OK       protection separation (product)
+
+Problems: 4. Check the lines above that start with PROBLEM.
+--- off
+== Returning the audit service to the product state
+   + rm -f /run/systemd/system/companion-audit.service.d/experiment.conf
+   + systemctl daemon-reload
+   + systemctl restart companion-audit.service
+   The audit service is running again.
+exit=0
+ls: cannot access '/run/systemd/system/companion-audit.service.d': No such file or directory
+systemctl daemon-reload
+systemctl restart companion-audit.service
+systemctl is-active --quiet companion-audit.service
+systemctl is-active companion-audit.service
+systemctl daemon-reload
+systemctl restart companion-audit.service
+systemctl is-active --quiet companion-audit.service
+== 9. Comparison-experiment settings
+OK       no experiment stand-in on the audit service
+OK       protection separation (product)
+
+Problems: 3. Check the lines above that start with PROBLEM.
+
+########## J. Shut down
+root                           1 bash /harness-ro/run_pi_install.sh
+(only this script's own shell above means no process is left)
+total 8
+drwxr-x--- 2 companion-hub companion 4096 DATE .
+drwxr-xr-x 1 root          root      4096 DATE ..
+--- hub.log (last 6 lines)
+2026-12-10 17:58:27,775 companion WARNING Note: judge.mode is fake. This runs with a stand-in, not the real judge chip.
+2026-12-10 17:58:27,775 companion WARNING Note: The number auditor model file is missing. A practice model made from synthetic data is used (replace it with `python -m companion train` before you report experiment numbers).
+2026-12-10 17:58:27,776 companion INFO hub up: socket /run/companion/bus.sock, judge fake, roles checked by unix user
+2026-12-10 17:58:27,777 companion WARNING judge stand-in (fake): not a real judge chip. pid 181, USR1 = press, USR2 = long press
+--- audit.log (last 6 lines)
+2026-12-10 17:58:29,637 companion INFO audit up: every 5 s, model practice_model
+2026-12-10 17:58:29,638 companion.audit WARNING cannot read traffic records: the conntrack command is missing (sudo apt install conntrack. deploy/setup_pi.sh installs it)
+--- exec.log (last 6 lines)
+2026-12-10 17:58:27,952 companion INFO executive up: brain scripted, home in-memory stand-in
+--- screen.log (last 6 lines)
+2026-12-10 17:58:28,153 companion INFO screen up: http://127.0.0.1:8080
+
+########## Comparison with container_install.log of 2026-12-09 (dates and times left out)
+G. Install check script: 60 lines then, 60 lines now, the same
+H. A person speaks and watches: 9 lines then, 9 lines now, the same
+I. Files written by each role: 16 lines then, 16 lines now, the same
+K. Experiment helper script: 82 lines then, 83 lines now, DIFFERENT in 1 lines
+    +
+(the one line that differs in K is an empty line. H2 is not compared line by line: the outcomes are the same, and this time the whole message is printed)

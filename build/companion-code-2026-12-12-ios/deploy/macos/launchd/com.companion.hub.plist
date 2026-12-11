@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  CompAnIon 허브 (맥미니판, LaunchDaemon). 판사 칩의 USB 시리얼을 잡는 유일한 프로세스이고,
+  권력 사이의 통신 규칙(메시지 버스)을 지킵니다. 숨은 사용자 _companion_hub 로 돕니다.
+
+  설치: sudo bash deploy/macos/setup_mac.sh  (이 파일을 /Library/LaunchDaemons 에 넣습니다)
+  켜고 끄기: sudo bash /opt/companion/deploy/macos/companionctl.sh start | stop | status
+
+  Umask 23 은 8진수 027 입니다 (plist 는 8진수를 못 써서 10진수로 적습니다).
+  소켓은 /var/lib/companion/run/bus.sock (맥에는 /run 이 없어서). 그 폴더는 설치 스크립트가 만듭니다.
+  라즈베리파이판의 systemd 굳히기(ProtectSystem, IPAddressDeny 등)에 해당하는 것은 launchd 에 없습니다.
+  역할 분리는 "역할마다 다른 사용자"와 파일 권한으로만 지킵니다 (deploy/macos/README.md).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.companion.hub</string>
+    <key>UserName</key>
+    <string>_companion_hub</string>
+    <key>GroupName</key>
+    <string>companion</string>
+    <key>WorkingDirectory</key>
+    <string>/opt/companion/pi</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/companion/venv/bin/python</string>
+        <string>-m</string>
+        <string>companion</string>
+        <string>hub</string>
+        <string>--config</string>
+        <string>/etc/companion/config.yaml</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>5</integer>
+    <key>Umask</key>
+    <integer>23</integer>
+    <key>StandardOutPath</key>
+    <string>/var/log/companion/hub.log</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/companion/hub.log</string>
+</dict>
+</plist>

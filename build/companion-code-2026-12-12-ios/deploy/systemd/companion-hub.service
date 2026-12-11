@@ -1,0 +1,40 @@
+# 허브: 판사 칩의 USB 시리얼을 잡는 유일한 프로세스이고, 권력 사이의 통신 규칙(메시지 버스)을 지킵니다.
+# 네트워크를 전혀 쓰지 않습니다. 그래서 인터넷 주소로 가는 길을 통째로 막아 둡니다.
+[Unit]
+Description=CompAnIon hub (judge chip link and message bus)
+PartOf=companion.target
+After=local-fs.target
+
+[Service]
+Type=simple
+User=companion-hub
+Group=companion
+# 시리얼 포트(/dev/ttyACM0 등)는 dialout 그룹이 엽니다
+SupplementaryGroups=dialout
+WorkingDirectory=/opt/companion/pi
+ExecStart=/opt/companion/venv/bin/python -m companion hub --config /etc/companion/config.yaml
+Restart=always
+RestartSec=2
+
+# /run/companion 을 만들고 그 안에 소켓을 엽니다. 그룹 companion 만 들어올 수 있습니다
+RuntimeDirectory=companion
+RuntimeDirectoryMode=0750
+UMask=0027
+
+# 굳히기: 허브가 쓸 수 있는 곳은 자기 기록 폴더뿐
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/companion/hub
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+
+[Install]
+WantedBy=companion.target

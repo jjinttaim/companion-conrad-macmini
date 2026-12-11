@@ -1,0 +1,2 @@
+# 시험을 돌릴 때만 필요한 것.   venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+pytest>=8              # (9.1.1)

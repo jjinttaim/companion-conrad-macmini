@@ -1,0 +1,4 @@
+/* Siri 가 알아듣는 말 (영어) */
+"Tell ${applicationName}" = "Tell ${applicationName}";
+"Talk to ${applicationName}" = "Talk to ${applicationName}";
+"Ask ${applicationName}" = "Ask ${applicationName}";

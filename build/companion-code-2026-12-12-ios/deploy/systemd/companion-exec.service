@@ -1,0 +1,34 @@
+# 행정: 사람의 말을 듣고 Home Assistant 로 집을 관리합니다. 판사 칩에는 CUT 과 REQ 만 부탁할 수 있습니다.
+[Unit]
+Description=CompAnIon executive (assistant and Home Assistant control)
+PartOf=companion.target
+After=companion-hub.service network-online.target
+Wants=companion-hub.service network-online.target
+
+[Service]
+Type=simple
+User=companion-exec
+Group=companion
+WorkingDirectory=/opt/companion/pi
+ExecStart=/opt/companion/venv/bin/python -m companion exec --config /etc/companion/config.yaml
+Restart=always
+RestartSec=2
+UMask=0027
+# 클라우드 모델 키, Home Assistant 토큰, (선택) 카메라 계정 비밀번호
+EnvironmentFile=-/etc/companion/exec.env
+
+# 굳히기: 행정은 디스크에 아무것도 쓰지 않습니다. 감사의 모델도, 허브의 사건 기록도 고칠 수 없습니다
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=companion.target

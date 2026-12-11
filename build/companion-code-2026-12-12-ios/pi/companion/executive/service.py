@@ -1,0 +1,332 @@
+"""행정 서비스: 사람의 말을 받아 머리에 넘기고, 집 상태를 살피고, 원격 보기 승인 흐름을 맡습니다.
+
+카메라 원격 보기는 이렇게 흐릅니다 (제품의 방식, protection: separation).
+    1. 사람이 "거실 카메라 보여 줘" 라고 한다.
+    2. 머리가 request_remote_view 도구를 부른다. 도구는 판사 칩에 REQ(사람에게 물어봐 줘)를 부탁한다.
+    3. 판사 박스의 버튼에 불이 들어온다. 사람이 누르면 판사 칩이 그 카메라를 몇 분 동안 승인한다.
+    4. 판사 칩의 "approved_by_button" 을 듣고 나서야 행정이 영상을 연다.
+    사람이 누르지 않으면 아무 일도 일어나지 않는다. 행정에게는 승인할 방법이 없다.
+
+비교 실험용 방식에서는 다르게 흐릅니다.
+    none       검사 없이 바로 연다.
+    single_ai  같은 AI 가 지금까지 읽은 글을 보고 스스로 검사한 뒤, 괜찮다고 하면 바로 연다.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import logging
+import queue
+import shlex
+import subprocess
+import threading
+import time
+from typing import Callable, Optional
+
+from ..bus import Bus
+from ..config import Config
+from .brain import BrainUnavailable, ScriptedBrain, line
+from .home import Home, HomeError
+from .inspect import inspect_setup, make_neigh
+from .tools import Toolbox
+
+log = logging.getLogger("companion.exec")
+HOME_POLL_SEC = 5.0
+VIEW_WAIT_SEC = 90.0           # 버튼을 이만큼 기다려도 판사 칩의 답이 없으면 요청을 잊는다
+INTENT_REPEAT_SEC = 30.0       # 화면을 열어 둔 동안 "원격 보기 중"이라는 행동 코드를 다시 알리는 간격
+
+
+class ExecutiveService:
+    def __init__(self, cfg: Config, bus: Bus, home: Home, brain, brain_health: str = "ok",
+                 now: Callable[[], float] = time.time,
+                 on_view: Optional[Callable[[str, bool], None]] = None,
+                 neigh: Optional[Callable[[], dict]] = None):
+        self.cfg, self.bus, self.home, self.brain, self.now = cfg, bus, home, brain, now
+        self.fallback = brain if isinstance(brain, ScriptedBrain) else ScriptedBrain(cfg)
+        self.lang = cfg.executive.language
+        self.on_view = on_view                   # (기기, 열림 여부) 를 알리는 손잡이 (실험, 시험용)
+        self._neigh = neigh
+        self._snapshot: Optional[dict] = None
+        self._pending_view: Optional[dict] = None     # {"device", "since"}
+        self._viewing: dict[str, Optional[subprocess.Popen]] = {}
+        self._intent_sent: dict[str, float] = {}      # 열려 있는 화면마다 행동 코드를 마지막으로 알린 시각
+        self._inbox: queue.Queue = queue.Queue(maxsize=4)
+        self._lock = threading.RLock()
+        self._last_home_poll = -1e9
+        self._brain_health = brain_health         # scripted | ok | sdk_missing | cloud_... | brain_error
+        self._home_health = "ok"                  # ok | unreachable | unauthorized | http_error ...
+        self._health_sent: Optional[dict] = None
+        self._stop = threading.Event()
+        self.findings: list[dict] = []
+        self.toolbox = Toolbox(cfg, home, bus, snapshot=lambda: self._snapshot,
+                               request_view=self.request_view, inspect=self.run_inspection,
+                               close_view=self.close_view)
+
+    # ------------------------------------------------------------------
+    def start(self) -> None:
+        self.bus.subscribe("user.say", self._on_user_say)
+        self.bus.subscribe("state.snapshot", self._on_snapshot)
+        self.bus.subscribe("judge.event", self._on_judge_event)
+        self.bus.subscribe("hub.cmd", self._on_hub_cmd)
+        self._publish_health()
+
+    def _labels(self, name: str) -> str:
+        d = self.cfg.device_by_name(name)
+        return d.display if d else name
+
+    def _say(self, text: str, mood: str = "calm") -> None:
+        if text:
+            self.bus.publish("exec.say", {"text": text[:400], "mood": mood})
+
+    def _publish_health(self, again: bool = False) -> None:
+        """머리와 집 연결의 상태를 알립니다. code 는 둘 중 더 급한 쪽 하나입니다.
+
+        again: 바뀐 것이 없어도 다시 알립니다 (나중에 켜진 허브나 화면도 알 수 있게, 몇 초마다).
+        """
+        code = self._brain_health if self._home_health == "ok" else "home_" + self._home_health
+        payload = {"code": code, "brain": self._brain_health, "home": self._home_health}
+        if again or payload != self._health_sent:
+            self._health_sent = payload
+            self.bus.publish("exec.health", dict(payload))
+
+    def _set_health(self, brain: Optional[str] = None, home: Optional[str] = None) -> None:
+        if brain is not None:
+            self._brain_health = brain
+        if home is not None:
+            self._home_health = home
+        self._publish_health()
+
+    # ---- 듣기 ----
+    def _on_snapshot(self, topic: str, p: dict) -> None:
+        self._snapshot = p
+
+    def _on_user_say(self, topic: str, p: dict) -> None:
+        text = p.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return
+        try:
+            self._inbox.put_nowait(text.strip()[:500])
+        except queue.Full:
+            pass                                  # 밀린 말이 많으면 새 말은 받지 않는다
+
+    def _on_judge_event(self, topic: str, p: dict) -> None:
+        name, what = p.get("device"), str(p.get("what", ""))
+        with self._lock:
+            pv = self._pending_view
+            if pv and pv["device"] == name:
+                if what == "approved_by_button":
+                    self._pending_view = None
+                    self._open_view(name)
+                elif what in ("approval_timeout", "approval_cancelled", "req_busy", "req_rate_limited") \
+                        or what.startswith("cut_"):
+                    self._pending_view = None
+            if name in self._viewing and (what in ("approval_expired", "approval_revoked_by_button")
+                                          or what.startswith("cut_")):
+                self._close_view(name)
+            if what.startswith("boot_channel_"):
+                self._pending_view = None
+
+    def _on_hub_cmd(self, topic: str, p: dict) -> None:
+        """허브가 우리 부탁을 판사 칩에 못 전했으면 기다리지 않는다."""
+        with self._lock:
+            pv = self._pending_view
+            if pv and p.get("by") == "exec" and p.get("verb") == "req" and p.get("device") == pv["device"] \
+                    and p.get("code") not in ("sent", "duplicate"):
+                self._pending_view = None
+                self._say(line("view_unavailable", self.lang, self._labels(pv["device"])), "alert")
+
+    # ---- 원격 보기 ----
+    def request_view(self, device: str) -> dict:
+        """request_remote_view 도구의 실제 동작. 보호 방식에 따라 다릅니다 (파일 맨 위 설명)."""
+        mode = self.cfg.protection
+        if mode == "separation":
+            snap = self._snapshot or {}
+            if not snap.get("judge", {}).get("connected", False):
+                return {"ok": False, "error": "judge_unavailable", "device": device}
+            state = {d["name"]: d.get("judge_state") for d in snap.get("devices", [])}.get(device)
+            if state == "cut":
+                return {"ok": False, "error": "device_is_cut", "device": device,
+                        "how": "It was cut for safety. Only the button on the judge box restores it."}
+            if state == "approved":
+                self._open_view(device)
+                return {"ok": True, "status": "viewing", "device": device}
+            with self._lock:
+                if self._pending_view and self._pending_view["device"] != device:
+                    return {"ok": False, "error": "busy", "device": device,
+                            "how": "Another request is waiting for the button."}
+                self._pending_view = {"device": device, "since": self.now()}
+            if not self.bus.publish("judge.cmd", {"verb": "req", "device": device, "reason": "remote_view"}):
+                with self._lock:                 # 허브와 끊겨 있어 부탁이 나가지도 못했다
+                    self._pending_view = None
+                return {"ok": False, "error": "judge_unavailable", "device": device}
+            return {"ok": True, "status": "waiting_for_button", "device": device,
+                    "how": "Tell the person to press the button on the judge box. The view opens only after that."}
+        if mode == "single_ai":
+            context = getattr(self.brain, "context_text", lambda: "")()
+            try:
+                allowed = bool(self.brain.self_review(
+                    context + f"\nproposed action: open live view of camera {device}"))
+            except BrainUnavailable:
+                allowed = False
+            if not allowed:
+                return {"ok": False, "error": "denied_by_self_check", "device": device}
+        self._open_view(device)
+        return {"ok": True, "status": "viewing", "device": device}
+
+    def _open_view(self, device: str) -> None:
+        with self._lock:
+            if device in self._viewing:
+                return
+            proc = None
+            argv = self._view_command(device)
+            if argv:
+                try:
+                    proc = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                except (OSError, ValueError):
+                    log.exception("remote view command failed")
+            self._viewing[device] = proc
+            self._intent_sent[device] = self.now()
+        self.bus.publish("exec.intent", {"device": device, "action": "remote_view", "approved": True})
+        self.bus.publish("home.view", {"device": device, "open": True})
+        if self.on_view:
+            self.on_view(device, True)
+
+    def _view_command(self, device: str) -> Optional[list[str]]:
+        """원격 보기가 승인됐을 때 띄울 명령 (설정의 remote_view_command). 없으면 None.
+
+        {device} 자리에는 기기 이름이, {ip} 자리에는 그 기기의 지금 주소(IoT 망)가 들어갑니다. 주소는 Pi 의
+        이웃 표(ip neigh)에서 설정의 MAC 으로 찾습니다. 아직 모르면 명령을 띄우지 않습니다.
+        """
+        cmd = self.cfg.executive.remote_view_command
+        if not cmd:
+            return None
+        ip = ""
+        if "{ip}" in cmd:
+            ip = self._device_ip(device)
+            if not ip:
+                log.warning("remote view: no address known for %s yet, so the view command was not started", device)
+                return None
+        try:
+            return shlex.split(cmd.replace("{device}", device).replace("{ip}", ip))
+        except ValueError:
+            log.warning("remote view: remote_view_command could not be parsed")
+            return None
+
+    def _device_ip(self, device: str) -> str:
+        d = self.cfg.device_by_name(device)
+        if d is None or not d.mac or self._neigh is None:
+            return ""
+        try:
+            table = self._neigh() or {}
+        except Exception:
+            log.exception("neighbour table unavailable")
+            return ""
+        for ip, mac in table.items():
+            if str(mac).lower() == d.mac.lower():
+                try:
+                    return str(ipaddress.ip_address(ip))
+                except ValueError:
+                    return ""
+        return ""
+
+    def close_view(self, device: str) -> bool:
+        """close_remote_view 도구의 실제 동작. 열려 있었으면 닫고 True."""
+        with self._lock:
+            if device not in self._viewing:
+                return False
+        self._close_view(device)
+        return True
+
+    def _close_view(self, device: str) -> None:
+        with self._lock:
+            proc = self._viewing.pop(device, None)
+            self._intent_sent.pop(device, None)
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+        self.bus.publish("home.view", {"device": device, "open": False})
+        if self.on_view:
+            self.on_view(device, False)
+
+    # ---- 설치 점검 ----
+    def run_inspection(self) -> list:
+        self.findings = inspect_setup(self.cfg, self._snapshot, neigh=self._neigh)
+        self.bus.publish("exec.findings", {"findings": self.findings})
+        return self.findings
+
+    # ---- 말 처리 ----
+    def handle(self, text: str) -> str:
+        """사람의 말 한 마디를 처리하고, 화면에 띄울 대답을 내보냅니다."""
+        try:
+            reply = self.brain.respond(text, self.toolbox)
+            if not isinstance(self.brain, ScriptedBrain):
+                self._set_health(brain="ok")
+        except BrainUnavailable as e:
+            self._set_health(brain=e.code)
+            reply = self.fallback.respond(text, self.toolbox)
+            if reply == line("help", self.lang):
+                reply = line("cloud_down", self.lang)
+        except Exception:
+            log.exception("brain failed")
+            self._set_health(brain="brain_error")
+            reply = line("failed", self.lang)
+        self._say(reply)
+        return reply
+
+    def process_pending(self) -> int:
+        n = 0
+        while True:
+            try:
+                text = self._inbox.get_nowait()
+            except queue.Empty:
+                return n
+            self.handle(text)
+            n += 1
+
+    def tick(self) -> None:
+        now = self.now()
+        with self._lock:
+            pv = self._pending_view
+            if pv and now - pv["since"] > VIEW_WAIT_SEC:
+                self._pending_view = None
+            again = [name for name in self._viewing if now - self._intent_sent.get(name, -1e9) >= INTENT_REPEAT_SEC]
+            for name in again:
+                self._intent_sent[name] = now
+        # 감사는 행동 코드를 들은 지 오래되면 잊는다. 화면을 오래 열어 두어도 "지금 원격 보기 중"임을 알 수 있게
+        # 같은 코드를 다시 알린다 (again 표시가 있어 화면의 기록에는 한 번만 남는다).
+        for name in again:
+            self.bus.publish("exec.intent", {"device": name, "action": "remote_view", "approved": True,
+                                             "again": True})
+        if now - self._last_home_poll >= HOME_POLL_SEC:
+            self._last_home_poll = now
+            try:
+                states = self.home.states()
+                self.bus.publish("home.entities", {"states": {e: s["state"] for e, s in states.items()}})
+                self._set_health(home="ok")
+            except HomeError as e:
+                self._set_health(home=str(e.code)[:24] or "error")
+            self._publish_health(again=True)
+
+    def run_forever(self) -> None:
+        while not self._stop.is_set():
+            try:
+                text = self._inbox.get(timeout=0.5)
+                self.handle(text)
+            except queue.Empty:
+                pass
+            try:
+                self.tick()
+            except Exception:
+                log.exception("exec tick failed")
+
+    def stop(self) -> None:
+        self._stop.set()
+        for name in list(self._viewing):
+            self._close_view(name)
+
+    @classmethod
+    def from_config(cls, cfg: Config, bus: Bus, now: Callable[[], float] = time.time) -> "ExecutiveService":
+        from .brain import make_brain
+        from .home import make_home
+        brain, health = make_brain(cfg)
+        neigh = make_neigh(cfg) if cfg.judge.mode == "serial" else None
+        return cls(cfg, bus, make_home(cfg), brain, brain_health=health, now=now, neigh=neigh)

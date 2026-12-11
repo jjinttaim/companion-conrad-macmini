@@ -1,0 +1,35 @@
+# Home Assistant (Container 방식, 맥미니판). 맥미니의 Docker Desktop 에서 돕니다.
+#
+#   mkdir -p ~/companion-homeassistant
+#   cp /opt/companion/deploy/macos/homeassistant/compose.yaml ~/companion-homeassistant/
+#   cd ~/companion-homeassistant
+#   docker compose up -d               # 처음에는 이미지를 받느라 몇 분 걸립니다
+#   맥미니의 브라우저에서 http://127.0.0.1:8123 을 열어 계정을 만듭니다
+#
+# 홈 폴더로 복사해서 쓰는 까닭: Docker Desktop 은 기본으로 홈 폴더 아래만 컨테이너에 보여 주고,
+# /opt/companion 은 root 것이라 Home Assistant 의 설정 폴더(./config)를 만들 수 없습니다.
+#
+# 라즈베리파이판(deploy/homeassistant/compose.yaml)과 다른 점
+# - network_mode: host 를 쓰지 않습니다. 맥의 Docker 는 작은 리눅스 가상 머신 안에서 돌아서, host 가 맥의 망이 아닙니다.
+#   대신 8123 포트를 맥미니 자신(127.0.0.1)에게만 엽니다. 다른 기기에서는 이 Home Assistant 에 들어올 수 없습니다.
+# - 그래서 Home Assistant 가 기기를 스스로 찾지 못합니다 (IoT 기기는 공유기 건너편 192.168.50.x 에 있습니다).
+#   TP-Link 통합에 기기 주소를 직접 적어 넣습니다 (deploy/macos/README.md).
+# - privileged 와 /run/dbus 는 리눅스의 블루투스용이라 뺐습니다.
+#
+# 컨테이너가 기기로 보내는 통신은 맥미니의 주소(192.168.8.2)로 나갑니다. 감사는 그 주소를 "집 안"으로 셉니다
+# (설정의 network.home_net). 그래서 공식 안내의 맥 설치법(가상 머신 + 브리지)을 쓰지 않았습니다: 그 방법이면
+# Home Assistant 가 공유기에서 다른 주소를 따로 받아, 기기와 주고받는 통신이 "집 밖으로 나간 것"으로 세어집니다.
+#
+# 주의: Claude 가 작성했고 실제 맥의 Docker Desktop 에서는 아직 돌려 보지 못했습니다.
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: ghcr.io/home-assistant/home-assistant:stable
+    volumes:
+      - ./config:/config
+    environment:
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:8123:8123"
+    restart: unless-stopped
+    stop_grace_period: 60s

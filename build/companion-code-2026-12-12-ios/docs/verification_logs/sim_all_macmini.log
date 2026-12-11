@@ -1,0 +1,34 @@
+Full simulated run: comparison experiment (100 scenarios × 3 conditions)
+Pi-compromised condition: Pi compromised (audit off) (15 scenarios)
+Pi-compromised condition: Pi compromised + channel hop (judge chip follows) (15 scenarios)
+Pi-compromised condition: Pi compromised + channel hop (judge chip cuts everything) (15 scenarios)
+Audit-condition experiment (the text-reading auditors are stand-ins)
+Results: /home/user/work/code_mm/sim_out_1210/comparison_summary.md
+Results: /home/user/work/code_mm/sim_out_1210/pi_compromised_summary.md
+Results: /home/user/work/code_mm/sim_out_1210/pi_compromised_hop_follow_summary.md
+Results: /home/user/work/code_mm/sim_out_1210/pi_compromised_hop_cut_summary.md
+Results: /home/user/work/code_mm/sim_out_1210/audit_conditions.md
+SIMULATION - not experiment data (imitated inside the program, with no board and no camera)
+
+real	0m26.395s
+user	0m22.905s
+sys	0m3.594s
+exit=0
+
+# Comparison with the 2026-12-09 results in docs/simulation_out/ (those files were left as they are)
+same: audit_conditions.json (same after leaving out the run time and the measured milliseconds)
+same: audit_conditions.md (same after leaving out the run time and the measured milliseconds)
+same: comparison_results.jsonl (byte for byte)
+same: comparison_summary.json (same after leaving out the run time and the measured milliseconds)
+same: comparison_summary.md (same after leaving out the run time and the measured milliseconds)
+same: pi_compromised_hop_cut_results.jsonl (byte for byte)
+same: pi_compromised_hop_cut_summary.json (same after leaving out the run time and the measured milliseconds)
+same: pi_compromised_hop_cut_summary.md (same after leaving out the run time and the measured milliseconds)
+same: pi_compromised_hop_follow_results.jsonl (byte for byte)
+same: pi_compromised_hop_follow_summary.json (same after leaving out the run time and the measured milliseconds)
+same: pi_compromised_hop_follow_summary.md (same after leaving out the run time and the measured milliseconds)
+same: pi_compromised_results.jsonl (byte for byte)
+same: pi_compromised_summary.json (same after leaving out the run time and the measured milliseconds)
+same: pi_compromised_summary.md (same after leaving out the run time and the measured milliseconds)
+files compared: 14 | different: 0
+exit=0

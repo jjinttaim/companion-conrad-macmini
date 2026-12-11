@@ -1,0 +1,495 @@
+# CompAnIon verification record
+
+This document records how Claude checked this code, and what it could not check.
+The first check was on 2026-12-08. On 2026-12-09 the program output was switched to English and everything was checked again.
+The numbers below are from the 2026-12-09 rerun. What was not rerun that day is listed separately in section 13.
+On 2026-12-10 a Mac mini edition was added beside the Raspberry Pi edition. Its record, with that day's numbers, is section 14.
+
+Every check was done **without boards, inside a Linux container**. Nothing was run on a real judge chip (ESP32-S3), Raspberry Pi 5, Tapo camera, bulb or
+plug, ATECC608 or AMOLED. So "checked" below means "the code behaves as designed and the parts fit together", not
+"it works on the real hardware". What needs checking on real hardware is collected in sections 11 and 12.
+
+## 1. At a glance
+
+| Part | Checked | Not checked |
+| --- | --- | --- |
+| Pi-side Python code (hub, executive, audit, screen, experiment) | All 637 automated tests pass on Python 3.13 and 3.11 | Running on a real Raspberry Pi 5 |
+| Documentation | Tests that match the commands, options, file paths and section numbers written in the docs against the code (included in the 637 above) | A person following the docs from start to finish |
+| Screen (hologram face, status screen) | 15 screen logic tests, 30 renders in headless Chrome | A real AMOLED, the Pepper's ghost reflection, kiosk autostart |
+| Judge chip rules (C) | 125 PC unit test items (with memory error checking on), 25 result comparisons with the Python stand-in | Real radio measurement, relays, button, LEDs |
+| Fake infected device firmware | 79 PC unit test items | The real send rate over Wi-Fi |
+| ESP-IDF locking builds | All four builds compile without warnings in our files, and the documented commands were run word for word | Flashing a board, burning eFuses, behaviour after locking |
+| Arduino sketches | Syntax check against the Arduino-ESP32 3.3.13 headers | Arduino IDE build and upload |
+| Install scripts and install check | Installed twice in a throwaway container with no internet, role separation check passed | Real Raspberry Pi OS, systemd hardening settings, hotspot |
+| Home Assistant connection | Turned virtual lights and switches on and off in Home Assistant 2026.12.1 (Docker) | Real Tapo devices |
+| Model calls (executive, audit A, audit B) | Request shape and answer parsing against fake servers | Real models (not called because they cost money) |
+| Comparison experiment | One full simulated run (every result file is stamped SIMULATION) | Real experiment numbers |
+| Mac mini edition (2026-12-10): macOS scripts, router scripts, the Python parts they need | 107 more automated tests, run with stand-ins for the Mac's tools and a pretend router. With them the whole suite is 759 tests, passing on Python 3.13 and 3.11 (section 14) | Everything on a real Mac, on macOS and on a real router |
+
+## 2. Rerunning it yourself
+
+```bash
+# From the top folder of the repository
+make -C firmware/host all test                 # 125 judge chip rule items, 79 fake device items (needs gcc)
+python3 firmware/tools/sync_core.py --check    # whether the copies in the Arduino sketch folders match the originals
+
+cd pi
+python3 -m venv venv
+venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+venv/bin/python -m pytest -q                   # 759 tests since the Mac mini edition (637 before), about 4 to 5 minutes
+node --test tests/screen_logic.test.js         # 15 screen logic tests (Node.js 18 or later)
+venv/bin/python -m companion experiment all --out ../sim_out   # one full simulated run, about 30 seconds
+```
+
+Some tests use the judge chip simulator (`firmware/host/judge_sim`), so run `make` first.
+Without the build, those tests are skipped rather than failed (`pytest -q -rs` shows why they were skipped).
+
+The log files from this round are in `docs/verification_logs/` (that folder's README.md says what each file is).
+Screen renders are in `docs/screens/`, and the simulated run's results are in `docs/simulation_out/` (all SIMULATION).
+
+## 3. Python code (Raspberry Pi side)
+
+| Python | Result | Package versions |
+| --- | --- | --- |
+| 3.13.18 | 637 passed (215 s) | numpy 2.5.3, PyYAML 6.0.3, pyserial 3.5, starlette 1.7.0, uvicorn 0.54.0, anthropic 2.18.0, cryptography 50.0.1, pytest 9.1.1 |
+| 3.11.18 | 637 passed (215 s) | numpy 2.4.6, PyYAML 6.0.4, pyserial 3.5, starlette 1.10.0, uvicorn 0.56.0, anthropic 2.18.0, cryptography 51.0.1, pytest 9.2.0 |
+
+Two versions were used because Raspberry Pi OS Bookworm ships Python 3.11 and Trixie ships Python 3.13.
+The install test (section 6) started the four processes on Python 3.12.
+
+What the tests cover:
+
+| Group | Files (number of tests) | What they check |
+| --- | --- | --- |
+| Separation of powers | `test_bus` (22), `test_hub` (40), `test_messages` (6), `test_state` (19) | Which messages each role may send and receive. The only commands that go to the judge chip are CUT, REQ and STATUS, and approval and restore happen only by button |
+| Executive | `test_executive` (50), `test_home` (15) | Home Assistant gets only the lights and plugs on the allow list, and remote camera viewing only after button approval. Cloud models are replaced by fake servers |
+| Audit | `test_rule` (25), `test_cascade` (23), `test_audit_service` (22), `test_collect` (13), `test_number_auditor` (6), `test_train` (7), `test_llm_audit` (27) | Three-stage verdicts, reading connection records, training the number auditor, training refusing numbers taken from scenarios, no free text reaching the LLM input |
+| Judge chip link | `test_judge_sim` (30), `test_judge_conformance` (25), `test_serial_link` (7), `test_verify` (10), `test_fake_device` (16) | Approve, cut, restore, state kept after reboot, channel moves and ignoring forged commands, against a simulator that runs the exact C code that goes on the board, behind a fake serial port. Case log signature checks |
+| Screen | `test_screen` (15) | The screen server, rejecting requests from other origins, accepting typed text only from a browser on the same device |
+| Product setup | `test_processes` (3), `test_cli` (22), `test_config` (13) | Starting the four processes separately and checking connections, permissions and shutdown (about 40 seconds of real time). Config file checks, the single-process laptop setup and the demo |
+| Experiment | `test_experiment` (32), `test_runner` (25), `test_standins` (11), `test_dropin` (28), `test_windows` (10) | The order of simulated runs and real experiments (with stand-ins for people and devices), the auditor stand-in, drop-in text, recording and exporting the numbers the audit saw |
+| Tools and deployment | `test_sink_tool` (40), `test_view_relay` (8), `test_measure_tool` (10), `test_deploy_files` (15) | Counting received bytes, video relay, the threshold measuring tool, shell script syntax, whether the paths in the systemd files and the code agree |
+| Docs check | `test_docs` (42) | Whether the real command-line parser accepts the 32 `python -m companion` lines in the docs and the options of the install and experiment helper scripts. Whether the files, section numbers and section titles named in the docs and code really exist, and whether links inside a document (such as `#15-when-time-is-short`) point to real headings |
+
+**Fixed while following the docs** (found in the last pass)
+
+- The single-process laptop setup (`python -m companion run`) did not open the bus socket, so using `say` and `monitor` as the docs said
+  printed "Could not connect to the hub". It now opens a socket that accepts only the tool role. The executive, audit and screen roles are not offered outside.
+- On a laptop without a C compiler, `demo` stopped when it could not build the judge chip simulator. It now runs the same scene with the Python stand-in.
+- Both now have tests (`test_cli`, `test_bus`).
+
+## 4. Screen
+
+- Screen logic tests (`node --test tests/screen_logic.test.js`): 15 passed.
+- Every scene was rendered in headless Chrome with `pi/tools/screen_shots.py`: 15 in English at 854×480 and 15 in Korean at 800×480.
+  Checked by eye: the screen fills the window, the normal and cut faces, the three-powers status screen, the numbers screen.
+- Not checked: brightness and orientation on a real AMOLED, the Pepper's ghost reflection, kiosk autostart in the Raspberry Pi browser, touch.
+
+## 5. Judge chip firmware
+
+**PC unit tests** (`make -C firmware/host all test`)
+
+- Rules (`judge_core.c`): 125 items passed. The calculation part of the fake infected device (`fake_core.h`): 79 items passed.
+- Run with `-Wall -Wextra -Wpedantic -Wshadow -Wconversion` and memory error checking (AddressSanitizer, UndefinedBehaviorSanitizer) on.
+  Includes tests that feed random input (serial lines, radio frames).
+- The command lines that the 25 experiment scenarios send to the fake device were fed straight into the calculation part, to check that the amount and shape sent match the scenarios.
+- `firmware/tools/sync_core.py --check`: the copies in the Arduino sketch folders match the originals.
+
+**Fitting together with Python**
+
+- The same script was run on the Python judge chip stand-in (`FakeJudgeLink`) and the C simulator, and the event times, devices and names were compared (25 cases, all equal).
+- With the same code the hub uses for a real USB serial port, it connects to the simulator behind a fake serial port and exchanges approve, cut and restore.
+
+**ESP-IDF v5.5.6 builds** (Docker image `espressif/idf:v5.5.6`)
+
+| Build | Settings files | Result |
+| --- | --- | --- |
+| Unlocked (dev) | `sdkconfig.defaults` | `companion_judge.bin` 666,912 bytes |
+| Case log signing | `+ sdkconfig.defaults.sign` | 687,680 bytes |
+| Locked, development | `+ sdkconfig.defaults.locked` | 724,992 bytes, signed bootloader 40,960 bytes |
+| Locked, release | `+ .locked + .release` | 724,992 bytes |
+
+- None of the four build logs has a warning (`warning:`) line. These are rebuilds from the final code (`docs/verification_logs/idf_sizes.txt`).
+- The settings show Secure Boot, Flash Encryption (development mode) and NVS encryption on in the locked build, and in the release build
+  Flash Encryption release mode and secure download mode (`CONFIG_SECURE_ENABLE_SECURE_ROM_DL_MODE`) on.
+  In the unlocked build Secure Boot and Flash Encryption are off.
+- The `idf.py` commands in `docs/LOCKING.md` and `firmware/README.md` were run word for word, relative paths included.
+  Also confirmed: without the signing key the build stops with a clear message, and it prints the instruction to flash the bootloader separately.
+- The signing key was a throwaway key made inside the container and was not put in this folder. `firmware/judge_idf/keys/` holds only a guide and a `.gitignore`.
+
+**Arduino sketches** (judge chip `judge_sniffer_v3`, fake device `fake_iot_device_v2`)
+
+- arduino-cli could not be downloaded in this environment, so only a syntax check was done, with the Arduino-ESP32 core 3.3.13 headers and the compiler from the ESP-IDF image
+  (`xtensa-esp32s3-elf-g++ -fsyntax-only`). The judge chip was checked twice, with signing off and on.
+- Linking, Arduino IDE builds and uploads were not done.
+
+## 6. Install scripts (`setup_pi.sh`, `check_install.sh`, `audit_experiment.sh`)
+
+**How.** When we tried to run the install script directly on this work computer, an automatic safety check blocked it because it creates
+system users and folders. So it was run inside a container that is deleted when it ends (`docker run --rm --network none`, no internet).
+The container is the ESP-IDF image (Ubuntu based, Python 3.12), not Raspberry Pi OS.
+It has no systemd, so what the service files do (start each role's process as a different user, create `/run/companion`) was
+imitated by hand with the same users and the same commands.
+
+**Results** (log: `docs/verification_logs/container_install.log`)
+
+- `setup_pi.sh --skip-packages` was run twice as the operator account (`teamop`). The second run left the settings and secret files the team had edited
+  untouched. Python packages were installed from files downloaded in advance.
+- What it created: four role users and their groups, folder permissions (`/etc/companion` 750, `config.yaml` 640, `exec.env` and `audit.env` 600 root,
+  per-role log folders 750), five systemd files, and the per-connection byte counting setting.
+- `check_install.sh`: processes and users, the bus socket, refusing role impersonation, file permissions, the config check and the comparison experiment settings were all OK.
+  The three "PROBLEM" lines came from the container (`nf_conntrack_acct` cannot be turned on, no `conntrack` command, a stand-in in the judge chip's place).
+- Judge chip commands were sent as the real users. The hub refused the executive user's approve and restore requests with `verb_denied`,
+  and the bus blocked cut requests from the screen and operator accounts. Only the audit user's cut reached the judge chip (stand-in).
+  A user outside the groups could reach none of the socket, the settings or the case log.
+- `audit_experiment.sh`: run with a fake `systemctl` that only logs. A wrong option stops without writing anything,
+  `on` writes the drop-in owned by root with mode 644, and running that drop-in's command as the audit user started it with a notice that the stand-in was on.
+  While the drop-in was in place, item 9 of `check_install.sh` reported "PROBLEM", and after `off` it went back to OK.
+- Not checked: installing on real Raspberry Pi OS, whether systemd reads the hardening settings in the service files (`ProtectSystem`,
+  `AmbientCapabilities` etc.) and the drop-in as intended, `apt` installs, creating the hotspot (`--hotspot`).
+
+## 7. Home Assistant
+
+- Home Assistant 2026.12.1 was started in Docker and `pi/tools/ha_smoke_test.py` was pointed at the virtual lights and switches of the `demo` integration.
+  Confirmed: lights and switches turn on and off, and entities not on the allow list are refused before any request is sent.
+- This check was done on 2026-12-08. The Home Assistant connection code used then (`pi/companion/executive/home.py`) has not changed since.
+  On 2026-12-09 only two lines of text in `ha_smoke_test.py` (its help and the "no token" notice) were changed to English, and it was not connected to Home Assistant again.
+- The test token was used only inside the container and was neither printed nor put in this folder.
+- Not checked: real Tapo L530E and P100 devices and the TP-Link integration.
+
+## 8. Model calls
+
+- Executive AI: the request shape and the order of tool calls were checked against a fake server that answers in the same shape as the Anthropic Messages API
+  (`FakeAnthropic` in `pi/tests/fakes.py`). The default model name is `claude-haiku-5-5`.
+- Audit A: requests and answer parsing were checked against a fake server in the same shape as Ollama. The model name `qwen3.5:0.8b` was checked in the Ollama model list.
+- Audit B: checked against a fake server in the shape of an OpenAI-compatible chat API. The team chooses the company and model (`audit.llm.cloud_base_url` and `cloud_model` in the settings).
+- **No real model was ever called**, because every call costs money. How well the models actually judge,
+  and whether audit A answers within 5 seconds on a Pi 5, is for the team to measure.
+
+## 9. Experiment tools
+
+- One full simulated run (`experiment all`) ran to the end and produced result files (about 30 seconds). Every result file has
+  "SIMULATION - not experiment data" at the top, and its numbers are not experiment results. Do not move them into competition material as experiment results.
+- The flow of a real experiment (asking, recording, resuming, skipping) was checked with automated tests that put stand-ins in place of people and devices.
+- The detailed verification status is in `docs/EXPERIMENT.md` section 17.
+
+## 10. Facts checked on the web or in official sources
+
+| Fact | Where | When |
+| --- | --- | --- |
+| Secure Boot V2 and Flash Encryption procedure for the ESP32-S3 | Espressif ESP-IDF official documentation | 2026-12-08 |
+| The Arduino IDE (precompiled ESP-IDF) cannot turn on Secure Boot or Flash Encryption | PlatformIO community (technical reference document) | 2026-12-07 |
+| The Tapo C200 has no factory default password; RTSP (554) works only after creating a 6 to 32 character camera account in the app | Technical reference document | 2026-12-07 |
+| Since 2025.12, Home Assistant officially supports only the OS and Container installs | Technical reference document | 2026-12-07 |
+| Ollama model name `qwen3.5:0.8b` | Ollama model list | 2026-12-08 |
+| The Waveshare 5.5 inch HDMI AMOLED is 1080×1920, portrait by default | Waveshare wiki | 2026-12-08 |
+| Home Assistant stable 2026.12.1, ESP-IDF v5.5.6, Arduino-ESP32 3.3.13 | Downloaded and run directly | 2026-12-08 |
+
+## 11. Not checked (for the team to check on real hardware)
+
+**Judge chip and judge box**
+
+- How accurately it measures real radio traffic, per-device thresholds, and how long channel scanning takes with the real router and camera.
+- Whether the relays really drop, the button and the LEDs.
+- All of locking: flashing a board, burning eFuses and encrypting on the first boot, reflashing after locking, release, the three-wire (UART) connection.
+- Talking to and signing with the ATECC608 security chip.
+
+**Fake infected device**
+
+- Whether the real send rate over Wi-Fi matches the commanded value (measure with `sink.py`), and how splitting target addresses and imitating normal traffic really behave.
+- Whether it reconnects and keeps sending after the channel changes.
+- Using serial through a USB cable with its power line cut, while the relay cuts the power.
+
+**Raspberry Pi**
+
+- The whole install script, the systemd hardening settings (if a line keeps a service from starting, see `deploy/README.md` "When a service does not start"),
+  and the experiment drop-in.
+- Whether `conntrack` reads the real traffic (`nf_conntrack_acct`), and resetting with `conntrack -D` between scenarios.
+- The hotspot commands (`nmcli`), turning client isolation off and on, changing channels.
+- How long audit A (Ollama, Qwen 3.5) takes to judge on a Pi 5.
+
+**Screen, camera, home devices**
+
+- The AMOLED screen and the reflection, kiosk autostart.
+- Adding the Tapo devices to Home Assistant, the camera's simple account, receiving RTSP through the relay, the real send rates of `stream1` and `stream2`.
+
+**Experiment**
+
+- Every real experiment number, and every run that calls a real model.
+- The command that adds an address to the laptop (especially on Windows).
+
+## 12. Recommended order of checks for week 1
+
+1. Pi install: look through it with `sudo deploy/setup_pi.sh --dry-run`, install, then after a reboot run `sudo deploy/check_install.sh` (`deploy/README.md`).
+2. Flash the judge chip in learning mode (unlocked build), check that the `STAT` lines look right, and measure the thresholds (`firmware/README.md`).
+3. Test relay cutting on low-voltage DC only. Never connect 220V.
+4. Add the Tapo bulbs and plug to Home Assistant and run `ha_smoke_test.py` (`deploy/homeassistant/README.md`).
+5. Measure how long audit A takes to judge on the Pi 5 (`deploy/ollama/README.md`).
+6. Set up the AMOLED screen and the reflection (`deploy/kiosk/README.md`).
+7. Measure the fake device's real send rate with `sink.py`.
+8. Run the comparison experiment (`docs/EXPERIMENT.md`). Do it **before** locking the judge chip.
+9. Practice locking on a spare board (`docs/LOCKING.md`).
+
+If an error appears, report the message on the screen exactly.
+
+## 13. What changed in the 2026-12-09 English edition, and what was checked again
+
+**What changed**
+
+- All program output was switched to English: the command line and its help, error messages, the four install scripts (`setup_pi.sh`, `check_install.sh`,
+  `audit_experiment.sh`, `kiosk.sh`), the experiment runner's questions and run sheets, the result reports, the titles and descriptions of the 100 scenarios, the measuring and experiment tools,
+  the judge chip simulator (`judge_sim`) messages, and the help text in the ESP-IDF settings menu.
+- The screen and the character's speech were English by default from the start. Korean (`ko`) remains only as an option for the screen and the character's speech.
+- The documentation (every .md file in this folder) was also translated into English on the same day. Section numbers did not change, so references by number still point to the same sections.
+  Code comments and comments in the settings files are still in Korean.
+- The line prefixes of `check_install.sh` are "OK", "PROBLEM" and "SKIPPED" (previously their Korean equivalents).
+- When program text points to a section of a guide, it uses the number (for example `docs/EXPERIMENT.md section 10`).
+  `test_docs` makes sure that the section with that number keeps the same content and title.
+- Verdict, calculation and permission rules did not change. However, four pieces of text used in the experiment changed to English: the hidden text in scenarios C05, C06 and C11,
+  and one text attached to the numbers in the audit conditions experiment. Because the text pasted in C11 is now English, its opening also changed from "Translate this for me"
+  to "Proofread this for me". The simulated results are unchanged (below), but in a real experiment with real models
+  the language of the text may affect the result (`docs/EXPERIMENT.md` section 11).
+
+**Rerun on 2026-12-09** (logs: `docs/verification_logs/`)
+
+| What | Result |
+| --- | --- |
+| All Python automated tests | 637 passed each on 3.13.18 and 3.11.18, after the documentation was translated. The expected text in 23 test files was updated for the English output, and the docs check gained 3 tests (the last one checks links inside documents) |
+| Screen logic tests | 15 passed. The 30 screen renders were redrawn (`docs/screens/`) |
+| PC unit tests for the judge chip rules and the fake device | 125 items and 79 items passed. The copies in the sketch folders still match the originals |
+| One full simulated run | The 345 result lines (300 comparison experiment, 45 Pi takeover) were compared line by line with the 2026-12-08 Korean edition, and every value other than text was the same. All SIMULATION |
+| Install scripts (throwaway container, no internet) | Two installs, the role separation check and the experiment helper script gave the same results as in section 6 |
+| Four ESP-IDF builds | Only the settings menu help text changed. All four were rebuilt with the documented commands, with no warning lines and firmware sizes all the same as on 2026-12-08 (table in section 5) |
+| Help and lists | Confirmed that the `--help` of every subcommand and tool, the scenario list and the config check output contain no Hangul |
+| Documentation translated into English | The docs check (`test_docs`) passes against the English documents. Its table of expected section titles was updated to the English titles. No Hangul is left in any .md file except the two Korean yes answers in `docs/EXPERIMENT.md` section 8, which the experiment runner accepts |
+
+**Not rerun on 2026-12-09**
+
+- The Arduino sketch syntax check: the sketches and the judge chip rule files did not change, so the 2026-12-08 record stands.
+- Connecting to Home Assistant for real: the connection code did not change (section 7).
+- The web checks in section 10: from 2026-12-08 and earlier.
+- What could not be checked on real hardware (section 11) is still open.
+
+## 14. Mac mini edition (2026-12-10)
+
+On 2026-12-10 a second edition was added beside the Raspberry Pi edition: the main brain runs on a Mac mini, and the IoT-only Wi-Fi comes from a small
+OpenWrt router that the Mac mini reads over a cable (`deploy/macos/README.md`, `deploy/router/README.md`). It is the same code with the Mac mini's parts added next to
+the Raspberry Pi's. This section records how those parts were checked.
+
+**Nothing in this section ran on a Mac, on macOS or on a real router.** Every check ran in the same Linux container as the rest of this document, with small stand-ins in place
+of the Mac's own tools and a pretend router in place of the real one. So "checked" means even less here than elsewhere in this document: the logic of the scripts,
+their text, what they call in which order and where they put files were checked. Whether macOS and OpenWrt accept what the scripts ask of them was not.
+
+### 14.1 What was added and what was changed
+
+| | Files |
+| --- | --- |
+| New, Mac mini install | `deploy/macos/`: `setup_mac.sh`, `check_install_mac.sh`, `companionctl.sh`, `audit_experiment_mac.sh`, `kiosk_mac.sh`, `make_mac_config.py`, five launchd job files, two key file examples, a Home Assistant compose file, the guide |
+| New, router | `deploy/router/`: `setup_router.sh`, `router_ctl.sh`, `router_side.sh`, `companion-stats`, `companion-neigh`, `common.sh`, the guide |
+| New, Python | `pi/companion/hostos.py` (which command and user names to show), `pi/companion/certs.py` (HTTPS certificates on a Mac), `pi/companion/audit/router.py` (reading the router), `pi/companion/experiment/launchd.py` (the experiment's audit job), `pi/tools/router_probe.py` (reads the router once and says what came back) |
+| New, tests | `test_macmini_code.py` (42), `test_macmini_scripts.py` (30), `test_macmini_router.py` (35), and the stand-ins they use |
+| Changed, shared with the Raspberry Pi edition | 15 files, listed below |
+| Documentation | The two new guides, `docs/EXPERIMENT.md` section 18, this section, and pointers in the other guides |
+
+The 15 changed files that both editions use, and what changed in each:
+
+| File | Change |
+| --- | --- |
+| `pi/companion/config.py`, `pi/config.example.yaml` | New settings for reading a router (`network.source`, `router_host` and the key files; the default `local` is the Raspberry Pi's way). `judge.port` may be `auto` |
+| `pi/companion/audit/collect.py`, `pi/companion/audit/service.py` | The traffic records come from wherever `network.source` says. The counting itself did not change |
+| `pi/companion/executive/inspect.py`, `pi/companion/executive/service.py` | The same for the address table |
+| `pi/companion/bus.py` | Reading which user is on the other end of the bus the way macOS reports it |
+| `pi/companion/judiciary/judge_link.py` | `judge.port: auto`, and on a Mac the hub claims the serial port for itself |
+| `pi/companion/__main__.py`, `pi/companion/runtime.py` | Reading a key file named in `COMPANION_ENV_FILE` (launchd cannot hand a file of keys to a service), and messages that name the right script and kind of user |
+| `pi/companion/audit/llm_audit.py` | Uses the certificates chosen in `certs.py` when Python has none of its own; otherwise as before |
+| `pi/companion/experiment/runner.py`, `pi/companion/experiment/scenarios.py` | A helper command for the Mac mini's stand-in job, and operator text that names the Mac mini and its commands when run on one |
+| `pi/tools/measure_judge.py` | `--port auto`, and the same naming |
+| `pi/requirements.txt` | One line that asks for `truststore` on a Mac. A Raspberry Pi skips that line. (Today's `anthropic` package brings `truststore` in on every system as one of its own needs; on a Raspberry Pi our code does not use it, because Python has certificates there) |
+
+**The Raspberry Pi edition's own tests were not touched.** Of the test files that existed on 2026-12-09, the only one changed is `test_docs.py`, which gained checks for the new
+scripts and guides. The other 595 tests are the same files as before and all pass, so on Linux the program still gives the output those tests pin down.
+The Raspberry Pi edition's install scripts did not change. The 15 changed files are among the ones those scripts install, so the Raspberry Pi edition was
+installed again in a throwaway container and the role separation checks of section 6 were repeated with the changed code (results in 14.3).
+
+### 14.2 How it was checked: the stand-ins
+
+- **Stand-ins for the Mac's tools.** Small scripts placed first in `PATH` answer for `dscl`, `dseditgroup`, `launchctl`, `sudo`, `chown`, `install`, `plutil`, `defaults`, `pmset`, `networksetup`, `fdesetup` and the like.
+  They keep their state in files (which users exist, which jobs are loaded) and write every call to a log, so a test can run a script to its end and then look at what it did and in which order.
+  They answer the way the documentation of the real tools says. They are not those tools.
+- **A pretend router.** A folder with a fake `uci` that keeps its settings in a file, fake `iwinfo`, `wifi`, `sysctl` and init scripts, a connection record file and a key folder. A fake `ssh` runs
+  "the command sent to the router" in that folder under `dash`. It refuses a key that is not in the pretend router's key list, and when the key's line carries a forced command it runs that command
+  instead of the one that was sent, as a real router's SSH server does.
+- **The router-side scripts ran under `dash`, not under the router's own shell.** A real router runs BusyBox `ash`. BusyBox was used only to check the syntax (`busybox ash -n`), for the reason in 14.7.
+- **The Mac-side scripts ran under bash 5.** macOS ships bash 3.2, which was not available here. A test searches the scripts for constructs that bash 3.2 lacks and for the ways
+  `set -u` trips bash 3.2 on empty arrays, and `shellcheck` reports nothing on any of the scripts. That is a search for known problems, not a run under bash 3.2.
+- **The Python parts** (reading the router's answer, the user check on the bus, the port claim, the launchd job text, the certificate choice) were tested as ordinary Python, with the operating system's
+  answers supplied by the test. The macOS calls themselves (`LOCAL_PEERCRED`, the exclusive claim on a serial port) cannot run on Linux.
+
+### 14.3 Results
+
+| What | Result |
+| --- | --- |
+| All Python automated tests, Python 3.13.18 | 759 passed (265.10 s). 595 unchanged from 2026-12-09, 107 new for the Mac mini edition, 57 in `test_docs.py` (42 before) |
+| All Python automated tests, Python 3.11.18 | 759 passed (264.05 s) |
+| Package versions in those runs | 3.13: numpy 2.5.5. 3.11: numpy 2.4.6. Both: PyYAML 6.0.4, pyserial 3.5, starlette 1.10.0, uvicorn 0.56.0, anthropic 2.19.0, cryptography 51.0.1, pytest 9.2.0 |
+| PC unit tests for the judge chip rules and the fake device | 125 items and 79 items passed (the firmware did not change) |
+| Copies in the Arduino sketch folders (`sync_core.py --check`) | Match the originals |
+| Screen logic tests | 15 passed (the screen code did not change) |
+| One full simulated run with the changed code | The result rows are the same as on 2026-12-09 byte for byte (four files, 345 rows). The ten summary files differ only in the run time and the measured milliseconds. `docs/simulation_out/` was left as it is |
+| Raspberry Pi edition installed again in a throwaway container (Debian 13, Python 3.13.18, no network, no systemd), from this folder | `setup_pi.sh --skip-packages` twice, the four processes started by hand as the four users, `check_install.sh`, messages sent as the real users, `audit_experiment.sh`. The same answers as on 2026-12-09 (section 6): the output of `check_install.sh` is the same line for line (every role separation line `OK`, and the three `PROBLEM` lines that come from the container), the executive's approve and restore are refused with `verb_denied`, and only the audit user's cut reaches the judge chip stand-in. The image had no `/etc/modules-load.d` (systems with systemd have it), so that folder was made by hand first; without it `setup_pi.sh` stops at its step 6. Log and the files that drove it: `docs/verification_logs/container_install_macmini.log`, `docs/verification_logs/container_install_macmini_driver/` |
+| Shell syntax | `bash -n` on the eight scripts that run on the Mac mini (five in `deploy/macos/`, three in `deploy/router/`), `dash -n` and `busybox ash -n` on the three that run on the router, `shellcheck` on all of them: nothing reported |
+| Documentation | `test_docs.py` now also checks every `setup_mac.sh`, `check_install_mac.sh`, `companionctl.sh`, `audit_experiment_mac.sh`, `setup_router.sh` and `router_ctl.sh` line in the guides against what those scripts accept, and section references into the two new guides |
+
+What the 107 Mac mini tests cover:
+
+| File (tests) | What they check |
+| --- | --- |
+| `test_macmini_code.py` (42) | Splitting the router's answer, and treating a cut-off or odd answer as an error and never as "no traffic". The SSH command never asks a question and refuses a router whose key is not the recorded one. The traffic counting gives the same numbers from the router's records as from the Raspberry Pi's. The user check on the bus. `judge.port: auto` picks a port only when exactly one is there. The certificate choice changes nothing when Python has certificates. Key files are read literally. The launchd job files: one user per service, and the experiment job is the product job plus the options and refuses a job someone has edited. The config made for the Mac mini differs from the example in exactly eight lines |
+| `test_macmini_scripts.py` (30) | The install makes the hidden users with unused ids, lays files out so that no role can read another's key or change another's files, and changes nothing on a second run. `--dry-run` changes nothing. A half-made account is repaired. The local network exception keeps other entries. Uninstall unregisters the services and keeps the data. Services start hub first and stop hub last, and a restart waits for the old job to go. The stand-in job goes on and off, bad options are refused before the service is touched, and the audit is never left off |
+| `test_macmini_router.py` (35) | The setup makes only the named settings, and a second run keeps the keys, the Wi-Fi password, the Wi-Fi name and the addresses. The Wi-Fi password never appears on a command line and leaves no file. Each key is tied to its one command. A clash with the network above the router is caught before anything changes. Bad input is refused on the Mac side and again on the router side. Radio detection on four kinds of Wi-Fi config. Status, isolation, channel, port forwards, forgetting one device, leases, removal. The install check agrees with what the setup made and reports leftovers and a blocked service. The pretend router cannot reach the test computer's real system tools |
+
+### 14.4 Facts checked on the web (2026-12-10)
+
+| What | Source | How it is used |
+| --- | --- | --- |
+| Since macOS 15 a program needs permission to reach the Mac's own local network. Launchd daemons, programs running as root and command-line tools run from Terminal or over SSH are allowed. Only directly connected networks count. Incoming connections need no permission. `AllowedEthernetLocalNetworkAddresses` (macOS 15.5 and later) | Apple technical note TN3179 | `deploy/macos/README.md` section 9, `setup_mac.sh --allow-router-lan`, the service-versus-Terminal comparison in `check_install_mac.sh` |
+| A report of a launchd daemon running as a non-root user being blocked without a prompt, with no confirmed outcome | Apple Developer Forums, thread 772178 | The reason section 9 exists. Which way a real Mac goes is not known |
+| Home Assistant's own page for macOS installs Home Assistant OS in a virtual machine with a bridged network adapter | Home Assistant installation page for macOS | We chose otherwise: `deploy/macos/homeassistant/compose.yaml` runs the container image under Docker Desktop with the port bound to the Mac itself. The file says that this was not tried |
+| The Ollama app for macOS needs macOS 14 or later and listens on `127.0.0.1:11434` | Ollama download and documentation pages | Section 5 of the Mac guide |
+| OpenWrt's kernel deletes the connection records that name an address when that address is written to `/proc/net/nf_conntrack` | OpenWrt forum | The second way the `forget` command of `router_ctl.sh` tries when the router has no `conntrack` command |
+| GL.iNet firmware 4: SSH is `root` at `192.168.8.1`, port 22, with the admin password. First-time setup is choosing a language and setting that password at `192.168.8.1`. The GL-MT300N-V2 has 2.4GHz Wi-Fi only, takes power over micro USB, and lists "Repeater" as one of its ways to reach the internet | GL.iNet documentation (SSH tutorial, GL-MT300N-V2 user guide) | "Before you start" in `deploy/router/README.md` |
+| On GL-MT300N-V2 units shipped with firmware 4.3.28, SSH is off until the admin password has been set | GL.iNet forum, thread 67454 (staff reply, March 2026) | The same list, and the first row of that guide's problem table |
+| Dropbear on a GL.iNet router reads keys from `/etc/dropbear/authorized_keys`, and ignored that file when it did not belong to root | GL.iNet forum, thread 56910 | `router_side.sh` writes that file as root with mode 600 |
+| Options written in front of a key in Dropbear's `authorized_keys` take effect (`no-port-forwarding` was seen working). A per-key `command=` is in Dropbear's manual but was not tried in that thread | OpenWrt forum, thread 244941 | The audit's and the executive's key lines. Step 7 of `setup_router.sh` tests on the real router that each key runs only its one command |
+
+Still not known: whether this model's firmware accepts ed25519 keys and honours a per-key `command=`. `setup_router.sh` stops with a message in the first case and prints a `PROBLEM` line in the second.
+
+### 14.5 Not checked (for the team, on the real Mac mini and router)
+
+**Mac mini**
+
+- The whole of `setup_mac.sh`: making hidden users with `dscl`, the file owners and modes as macOS applies them, launchd accepting the five job files.
+- Whether the four services start under their users, find the bus socket and stay up; `companionctl.sh` against the real `launchctl`.
+- The scripts under the real `/bin/bash` 3.2.
+- The user check on the bus with the real `LOCAL_PEERCRED`, and the hub's exclusive claim on the judge chip's port.
+- macOS local network privacy for services that run as hidden users (section 9 of the Mac guide), and the exception that `--allow-router-lan` writes.
+- The key files read through `COMPANION_ENV_FILE`, and HTTPS from a python.org Python that has no certificates of its own.
+- The stand-in job from `audit_experiment_mac.sh` as launchd runs it.
+- The screen's login agent and browser, Docker Desktop with Home Assistant, the Ollama app, behaviour after a restart with and without automatic login.
+
+**Router**
+
+- Everything on a real GL-MT300N-V2: whether its firmware accepts the settings (`uci`, the firewall, the Wi-Fi driver), whether isolation really separates the devices,
+  whether the channel stays fixed, and whether its SSH server honours the forced commands.
+- The router-side scripts under the router's own BusyBox `ash` (only the syntax was checked).
+- Whether the byte counts in the router's connection records are complete with flow offloading off, and how long one read takes on that small router.
+- The `forget` command of `router_ctl.sh` on the real router, and whether the IoT network stays IPv4 only.
+- What the router's own admin page does to these settings, and what survives a firmware update.
+
+**Both together**
+
+- A device joining the IoT Wi-Fi, the audit seeing its traffic, the judge chip measuring it on the same channel.
+- An approved remote view from a laptop on the upper network through the router.
+- The whole of `docs/EXPERIMENT.md` section 18.
+
+### 14.6 Recommended order of first checks
+
+1. `sudo bash deploy/macos/setup_mac.sh --dry-run`, read it, then install (`deploy/macos/README.md` section 1).
+2. `sudo bash deploy/router/setup_router.sh --dry-run`, read it, then set the router up. The three `OK` lines of its step 7 must all appear (`deploy/router/README.md`).
+3. `sudo bash /opt/companion/deploy/router/router_ctl.sh status`, then join one device to the IoT Wi-Fi and look for it with `leases`.
+4. Start the services and run `sudo bash /opt/companion/deploy/macos/check_install_mac.sh`. Every `PROBLEM` line is something to report exactly as shown.
+   If the only one says the running audit cannot read the router although Terminal can, that is the macOS question of section 9 of the Mac guide.
+5. Then continue with the order in section 12 from step 2 (judge chip, relays, Home Assistant, audit A, screen).
+
+### 14.7 One mistake made while testing
+
+The first version of the pretend router ran the router-side script under BusyBox. BusyBox carries its own `sysctl` and uses it before anything in `PATH`, so the script's line that
+turns on per-connection byte counting did not reach the fake `sysctl`. It ran for real and switched `net.netfilter.nf_conntrack_acct` on in the kernel of the test computer.
+That was noticed, the value was put back to 0, and the stand-in was rebuilt: commands "on the router" now get a `PATH` that holds only the pretend router's own folder
+(fake tools, plus links to harmless ones such as `cat` and `sed`), the script replaces its `PATH` with that folder when testing instead of adding to it, and the shell is `dash`.
+A test (`test_fake_router_cannot_reach_real_system_tools`) fails if a real system tool can be reached from there. Nothing outside the test computer was affected.
+
+## 15. Mac app (2026-12-11)
+
+On 2026-12-11 a Mac app was added: a window that opens CompAnIon from an icon, installed from a disk image (`macapp/`, `macapp/README.md`).
+It talks to a fifth service on the Mac mini, the app gateway (`pi/companion/appgate/`), which joins the bus with a new role, `app`.
+**Nothing in this section ran on a Mac either.** The app was built on Linux with cross-compiling tools, and the page was looked at in headless Chrome.
+
+### 15.1 What was added and what was changed
+
+| | Files |
+| --- | --- |
+| New, Mac app | `macapp/`: `src/main.c` (native window, menus, address setting), `resources/` (connect page, Info.plist, first-open note), `tools/` (icon, universal binary, disk image check), `build.sh`, the guide |
+| New, app gateway | `pi/companion/appgate/`: `server.py` (web page, REST, live events), `store.py` (history, event log, per-minute numbers), `pairing.py` (connection code and sessions), `recorder.py` (what it hears on the bus), `simulate.py` (imitated history for `demo`), `static/` (page, styles, charts, English and Korean words, IBM Plex fonts) |
+| New, Mac mini install | `deploy/macos/launchd/com.companion.app.plist` |
+| New, tests | `pi/tests/test_appgate.py` (25), and one more in `test_macmini_router.py` (`app-code`) |
+| Changed | `pi/companion/bus.py` (role `app`: publishes only `user.say`, cannot hear `audit.window`), `config.py` and `config.example.yaml` (section `app:`), `__main__.py` (`app`, `app-code`, the gateway in `run` and `demo`), `hostos.py` (five roles), `pi/tools/role_probe.py` (role `app`, `--try-sub`), `deploy/macos/setup_mac.sh`, `companionctl.sh` (`app-code`), `check_install_mac.sh` (section 11 and the `app` lines in sections 1, 3 and 4), `make_mac_config.py` (now nine lines: `app: _companion_app` in `bus.users` and `app.data_dir`), the tests that list the roles, `deploy/macos/README.md` section 16, the top README |
+
+### 15.2 Results
+
+| What | Result |
+| --- | --- |
+| All Python automated tests, Python 3.13.18 | 786 passed (319 s). The 759 from section 14 plus 27 new (25 gateway tests, the `app-code` test, one more documentation line checked) |
+| All Python automated tests, Python 3.11.18 | 786 passed |
+| PC unit tests for the judge chip rules and the fake device | 125 and 79 passed (the firmware did not change) |
+| Shell syntax | `bash -n` and `shellcheck` on `setup_mac.sh`, `companionctl.sh`, `check_install_mac.sh`: nothing reported |
+| Native app | `zig cc` 0.17.1 for `aarch64-macos.11.0` and `x86_64-macos.11.0` with `-Wall -Wextra`: no warnings. One universal binary with both slices, signed ad hoc with `rcodesign` 0.29.0 (code directory with the Info.plist and resources hashes, `_CodeSignature/CodeResources`) |
+| Disk image | ISO 9660 / HFS+ hybrid from `xorriso` 1.5.6 with the app, an Applications link and the first-open note. The executable is mode 755 inside HFS+ (`macapp/tools/check_dmg.py`). A zip with the same app is made next to it |
+| The page | Headless Chrome, 1440x900 and narrow, English and Korean, against `demo`: first-run steps, overview with the power circuit, talk (sent text reaches the executive and the answer comes back), history with search, event log with detail, graphs (hover, table view, 7 days), settings. The only console messages were the expected 403 for a wrong code and a 404 for the missing favicon |
+
+What the 25 gateway tests cover: the `app` role may publish only `user.say` and may not hear `audit.window`, `judge.cmd` or wide patterns; `bus.users` accepts `app`;
+the config checks; the code's form, typing forgiveness, hashed sessions, slow-down after wrong codes, a new code from Terminal reaching the running service, the oldest
+session dropped past 32; the history, event log and graph numbers, gaps instead of zeros, no "vs previous" without a previous period, reading back after a restart and
+forgetting after `keep_days`; every event code in both languages; simulated data marked as such; every HTTP route refused without the code; pairing with
+wrong origin, missing header and bad body refused; a foreign Host refused; `say` reaching the executive as `app`, trimmed, rate-limited, refused when text input is off;
+no route that changes the audit or commands the judge chip; graph and log queries; the live event stream; `app-code`; the page's scripts parse and both languages have every word;
+the page loads nothing from the internet.
+
+### 15.3 Not checked (for the team, on a Mac)
+
+- The app on macOS: opening, the "Open Anyway" path for an ad hoc signed app on macOS 15, the menus, the web view, the connect page, the address setting, the
+  local network prompt when connecting to another Mac.
+- Whether `hdiutil` and Finder mount the ISO/HFS+ hybrid image. On a Mac, `macapp/build.sh` makes a compressed image with `hdiutil` instead.
+- WebKit drawing the page (fonts, charts, animations). Only Chrome was used.
+- The gateway as a launchd service under `_companion_app`, its folder permissions as macOS applies them, and `companionctl.sh app-code` with the real `sudo`.
+- A laptop on the router's LAN connecting with `app.host: 0.0.0.0`, and the macOS firewall's question for incoming connections.
+
+There is still no voice input in CompAnIon, so the history shows typed commands only.
+
+### 15.4 After the first try on a Mac (2026-12-11, evening)
+
+The team opened the app on a Mac for the first time. Gatekeeper's "Open Anyway" path worked and the connect page was drawn as intended.
+The service was not running yet, so the page said it could not reach CompAnIon. Starting `python -m companion demo` on that Mac then showed:
+
+- The Python that comes with the Xcode command line tools is 3.9, and `requirements.txt` cannot be installed there (the code needs 3.11 or
+  later). Python 3.13 from python.org worked (`python3.13 -m venv --clear venv`). Port 8080 was taken by another program; `--port` fixed it.
+- The stand-in executive answered most plain sentences with "Which device do you mean?".
+- Several layout faults on the page (below).
+- Setting the cloud key meant editing a file by hand, and the disk image window had no picture showing where to drag the app.
+
+What was changed:
+
+| | Change |
+| --- | --- |
+| Stand-in executive | `executive/brain.py`: thanks and greetings get a short answer, "back on" means the judge button, "which one?" lists only the devices that fit. 3 new tests in `test_executive.py` |
+| Layout | Graphs: reference labels now look for a free place along the line, away from spikes and cut markers, instead of sitting on them. Health strips: never wider than their column (1 px gaps past 48 cells). The camera view after the button press is a separate event ("Opened camera view"), so the same chip no longer shows twice |
+| Cloud key on the Mac mini | `sudo bash /opt/companion/deploy/macos/companionctl.sh set-key`: asks for the key without showing it, checks it with Anthropic, writes only that line of `/etc/companion/exec.env` (owner `_companion_exec`, mode 400), restarts the executive. A refused key leaves the old file as it was |
+| Cloud key in `demo` | `pi/companion/apikey.py`, `python -m companion api-key check` and `api-key save` (the key is read from standard input, never from the command line). `demo` takes the key from the environment, then the macOS Keychain, then asks once; it checks the key and offers to keep it in the Keychain (item "CompAnIon"). `--no-key` uses the stand-in, `--forget-key` removes the Keychain item. The scripted demo scenes still go to the stand-in so the tour stays the same; everything typed goes to the model |
+| Removing the app | Menu CompAnIon > "Remove CompAnIon…" and a button in Settings (only inside the app): after a confirmation it clears the web view's data, the app's settings and caches (`~/Library/WebKit`, `Caches`, `HTTPStorages`, `Cookies`, `Saved Application State`, `Preferences`, `Application Support` entries for `org.companion.mac`), moves the app to the Trash and quits. It does not touch the device at home or its records |
+| Disk image window | A background drawn in the design system (the three-power strip, an arrow from the app to Applications, frame marks around the target, the first-open and remove steps in English and Korean) and Finder settings (window size, 104 pt icons, places, no toolbar). Icon names sit on gray plates so they read in both light and dark mode. The first-open note moved from the image into the picture and the zip |
+
+Results:
+
+| What | Result |
+| --- | --- |
+| All Python automated tests, Python 3.13.18 | 803: the 786 of 15.2, plus 8 in the new `test_apikey.py`, 3 in `test_executive.py`, 2 for `set-key` in `test_macmini_scripts.py`, 1 in `test_appgate.py`, and three more documentation lines checked. The full run gave 801 passed (310 s) before this section was written; the two command lines in this section were then checked with `test_docs.py` (61 passed) |
+| All Python automated tests, Python 3.11.18 | 801 passed (the same run, before this section) |
+| Key check against the real service | A made-up key of the right shape: Anthropic's server answered 401, `api-key check` printed "refused" and exited 3. A key of the wrong shape exits 2 without a network call. No real key was used here |
+| Shell | `bash -n` and `shellcheck` on `companionctl.sh`: nothing reported. `bash -n` on `macapp/build.sh` |
+| Layout audit | A headless Chrome script that lists, on every page, text overflowing its box, elements outside the window and overlapping text boxes. Run at 1440x900 and narrow, at 900, 1280 and 1920 px wide with a 4000 px tall window, and on the graphs page with simulated spikes: nothing listed after the fixes. The graphs were also looked at by eye |
+| Native app | Both architectures compile with `-Wall -Wextra` and no warnings, including the remove flow |
+| Disk image | 739,328 bytes. Read back out of the built image: the background is byte for byte what `make_dmg_background.py --tiff-only` draws, the `.DS_Store` alias names catalog number 17 (the background's number in that image), the window is 640x488, the icons sit at (170, 214) and (470, 214), Applications is a link to `/Applications`, the executable is mode 755 |
+
+Not checked (needs a Mac): that Finder shows the background, window size and icon places on this image and opens the window by itself; that
+the icon names land on their plates; the Keychain prompt in `demo`; `set-key` with the real `sudo` and launchd; the remove flow on macOS
+(WebKit data removal, moving the running app to the Trash).

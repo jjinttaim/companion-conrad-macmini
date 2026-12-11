@@ -1,0 +1,6 @@
+/* 권한을 물을 때 나오는 글 */
+"NSMicrophoneUsageDescription" = "목소리로 행정 AI 에게 말할 때 마이크를 써요. 소리는 저장하거나 보내지 않아요.";
+"NSSpeechRecognitionUsageDescription" = "말한 것을 글로 바꿔 행정 AI 에게 보내요. 기본으로 이 아이폰 안에서만 알아들어요.";
+"NSCameraUsageDescription" = "맥미니에 뜬 연결 QR 코드를 찍을 때만 카메라를 써요. 사진은 저장하지 않아요.";
+"NSLocalNetworkUsageDescription" = "집 네트워크에 있는 내 CompAnIon(맥미니)과 연결해요.";
+"CFBundleDisplayName" = "CompAnIon";

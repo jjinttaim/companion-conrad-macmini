@@ -1,0 +1,37 @@
+[
+ {
+  "name": "living",
+  "label": "Living room camera",
+  "kind": "camera",
+  "can_cut": true,
+  "thresh_bps": 50000
+ },
+ {
+  "name": "fakeplug",
+  "label": "Test plug",
+  "kind": "fake_plug",
+  "can_cut": true,
+  "thresh_bps": 5000
+ },
+ {
+  "name": "door",
+  "label": "Front door camera",
+  "kind": "camera",
+  "can_cut": true,
+  "thresh_bps": 50000
+ },
+ {
+  "name": "desk_plug",
+  "label": "Desk plug",
+  "kind": "plug",
+  "can_cut": false,
+  "thresh_bps": 20000
+ },
+ {
+  "name": "desk_lamp",
+  "label": "Desk lamp",
+  "kind": "light",
+  "can_cut": false,
+  "thresh_bps": 50000
+ }
+]

@@ -13,3 +13,11 @@ build/companion-code-2026-12-11-macapp/firmware/host/test_core
 build/companion-code-2026-12-11-macapp/firmware/host/test_fake
 # the unpacked app is inside CompAnIon.dmg and CompAnIon-mac.zip
 build/companion-code-2026-12-11-macapp/macapp/dist/CompAnIon.app/
+build/companion-code-2026-12-12-ios/firmware/host/judge_sim
+build/companion-code-2026-12-12-ios/firmware/host/test_core
+build/companion-code-2026-12-12-ios/firmware/host/test_fake
+build/companion-code-2026-12-12-ios/macapp/dist/CompAnIon.app/
+# Xcode 이 만드는 것 (iPhone 앱)
+build/companion-code-2026-12-12-ios/ios/build/
+xcuserdata/
+*.xcuserstate

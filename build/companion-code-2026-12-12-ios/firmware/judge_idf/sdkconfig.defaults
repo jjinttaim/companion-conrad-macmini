@@ -1,0 +1,20 @@
+# 공통 설정 (잠그지 않은 개발용 빌드). 잠금 설정은 sdkconfig.defaults.locked 를 덧붙입니다.
+CONFIG_IDF_TARGET="esp32s3"
+
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# Secure Boot 를 켜면 부트로더가 커지므로 파티션 표를 뒤로 미뤄 둡니다 (두 빌드가 같은 배치를 쓰도록)
+CONFIG_PARTITION_TABLE_OFFSET=0x10000
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# 시리얼에는 판사 칩의 줄(STAT, EVENT ...)만 나오도록 로그를 줄입니다
+CONFIG_LOG_DEFAULT_LEVEL_WARN=y
+CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y
+
+# 판사 칩은 와이파이에 접속하지 않습니다. 엿듣기만 하므로 저장할 와이파이 설정이 없습니다
+CONFIG_ESP_WIFI_NVS_ENABLED=n
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=64
+
+# 주 루프가 5ms 마다 돌 수 있게
+CONFIG_FREERTOS_HZ=1000

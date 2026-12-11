@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CompAnIon</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- 아이콘: 24 격자, 선 굵기 1.75, 끝은 둥글게 (디자인 시스템과 같은 규칙) -->
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h10A1.5 1.5 0 0 1 16 7.5v6a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 3 13.5z"/><path d="M16 9.5l5-2.5v7l-5-2.5"/><path d="M9.5 15v3.5M6 20h7"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/></symbol>
+  <symbol id="i-radio-wave" viewBox="0 0 24 24"><path d="M12 19.5h.01"/><path d="M8.6 16a5 5 0 0 1 6.8 0"/><path d="M5.2 12.5a10 10 0 0 1 13.6 0"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/></symbol>
+  <symbol id="i-approve-button" viewBox="0 0 24 24"><rect x="3" y="15" width="18" height="5" rx="1.5"/><path d="M7.5 15v-2.5a4.5 4.5 0 0 1 9 0V15"/><path d="M12 3v3"/></symbol>
+  <symbol id="i-numbers" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M6.5 16v-4M11.5 16V6M16.5 16V9.5"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.6a2 2 0 0 1 3.4 0l7.6 13A2 2 0 0 1 19.6 20.6H4.4a2 2 0 0 1-1.7-3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-power-off" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M8.2 14.2a6 6 0 1 1 7.6 0c-.5.5-.8 1.1-.8 1.8H9c0-.7-.3-1.3-.8-1.8z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+</svg>
+
+<!-- 캐릭터 얼굴: 왼눈은 행정(초록), 오른눈은 감사(보라), 입은 사법의 승인 버튼(흰색) -->
+<template id="t-face">
+  <svg class="face" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+    <rect class="f-face" x="4" y="6" width="56" height="44" rx="12"/>
+    <g class="f-open">
+      <g class="f-eye"><circle class="f-e1" cx="23" cy="26" r="5"/></g>
+      <g class="f-eye"><circle class="f-e2" cx="41" cy="26" r="5"/></g>
+    </g>
+    <g class="f-flat">
+      <rect class="f-e1" x="17" y="24.5" width="12" height="3" rx="1.5"/>
+      <rect class="f-e2" x="35" y="24.5" width="12" height="3" rx="1.5"/>
+    </g>
+    <rect class="f-bar" x="24" y="36" width="16" height="5" rx="2.5"/>
+    <rect class="f-face" x="26" y="53" width="12" height="5" rx="2.5"/>
+  </svg>
+</template>
+
+<main id="stage" data-view="home" data-mood="calm">
+
+  <!-- 얼굴만 크게: 페퍼스 고스트 홀로그램용 -->
+  <section id="v-face" class="view v-face">
+    <div class="face-slot"></div>
+    <p id="face-text" class="face-caption" role="status" aria-live="polite"></p>
+    <div id="face-press" class="press" hidden><i aria-hidden="true"></i><span><b></b><span></span></span></div>
+  </section>
+
+  <!-- 홈: 캐릭터, 한 문장, 기기 상태. 상자도 숫자도 없다 -->
+  <section id="v-home" class="view v-home">
+    <div class="brand" aria-label="CompAnIon">Comp<em>A</em>n<em>I</em>on</div>
+    <div class="mid">
+      <div class="face-slot"></div>
+      <div class="msg">
+        <p id="home-text" class="speech" role="status" aria-live="polite"></p>
+        <div id="home-press" class="press" hidden><i aria-hidden="true"></i><span><b></b><span></span></span></div>
+      </div>
+    </div>
+    <div id="home-strip" class="strip"></div>
+  </section>
+
+  <!-- 삼권 상태: 권력마다 낱말 하나, 그리고 기기로 가는 선 -->
+  <section id="v-powers" class="view v-powers">
+    <div class="p-top">
+      <div class="p-who"><div class="face-slot"></div><span id="p-text"></span></div>
+      <div id="p-badge" class="p-badge"></div>
+    </div>
+    <div id="p-exec" class="br exec">
+      <div class="br-head"><span class="br-name"></span><svg class="ic" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield-check"/></svg></div>
+      <div class="br-word"></div>
+    </div>
+    <div id="p-audit" class="br audit">
+      <div class="br-head"><span class="br-name"></span><svg class="ic" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-numbers"/></svg></div>
+      <div class="br-word"></div>
+    </div>
+    <div id="p-judge" class="br judge">
+      <div class="br-head"><span class="br-name"></span><svg class="ic" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-radio-wave"/></svg></div>
+      <div class="br-word"></div>
+    </div>
+    <svg id="p-wires" class="wires" aria-hidden="true" focusable="false"></svg>
+    <div id="p-box" class="p-box"></div>
+    <div id="p-box-label" class="p-box-label"></div>
+    <div id="p-foot" class="p-foot" hidden><div class="p-btn" aria-hidden="true"><i></i></div><span><b></b><span></span></span></div>
+  </section>
+
+  <!-- 세부: 숫자는 전부 여기에 -->
+  <section id="v-details" class="view v-details">
+    <div class="d-top">
+      <button id="d-back" class="d-back" type="button"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <div id="d-title" class="d-title"></div>
+      <div id="d-time" class="d-time mono"></div>
+    </div>
+    <div class="d-cols">
+      <div id="d-exec" class="d-col exec"><span class="branch"><b></b><span></span></span><div class="meter" hidden><i></i><s></s></div><dl class="mono"></dl></div>
+      <div id="d-audit" class="d-col audit"><span class="branch"><b></b><span></span></span><div class="meter" hidden><i></i><s></s></div><dl class="mono"></dl></div>
+      <div id="d-judge" class="d-col judge"><span class="branch"><b></b><span></span></span><div class="meter" hidden><i></i><s></s></div><dl class="mono"></dl></div>
+    </div>
+    <div id="d-foot" class="d-foot mono"></div>
+  </section>
+
+  <!-- 판사 칩 자리에 대역(시뮬레이터)이 있을 때만 보이는 작은 표시 -->
+  <div id="sim-tag" class="sim-tag" hidden>SIM</div>
+
+  <form id="say" class="say" hidden autocomplete="off">
+    <input id="say-text" type="text" maxlength="500" spellcheck="false">
+    <button id="say-send" type="submit"></button>
+  </form>
+</main>
+
+<script src="/static/logic.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

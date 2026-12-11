@@ -1,0 +1,68 @@
+// 진짜 맥미니 창구와 끝에서 끝까지: 첫 연결 → 상태 → 말하기 → 실시간 줄 → 연결 끊기.
+// CI 에서는 맥에서 `python -m companion demo --no-key --phone` 을 띄우고, 시뮬레이터가 127.0.0.1 로 닿습니다.
+// 주소와 코드는 환경 변수로 받습니다 (xcodebuild 에 TEST_RUNNER_COMPANION_LIVE_ADDR, TEST_RUNNER_COMPANION_LIVE_CODE).
+// 값이 없으면 건너뜁니다.
+
+import XCTest
+@testable import CompAnIon
+
+final class LiveGatewayTests: XCTestCase {
+    private var addr: String? { ProcessInfo.processInfo.environment["COMPANION_LIVE_ADDR"] }
+    private var code: String? { ProcessInfo.processInfo.environment["COMPANION_LIVE_CODE"] }
+
+    func testPairTalkAndUnpair() async throws {
+        guard let addr, let code, !addr.isEmpty, !code.isEmpty else {
+            throw XCTSkip("no live CompAnIon (set COMPANION_LIVE_ADDR and COMPANION_LIVE_CODE)")
+        }
+        // 틀린 코드는 거절
+        do {
+            _ = try await RemoteGateway.pair(addresses: [addr], code: "WRONGCODE123", deviceName: "test", gateName: "test")
+            XCTFail("wrong code was accepted")
+        } catch let e as GateError {
+            XCTAssertEqual(e, .wrongCode)
+        }
+        let (gate, token) = try await RemoteGateway.pair(addresses: [addr], code: code, deviceName: "iPhone test", gateName: "CI")
+        XCTAssertEqual(gate.fingerprint.count, 64)
+        let gw = RemoteGateway(gate: gate, token: token)
+        let hello = try await gw.hello()
+        XCTAssertTrue(hello.paired)
+        let doc = try await gw.state()
+        XCTAssertFalse(doc.config?.devices?.isEmpty ?? true)
+
+        let stream = gw.events()
+        try await gw.say("turn on the desk lamp", voice: true)
+        var sawSaid = false, sawReply = false
+        let deadline = Date().addingTimeInterval(20)
+        for try await e in stream {
+            if case .talk(let t) = e {
+                if t.kind == "said" && t.text == "turn on the desk lamp" { sawSaid = true; XCTAssertEqual(t.via, "voice") }
+                if t.kind == "reply" && sawSaid { sawReply = true; break }
+            }
+            if Date() > deadline { break }
+        }
+        XCTAssertTrue(sawSaid)
+        XCTAssertTrue(sawReply)
+
+        let page = try await gw.history(before: nil, limit: 10, via: "voice", query: "desk lamp")
+        XCTAssertTrue(page.items.contains { $0.text == "turn on the desk lamp" })
+
+        // 다른 인증서 값으로 고정하면 아무것도 보내지 않음
+        var wrong = gate
+        wrong.fingerprint = String(repeating: "0", count: 64)
+        let bad = RemoteGateway(gate: wrong, token: token)
+        do {
+            _ = try await bad.hello()
+            XCTFail("a different certificate was accepted")
+        } catch let e as GateError {
+            XCTAssertEqual(e, .certificateChanged)
+        }
+
+        await gw.unpair()
+        do {
+            _ = try await gw.state()
+            XCTFail("still paired after unpair")
+        } catch let e as GateError {
+            XCTAssertEqual(e, .notPaired)
+        }
+    }
+}

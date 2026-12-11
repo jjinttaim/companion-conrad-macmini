@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=CompAnIon screen
+Comment=Show the CompAnIon face full screen
+Exec=/opt/companion/deploy/kiosk/kiosk.sh
+X-GNOME-Autostart-enabled=true

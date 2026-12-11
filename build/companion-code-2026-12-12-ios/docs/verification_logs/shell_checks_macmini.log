@@ -1,0 +1,18 @@
+# Shell syntax checks, Mac mini edition (2026-12-10, Linux container: bash 5.2.21(1)-release, dash, busybox v1.36.1, shellcheck 0.9.0)
+# Run from the top folder of the code. rc=0 with no other output means the tool reported nothing.
+bash -n deploy/macos/setup_mac.sh: rc=0
+bash -n deploy/macos/check_install_mac.sh: rc=0
+bash -n deploy/macos/companionctl.sh: rc=0
+bash -n deploy/macos/audit_experiment_mac.sh: rc=0
+bash -n deploy/macos/kiosk_mac.sh: rc=0
+bash -n deploy/router/setup_router.sh: rc=0
+bash -n deploy/router/router_ctl.sh: rc=0
+bash -n deploy/router/common.sh: rc=0
+dash -n deploy/router/router_side.sh: rc=0
+busybox ash -n deploy/router/router_side.sh: rc=0
+dash -n deploy/router/companion-stats: rc=0
+busybox ash -n deploy/router/companion-stats: rc=0
+dash -n deploy/router/companion-neigh: rc=0
+busybox ash -n deploy/router/companion-neigh: rc=0
+shellcheck -x -s bash (the seven scripts above that are run directly; common.sh is read through the two router scripts that load it): rc=0
+shellcheck -s sh (the three router-side scripts): rc=0
