@@ -4,7 +4,7 @@
     - 폰이 본 인증서 값을 연결 코드로 서명해야 연결된다 (중간에 다른 인증서를 내민 기계는 통과 못 함)
     - 서버도 코드를 안다는 것을 서명으로 돌려준다
     - 세션 열쇠는 쿠키가 아니라 Authorization 머리말로만 받는다
-    - 화면 파일(/static)은 내주지 않는다
+    - 화면 파일(/static)과 AI 연결(/api/ai, /ai)은 열지 않는다
     - 맥 앱과 같은 연결 표를 써서 app-code --new 한 번에 모두 끊긴다
 
 iOS 앱의 시험(ios/CompAnIonTests)이 같은 계산을 하는지는 아래 KNOWN_VECTOR 로 맞춰 봅니다.
@@ -221,8 +221,12 @@ def test_phone_needs_the_bearer_key_and_never_gets_a_cookie(pgate):
     # 브라우저에서 온 듯한 요청(출처 머리말)은 거절
     status, _ = pgate.request("POST", "/api/say", {"text": "hi"}, headers={"Origin": "https://evil.example"})
     assert status == 403 and pgate.said == []
-    # 화면 파일은 폰 창구에 없다
+    # 화면 파일과 AI 연결(OpenRouter 로그인)은 폰 창구에 없다. 연결된 폰이라도
     assert pgate.request("GET", "/static/app.css")[0] == 404
+    for path in ("/api/ai/connect", "/api/ai/code", "/api/ai/forget"):
+        assert pgate.request("POST", path, {"code": "x"})[0] == 404, path
+    assert pgate.request("GET", "/ai/callback/abc?code=x")[0] == 404
+    assert pgate.said == []
     # 연결 끊기
     assert pgate.request("POST", "/api/unpair", {})[0] == 200
     assert pgate.request("GET", "/api/state")[0] == 401

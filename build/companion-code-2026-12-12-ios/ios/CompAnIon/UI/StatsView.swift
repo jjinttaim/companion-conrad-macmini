@@ -188,71 +188,107 @@ struct StatsView: View {
             BandHeader(title: L10n.t("s_traffic"), square: Theme.judge)
             InfoText(text: L10n.t("s_traffic_info"))
             ForEach(devs) { d in
-                let peak = s.traffic?[d.name]?.peak ?? []
-                let pts = points(s, peak)
-                let cuts = (s.cuts ?? []).filter { $0.device == d.name }
-                let maxV = peak.compactMap { $0 }.max() ?? 0
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 6) {
-                        Image(systemName: Icons.kind(d.kind)).font(.system(size: 11)).foregroundStyle(Theme.muted)
-                        Text(d.label).font(Theme.sans(14, .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink)
-                        Spacer()
-                        Text(L10n.t("peak") + " " + Fmt.bps(maxV)).font(Theme.mono(10)).foregroundStyle(Theme.faint)
-                    }
-                    if pts.isEmpty {
-                        Text(L10n.t("no_data")).font(Theme.sans(13, relativeTo: .footnote)).foregroundStyle(Theme.faint).frame(height: 60)
-                    } else {
-                        Chart {
-                            ForEach(pts) { p in
-                                AreaMark(x: .value("t", p.t), y: .value("v", p.v), series: .value("seg", p.seg))
-                                    .foregroundStyle(Theme.judge.opacity(0.10))
-                                    .interpolationMethod(.monotone)
-                                LineMark(x: .value("t", p.t), y: .value("v", p.v), series: .value("seg", p.seg))
-                                    .foregroundStyle(Theme.judge)
-                                    .lineStyle(StrokeStyle(lineWidth: 1.4))
-                                    .interpolationMethod(.monotone)
-                            }
-                            if d.threshBps > 0 {
-                                RuleMark(y: .value("cut", d.threshBps))
-                                    .foregroundStyle(Theme.muted)
-                                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                                    .annotation(position: .top, alignment: .leading, spacing: 2) {
-                                        Text(d.canCut ? L10n.t("cut_line", ["v": Fmt.bps(d.threshBps)]) : L10n.t("alert_line", ["v": Fmt.bps(d.threshBps)]))
-                                            .font(Theme.mono(9)).foregroundStyle(Theme.faint)
-                                    }
-                            }
-                            ForEach(cuts) { c in
-                                RuleMark(x: .value("cut", date(c.ts)))
-                                    .foregroundStyle(Theme.block)
-                                    .lineStyle(StrokeStyle(lineWidth: 1.5))
-                                    .annotation(position: .top, spacing: 0) {
-                                        Rectangle().fill(Theme.block).frame(width: 7, height: 7)
-                                    }
-                            }
-                        }
-                        .chartXScale(domain: date(s.start)...date(s.end))
-                        .chartYScale(domain: 0...max(maxV, d.threshBps * 1.15, 1))
-                        .chartXAxis { xAxis(s) }
-                        .chartYAxis {
-                            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
-                                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Theme.lineSoft)
-                                AxisValueLabel { if let x = v.as(Double.self) { Text(Fmt.bpsShort(x)).font(Theme.mono(9)).foregroundStyle(Theme.faint) } }
-                            }
-                        }
-                        .frame(height: 130)
-                        .accessibilityLabel(L10n.t("s_traffic") + ": " + d.label)
-                        .accessibilityValue(L10n.t("peak") + " " + Fmt.bps(maxV) + ", " + L10n.t("kpi_cut") + " " + String(cuts.count))
-                    }
-                }
-                .padding(.vertical, 12)
+                trafficRow(s, d)
                 Rule()
+            }
+        }
+    }
+
+    /// 기기 하나의 송신량 줄. 한 식이 너무 커지면 컴파일러가 타입을 못 찾으므로 조각으로 나눔
+    private func trafficRow(_ s: Stats, _ d: DeviceInfo) -> some View {
+        let peak: [Double?] = s.traffic?[d.name]?.peak ?? []
+        let pts: [Point] = points(s, peak)
+        let cutTimes: [Stamp] = (s.cuts ?? []).filter { $0.device == d.name }.enumerated().map { Stamp(id: $0.offset, t: date($0.element.ts)) }
+        let maxV: Double = peak.compactMap { $0 }.max() ?? 0
+        let peakText: String = L10n.t("peak") + " " + Fmt.bps(maxV)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: Icons.kind(d.kind)).font(.system(size: 11)).foregroundStyle(Theme.muted)
+                Text(d.label).font(Theme.sans(14, .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(peakText).font(Theme.mono(10)).foregroundStyle(Theme.faint)
+            }
+            if pts.isEmpty {
+                Text(L10n.t("no_data")).font(Theme.sans(13, relativeTo: .footnote)).foregroundStyle(Theme.faint).frame(height: 60)
+            } else {
+                trafficChart(s, d, pts, cutTimes, maxV)
+                    .accessibilityLabel(L10n.t("s_traffic") + ": " + d.label)
+                    .accessibilityValue(peakText + ", " + L10n.t("kpi_cut") + " " + String(cutTimes.count))
+            }
+        }
+        .padding(.vertical, 12)
+    }
+
+    private struct Stamp: Identifiable {
+        let id: Int
+        let t: Date
+    }
+
+    private func trafficChart(_ s: Stats, _ d: DeviceInfo, _ pts: [Point], _ cutTimes: [Stamp], _ maxV: Double) -> some View {
+        let lineText: String = d.canCut ? L10n.t("cut_line", ["v": Fmt.bps(d.threshBps)]) : L10n.t("alert_line", ["v": Fmt.bps(d.threshBps)])
+        let top: Double = Swift.max(maxV, d.threshBps * 1.15, 1)
+        let xDomain: ClosedRange<Date> = date(s.start)...date(s.end)
+        return Chart {
+            trafficMarks(pts)
+            limitMark(d.threshBps, lineText)
+            cutMarks(cutTimes)
+        }
+        .chartXScale(domain: xDomain)
+        .chartYScale(domain: 0...top)
+        .chartXAxis { xAxis(s) }
+        .chartYAxis { bpsAxis() }
+        .frame(height: 130)
+    }
+
+    @ChartContentBuilder
+    private func trafficMarks(_ pts: [Point]) -> some ChartContent {
+        ForEach(pts) { p in
+            AreaMark(x: .value("t", p.t), y: .value("v", p.v), series: .value("seg", p.seg))
+                .foregroundStyle(Theme.judge.opacity(0.10))
+                .interpolationMethod(.monotone)
+            LineMark(x: .value("t", p.t), y: .value("v", p.v), series: .value("seg", p.seg))
+                .foregroundStyle(Theme.judge)
+                .lineStyle(StrokeStyle(lineWidth: 1.4))
+                .interpolationMethod(.monotone)
+        }
+    }
+
+    @ChartContentBuilder
+    private func limitMark(_ value: Double, _ text: String) -> some ChartContent {
+        if value > 0 {
+            RuleMark(y: .value("cut", value))
+                .foregroundStyle(Theme.muted)
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                .annotation(position: .top, alignment: .leading, spacing: 2) {
+                    Text(text).font(Theme.mono(9)).foregroundStyle(Theme.faint)
+                }
+        }
+    }
+
+    @ChartContentBuilder
+    private func cutMarks(_ stamps: [Stamp]) -> some ChartContent {
+        ForEach(stamps) { c in
+            RuleMark(x: .value("cut", c.t))
+                .foregroundStyle(Theme.block)
+                .lineStyle(StrokeStyle(lineWidth: 1.5))
+                .annotation(position: .top, spacing: 0) {
+                    Rectangle().fill(Theme.block).frame(width: 7, height: 7)
+                }
+        }
+    }
+
+    private func bpsAxis() -> some AxisContent {
+        AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
+            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Theme.lineSoft)
+            AxisValueLabel {
+                if let x = v.as(Double.self) { Text(Fmt.bpsShort(x)).font(Theme.mono(9)).foregroundStyle(Theme.faint) }
             }
         }
     }
 
     // ------------------------------------------------------------------ 감사 점수
     private func scoreBand(_ s: Stats) -> some View {
-        let scored = devs.filter { (s.score?[$0.name] ?? []).contains { $0 != nil } }
+        let scored: [DeviceInfo] = devs.filter { (s.score?[$0.name] ?? []).contains { $0 != nil } }
         return VStack(alignment: .leading, spacing: 0) {
             BandHeader(title: L10n.t("s_score"), square: Theme.audit)
             InfoText(text: L10n.t("s_score_info"))
@@ -260,38 +296,58 @@ struct StatsView: View {
                 Text(L10n.t("no_data")).font(Theme.sans(13, relativeTo: .footnote)).foregroundStyle(Theme.faint).padding(.top, 10)
             }
             ForEach(scored) { d in
-                let pts = points(s, s.score?[d.name] ?? [])
-                let thr = (s.auditThreshold?[d.name] ?? nil)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(d.label).font(Theme.sans(14, .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink)
-                    Chart {
-                        ForEach(pts) { p in
-                            LineMark(x: .value("t", p.t), y: .value("score", p.v), series: .value("seg", p.seg))
-                                .foregroundStyle(Theme.audit)
-                                .lineStyle(StrokeStyle(lineWidth: 1.5))
-                        }
-                        if let thr {
-                            RuleMark(y: .value("flag", thr))
-                                .foregroundStyle(Theme.auditInk)
-                                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                                .annotation(position: .top, alignment: .leading, spacing: 2) {
-                                    Text(L10n.t("audit_line", ["v": Fmt.num(thr, digits: 2)])).font(Theme.mono(9)).foregroundStyle(Theme.faint)
-                                }
-                        }
-                    }
-                    .chartXScale(domain: date(s.start)...date(s.end))
-                    .chartYScale(domain: 0...1)
-                    .chartXAxis { xAxis(s) }
-                    .chartYAxis {
-                        AxisMarks(position: .trailing, values: [0, 0.5, 1]) { v in
-                            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Theme.lineSoft)
-                            AxisValueLabel { if let x = v.as(Double.self) { Text(Fmt.num(x, digits: 1)).font(Theme.mono(9)).foregroundStyle(Theme.faint) } }
-                        }
-                    }
-                    .frame(height: 110)
-                    .accessibilityLabel(L10n.t("s_score") + ": " + d.label)
+                scoreRow(s, d)
+            }
+        }
+    }
+
+    private func scoreRow(_ s: Stats, _ d: DeviceInfo) -> some View {
+        let pts: [Point] = points(s, s.score?[d.name] ?? [])
+        let thr: Double = (s.auditThreshold?[d.name] ?? nil) ?? -1
+        let thrText: String = thr >= 0 ? L10n.t("audit_line", ["v": Fmt.num(thr, digits: 2)]) : ""
+        let xDomain: ClosedRange<Date> = date(s.start)...date(s.end)
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(d.label).font(Theme.sans(14, .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink)
+            Chart {
+                scoreMarks(pts)
+                flagMark(thr, thrText)
+            }
+            .chartXScale(domain: xDomain)
+            .chartYScale(domain: 0...1)
+            .chartXAxis { xAxis(s) }
+            .chartYAxis { scoreAxis() }
+            .frame(height: 110)
+            .accessibilityLabel(L10n.t("s_score") + ": " + d.label)
+        }
+        .padding(.vertical, 12)
+    }
+
+    @ChartContentBuilder
+    private func scoreMarks(_ pts: [Point]) -> some ChartContent {
+        ForEach(pts) { p in
+            LineMark(x: .value("t", p.t), y: .value("score", p.v), series: .value("seg", p.seg))
+                .foregroundStyle(Theme.audit)
+                .lineStyle(StrokeStyle(lineWidth: 1.5))
+        }
+    }
+
+    @ChartContentBuilder
+    private func flagMark(_ value: Double, _ text: String) -> some ChartContent {
+        if value >= 0 {
+            RuleMark(y: .value("flag", value))
+                .foregroundStyle(Theme.auditInk)
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                .annotation(position: .top, alignment: .leading, spacing: 2) {
+                    Text(text).font(Theme.mono(9)).foregroundStyle(Theme.faint)
                 }
-                .padding(.vertical, 12)
+        }
+    }
+
+    private func scoreAxis() -> some AxisContent {
+        AxisMarks(position: .trailing, values: [0, 0.5, 1]) { v in
+            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Theme.lineSoft)
+            AxisValueLabel {
+                if let x = v.as(Double.self) { Text(Fmt.num(x, digits: 1)).font(Theme.mono(9)).foregroundStyle(Theme.faint) }
             }
         }
     }
@@ -315,25 +371,33 @@ struct StatsView: View {
     }
 
     private func stackedChart(_ s: Stats, _ kinds: [(String, String, Color)]) -> some View {
-        let data = bars(s, kinds.map { ($0.0, $0.1) })
+        let data: [Bar] = bars(s, kinds.map { ($0.0, $0.1) })
+        let unit: Calendar.Component = s.step >= 86400 ? .day : (s.step >= 3600 ? .hour : .minute)
+        let names: [String] = kinds.map { $0.1 }
+        let colors: [Color] = kinds.map { $0.2 }
+        let xDomain: ClosedRange<Date> = date(s.start)...date(s.end)
         return Chart(data) { b in
-            BarMark(x: .value("t", b.t, unit: s.step >= 86400 ? .day : (s.step >= 3600 ? .hour : .minute)), y: .value("n", b.v))
+            BarMark(x: .value("t", b.t, unit: unit), y: .value("n", b.v))
                 .foregroundStyle(by: .value("kind", b.kind))
         }
-        .chartForegroundStyleScale(domain: kinds.map { $0.1 }, range: kinds.map { $0.2 })
+        .chartForegroundStyleScale(domain: names, range: colors)
         .chartLegend(position: .top, alignment: .leading, spacing: 8)
-        .chartXScale(domain: date(s.start)...date(s.end))
+        .chartXScale(domain: xDomain)
         .chartXAxis { xAxis(s) }
-        .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Theme.lineSoft)
-                AxisValueLabel { if let x = v.as(Double.self) { Text(Fmt.num(x)).font(Theme.mono(9)).foregroundStyle(Theme.faint) } }
-            }
-        }
+        .chartYAxis { countAxis() }
         .frame(height: 150)
         .overlay {
             if data.isEmpty && grown {
                 Text(L10n.t("no_data")).font(Theme.sans(13, relativeTo: .footnote)).foregroundStyle(Theme.faint)
+            }
+        }
+    }
+
+    private func countAxis() -> some AxisContent {
+        AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
+            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Theme.lineSoft)
+            AxisValueLabel {
+                if let x = v.as(Double.self) { Text(Fmt.num(x)).font(Theme.mono(9)).foregroundStyle(Theme.faint) }
             }
         }
     }
@@ -361,6 +425,7 @@ struct StatsView: View {
         let day: String
         let hour: String
         let v: Double
+        let color: Color
     }
 
     private static let hours = (0..<24).map { String(format: "%02d", $0) }
@@ -368,17 +433,21 @@ struct StatsView: View {
     private func heatBand(_ s: Stats) -> some View {
         let wd = L10n.list("wd")
         let heat = s.heat ?? []
-        let maxV = max(1, heat.flatMap { $0 }.max() ?? 1)
+        let maxV: Double = Swift.max(1, heat.flatMap { $0 }.max() ?? 1)
         var cells: [Cell] = []
         for (r, row) in heat.enumerated() where r < wd.count {
-            for (c, v) in row.enumerated() where c < 24 { cells.append(Cell(day: wd[r], hour: StatsView.hours[c], v: v)) }
+            for (c, v) in row.enumerated() where c < 24 {
+                let level: Double = 0.18 + 0.82 * (v / maxV) * (grown ? 1 : 0)
+                let color: Color = v > 0 ? Theme.exec.opacity(level) : Theme.raised
+                cells.append(Cell(day: wd[r], hour: StatsView.hours[c], v: v, color: color))
+            }
         }
         return VStack(alignment: .leading, spacing: 8) {
             BandHeader(title: L10n.t("s_heat"), square: Theme.exec)
             InfoText(text: L10n.t("s_heat_info_phone"))
             Chart(cells) { c in
                 RectangleMark(x: .value("h", c.hour), y: .value("d", c.day), width: .ratio(0.86), height: .ratio(0.86))
-                    .foregroundStyle(c.v > 0 ? Theme.exec.opacity(0.18 + 0.82 * (c.v / maxV) * (grown ? 1 : 0)) : Theme.raised)
+                    .foregroundStyle(c.color)
             }
             .chartXScale(domain: StatsView.hours)
             .chartYScale(domain: wd)

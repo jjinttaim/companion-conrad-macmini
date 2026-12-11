@@ -12,35 +12,47 @@
     GET  /api/lines        사건 코드를 사람 말로 바꾸는 표 (영어, 한국어)
     GET  /api/events       바뀔 때마다 밀어 주는 줄 (Server-Sent Events)
     POST /api/say          앱에 친 글을 행정 AI 에게 전합니다 (user.say)
+    POST /api/ai/connect   OpenRouter 로그인 주소를 만듭니다 (PKCE, 10분)
+    GET  /ai/callback/{s}  OpenRouter 가 로그인 뒤 돌려보내는 곳 (같은 맥의 브라우저)
+    POST /api/ai/code      다른 맥에서 연 앱이 OpenRouter 가 보여 준 코드를 붙여 넣는 곳
+    POST /api/ai/forget    행정에게 받은 키를 지우라고 전합니다
 
-이 서버가 버스에 내는 것은 POST /api/say 의 user.say 하나뿐입니다. 감사 설정을 바꾸거나 판사 칩에
-명령하거나 끊긴 기기를 되살리는 길은 여기에도, 버스의 app 역할에도 없습니다.
+이 서버가 버스에 내는 것은 user.say 와 user.ai_connect 둘뿐입니다. user.ai_connect 는 행정만 열 수 있게
+봉인한 상자이고(행정이 알린 공개키로 X25519 + ChaCha20-Poly1305), 이 서버는 OpenRouter 키를 보지 못합니다.
+코드를 키로 바꾸고 확인하고 저장하는 일은 행정이 합니다. 감사 설정을 바꾸거나 판사 칩에 명령하거나
+끊긴 기기를 되살리는 길은 여기에도, 버스의 app 역할에도 없습니다.
 
-iPhone 앱용 창구(phone.enabled)는 같은 기록과 같은 연결 표를 쓰는 두 번째 서버입니다. 다른 점은 셋:
+iPhone 앱용 창구(phone.enabled)는 같은 기록과 같은 연결 표를 쓰는 두 번째 서버입니다. 다른 점은 넷:
 HTTPS 로만 받고(phone.py 의 인증서), 세션 열쇠는 쿠키 대신 Authorization: Bearer 머리말로 받고,
-연결은 코드 대신 "코드로 서명한 값"으로 합니다. 화면 파일(/, /static)은 내주지 않고 /api 만 엽니다.
+연결은 코드 대신 "코드로 서명한 값"으로 합니다. 화면 파일(/, /static)과 AI 연결(/api/ai, /ai)은 열지 않고
+보기와 말하기용 /api 만 엽니다. 그래서 폰 쪽에서 내는 것은 user.say 하나뿐입니다.
 
-바깥 인터넷에는 아무것도 요청하지 않습니다 (글꼴도 이 폴더 안의 파일).
+바깥 인터넷에는 아무것도 요청하지 않습니다 (글꼴도 이 폴더 안의 파일). OpenRouter 로그인 화면은 사람의
+브라우저가 엽니다.
 """
 
 from __future__ import annotations
 
 import asyncio
+import html
 import ipaddress
 import json
 import logging
 import os
+import re
+import secrets
 import threading
 import time
 from typing import Optional
 
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from .. import __version__ as COMPANION_VERSION
+from .. import aiconnect
 from ..bus import Bus
 from ..config import Config
 from ..messages import _LINES
@@ -59,6 +71,30 @@ SAY_MAX_BYTES = 4096
 SAY_MAX_CHARS = 500
 SAY_MIN_GAP_SEC = 0.5
 APP_API_VERSION = 1
+AI_PENDING_MAX = 4                 # 동시에 열어 둘 수 있는 로그인 (오래된 것부터 버림)
+AI_MIN_GAP_SEC = 1.0
+STATE_RE = re.compile(r"[A-Za-z0-9_\-]{20,64}")
+
+CALLBACK_WORDS = {
+    "en": {"title": "CompAnIon",
+           "sent": ("Signed in to OpenRouter", "The executive is checking the key now. Close this tab and go back "
+                    "to CompAnIon; Preferences shows the result in a few seconds."),
+           "expired": ("This sign-in link has expired", "It was already used, or it is more than 10 minutes old. "
+                       "Go back to CompAnIon and press Connect with OpenRouter again."),
+           "refused": ("OpenRouter did not send a code", "The sign-in was cancelled or refused. Go back to "
+                       "CompAnIon and try again."),
+           "busy": ("The executive is not ready", "CompAnIon could not hand the code over. Check that the "
+                    "services are running, then try again.")},
+    "ko": {"title": "CompAnIon",
+           "sent": ("OpenRouter 로그인 완료", "행정이 지금 키를 확인하고 있어요. 이 탭을 닫고 CompAnIon 으로 돌아가면 "
+                    "몇 초 뒤 환경설정에 결과가 보여요."),
+           "expired": ("이 로그인 링크는 끝났어요", "이미 썼거나 10분이 지났어요. CompAnIon 으로 돌아가 "
+                       "OpenRouter 로 연결을 다시 눌러 주세요."),
+           "refused": ("OpenRouter 가 코드를 보내지 않았어요", "로그인을 취소했거나 거절됐어요. CompAnIon 으로 "
+                       "돌아가 다시 해 주세요."),
+           "busy": ("행정이 아직 준비되지 않았어요", "코드를 넘기지 못했어요. 서비스가 켜져 있는지 확인하고 "
+                    "다시 해 주세요.")},
+}
 
 
 def host_allowed(host_header: str, bind_host: str) -> bool:
@@ -127,12 +163,54 @@ def lines_table() -> dict:
     return {code: {"mood": mood, "en": en, "ko": ko} for code, (mood, en, ko) in _LINES.items()}
 
 
+def _loopback_host(host_header: str) -> bool:
+    host = (host_header or "").strip().lower()
+    if host.startswith("["):
+        host = host[1:].split("]", 1)[0]
+    elif host.count(":") == 1:
+        host = host.rsplit(":", 1)[0]
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _host_port(host_header: str, fallback: int) -> int:
+    h = (host_header or "").strip()
+    tail = h.rsplit("]", 1)[-1] if h.startswith("[") else h
+    if ":" in tail:
+        try:
+            return int(tail.rsplit(":", 1)[1])
+        except ValueError:
+            pass
+    return fallback
+
+
+def callback_page(kind: str, lang: str) -> str:
+    words = CALLBACK_WORDS["ko" if lang == "ko" else "en"]
+    head, body = words[kind]
+    mark = "ok" if kind == "sent" else "warn"
+    return ("<!doctype html>\n<html lang=\"%s\">\n<head>\n<meta charset=\"utf-8\">\n"
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+            "<meta name=\"color-scheme\" content=\"dark\">\n<title>%s</title>\n"
+            "<link rel=\"stylesheet\" href=\"/static/app.css\">\n</head>\n"
+            "<body class=\"callback-page\">\n<main class=\"callback\">\n"
+            "<p class=\"callback-brand\">CompAnIon</p>\n<h1 class=\"callback-%s\">%s</h1>\n<p>%s</p>\n"
+            "</main>\n</body>\n</html>\n") % (
+        "ko" if lang == "ko" else "en", html.escape(words["title"]), mark, html.escape(head), html.escape(body))
+
+
 def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: Bus,
                phone_fp: Optional[str] = None, bind_host: Optional[str] = None,
                last_say: Optional[dict] = None, say_lock: Optional[threading.Lock] = None) -> Starlette:
     """phone_fp 가 있으면 iPhone 용 창구(HTTPS, Bearer 열쇠, 코드로 서명한 연결)를 만듭니다. 그 값은 이 서버 인증서의 SHA-256."""
     last_say = {"t": -1e9} if last_say is None else last_say      # 맥 앱과 폰이 같은 속도 제한을 나눠 씀
     say_lock = say_lock or threading.Lock()
+    ai_pending: dict = {}             # state -> {"verifier", "t"}
+    ai_lock = threading.Lock()
+    last_ai = {"t": -1e9}
     is_phone = phone_fp is not None
 
     def token_of(request: Request) -> Optional[str]:
@@ -243,6 +321,7 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
         doc = feed.document()
         doc["live"] = store.live_samples(600)
         doc["health_now"] = store.health_now()
+        doc["ai"] = feed.ai_part()
         doc["session"] = {"name": sess.get("name", ""), "since": sess.get("created")}
         doc["server_time"] = round(time.time(), 3)
         return JSONResponse(doc)
@@ -344,6 +423,122 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
             return JSONResponse({"ok": False, "code": "hub_unreachable"}, status_code=503)
         return JSONResponse({"ok": True})
 
+    # ---- AI 연결 (OpenRouter) ----
+    def ai_refuse() -> Optional[JSONResponse]:
+        if not cfg.app.allow_ai_connect:
+            return JSONResponse({"ok": False, "code": "ai_connect_off"}, status_code=403)
+        if not aiconnect.crypto_available():
+            return JSONResponse({"ok": False, "code": "crypto_missing"}, status_code=503)
+        if not feed.keybox:
+            return JSONResponse({"ok": False, "code": "exec_not_ready"}, status_code=503)
+        return None
+
+    def ai_take(state: str) -> Optional[str]:
+        """state 로 기다리던 로그인을 꺼냅니다(한 번만). 10분이 지났으면 None."""
+        with ai_lock:
+            item = ai_pending.pop(state, None)
+        if item is None or time.monotonic() - item["t"] > aiconnect.CODE_TTL_SEC:
+            return None
+        return item["verifier"]
+
+    def ai_hand_over(data: dict) -> bool:
+        """행정만 열 수 있게 봉인해 버스에 냅니다."""
+        box = feed.keybox
+        if not box:
+            return False
+        try:
+            sealed = aiconnect.seal(box, data)
+        except (ValueError, ImportError):
+            return False
+        try:
+            return bool(bus.publish("user.ai_connect", {"sealed": sealed}))
+        except Exception:
+            log.exception("user.ai_connect publish failed")
+            return False
+
+    def ai_page_lang(request: Request) -> str:
+        accept = request.headers.get("accept-language", "").strip().lower()
+        if accept:
+            return "ko" if accept.startswith("ko") else "en"
+        return "ko" if cfg.executive.language == "ko" else "en"
+
+    async def ai_connect(request: Request) -> Response:
+        if session(request) is None:
+            return denied()
+        bad = guard_post(request) or ai_refuse()
+        if bad:
+            return bad
+        with ai_lock:
+            now = time.monotonic()
+            if now - last_ai["t"] < AI_MIN_GAP_SEC:
+                return JSONResponse({"ok": False, "code": "too_fast"}, status_code=429)
+            last_ai["t"] = now
+            for old in [k for k, v in ai_pending.items() if now - v["t"] > aiconnect.CODE_TTL_SEC]:
+                ai_pending.pop(old, None)
+            while len(ai_pending) >= AI_PENDING_MAX:
+                ai_pending.pop(min(ai_pending, key=lambda k: ai_pending[k]["t"]))
+            state = secrets.token_urlsafe(24)
+            verifier, challenge = aiconnect.pkce_pair()
+            ai_pending[state] = {"verifier": verifier, "t": now}
+        host = request.headers.get("host", "")
+        if _loopback_host(host):
+            # 같은 맥의 브라우저가 로그인 뒤 이 창구로 바로 돌아옵니다 (OpenRouter 는 localhost 를 받음)
+            port = _host_port(host, cfg.app.port)
+            url = aiconnect.auth_url(challenge, "http://localhost:%d/ai/callback/%s" % (port, state))
+            mode = "callback"
+        else:
+            # 다른 맥에서 연 앱: OpenRouter 가 보여 주는 코드를 앱에 붙여 넣습니다
+            url = aiconnect.auth_url(challenge)
+            mode = "code"
+        return JSONResponse({"ok": True, "url": url, "mode": mode, "state": state,
+                             "expires_in": aiconnect.CODE_TTL_SEC})
+
+    async def ai_callback(request: Request) -> Response:
+        lang = ai_page_lang(request)
+        state = request.path_params.get("state", "")
+        code = request.query_params.get("code", "")
+        if not STATE_RE.fullmatch(state):
+            return HTMLResponse(callback_page("expired", lang), status_code=400)
+        verifier = ai_take(state)
+        if verifier is None:
+            return HTMLResponse(callback_page("expired", lang), status_code=410)
+        if not aiconnect.CODE_RE.fullmatch(code):
+            return HTMLResponse(callback_page("refused", lang), status_code=400)
+        if ai_refuse() is not None or not ai_hand_over({"code": code, "verifier": verifier}):
+            return HTMLResponse(callback_page("busy", lang), status_code=503)
+        return HTMLResponse(callback_page("sent", lang))
+
+    async def ai_code(request: Request) -> Response:
+        if session(request) is None:
+            return denied()
+        bad = guard_post(request) or ai_refuse()
+        if bad:
+            return bad
+        data = await read_json(request, 2048)
+        if data is None or not isinstance(data.get("code"), str) or not isinstance(data.get("state"), str):
+            return JSONResponse({"ok": False, "code": "bad_request"}, status_code=400)
+        code, state = data["code"].strip(), data["state"]
+        if not STATE_RE.fullmatch(state):
+            return JSONResponse({"ok": False, "code": "expired"}, status_code=410)
+        if not aiconnect.CODE_RE.fullmatch(code):
+            return JSONResponse({"ok": False, "code": "bad_code"}, status_code=400)
+        verifier = ai_take(state)
+        if verifier is None:
+            return JSONResponse({"ok": False, "code": "expired"}, status_code=410)
+        if not ai_hand_over({"code": code, "verifier": verifier}):
+            return JSONResponse({"ok": False, "code": "hub_unreachable"}, status_code=503)
+        return JSONResponse({"ok": True})
+
+    async def ai_forget(request: Request) -> Response:
+        if session(request) is None:
+            return denied()
+        bad = guard_post(request) or ai_refuse()
+        if bad:
+            return bad
+        if not ai_hand_over({"forget": True}):
+            return JSONResponse({"ok": False, "code": "hub_unreachable"}, status_code=503)
+        return JSONResponse({"ok": True})
+
     async def phone_root(request: Request) -> Response:
         return JSONResponse({"product": "CompAnIon", "api": APP_API_VERSION})
 
@@ -361,7 +556,14 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
         Route("/api/say", say, methods=["POST"]),
     ]
     if not is_phone:
-        routes.append(Mount("/static", StaticFiles(directory=STATIC_DIR), name="static"))
+        # AI 연결과 화면 파일은 맥 앱 창구에만 (폰 창구는 보기와 말하기만)
+        routes += [
+            Route("/api/ai/connect", ai_connect, methods=["POST"]),
+            Route("/ai/callback/{state}", ai_callback),
+            Route("/api/ai/code", ai_code, methods=["POST"]),
+            Route("/api/ai/forget", ai_forget, methods=["POST"]),
+            Mount("/static", StaticFiles(directory=STATIC_DIR), name="static"),
+        ]
     app = Starlette(routes=routes)
     return _Guard(app, bind_host if bind_host is not None else cfg.app.host)
 

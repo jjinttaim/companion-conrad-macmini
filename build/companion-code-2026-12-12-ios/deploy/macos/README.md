@@ -497,8 +497,9 @@ With it a person can type to the executive AI, read the history of earlier comma
 event log (audit flags, judge chip cuts) and look at graphs of traffic, audit scores and cuts.
 
 It **cannot** change the audit's settings, give the judge chip a command or bring a cut device back. Those routes do not exist,
-neither in the gateway nor on the bus for the `app` role: the only message it may send is `user.say` (what a person typed), and it may not
-listen to `audit.window` (the numbers the auditor sees). Bringing a device back stays with the button on the judge box.
+neither in the gateway nor on the bus for the `app` role: the only messages it may send are `user.say` (what a person typed) and
+`user.ai_connect` (an OpenRouter sign-in sealed so that only the executive can open it), and it may not listen to `audit.window`
+(the numbers the auditor sees). Bringing a device back stays with the button on the judge box.
 `check_install_mac.sh` section 11 and section 3 check this on the installed Mac.
 
 **Connecting the app on the Mac mini itself**
@@ -514,6 +515,13 @@ listen to `audit.window` (the numbers the auditor sees). Bringing a device back 
    On macOS 15 or later: open it once, close the message, then System Settings > Privacy & Security, scroll down to
    "CompAnIon was blocked", click **Open Anyway** and confirm with your password. On macOS 14 or earlier: Control-click the app > Open > Open.
 4. The first run asks for the language (English or Korean), your name, the display settings and the code. After that it opens straight away.
+
+**Connecting the AI from the app.** Preferences > AI > Connect with OpenRouter opens OpenRouter's sign-in page in the browser. After
+Allow, the browser returns to the gateway, the gateway seals the one-time code for the executive, and the executive trades it for a key,
+checks it and keeps it in `/var/lib/companion/exec/openrouter.key` (folder 700 and file 600, user `_companion_exec`; `setup_mac.sh`
+makes the folder, `check_install_mac.sh` section 4 checks that only the executive can read it). A key connected this way comes before
+`companionctl.sh set-key`. Disconnect AI in the app deletes the file. `app.allow_ai_connect: false` turns the button off. Answers use the
+credit on the OpenRouter account that signed in. Details: `macapp/README.md`, "Connecting the AI".
 
 **A new code.** `sudo bash /opt/companion/deploy/macos/companionctl.sh app-code --new` makes a new code and disconnects every app.
 The running service picks it up by itself.

@@ -25,7 +25,7 @@ from typing import Callable, Optional
 
 from ..bus import Bus
 from ..config import Config
-from .brain import BrainUnavailable, ScriptedBrain, line
+from .brain import BrainUnavailable, ScriptedBrain, brain_info, line
 from .home import Home, HomeError
 from .inspect import inspect_setup, make_neigh
 from .tools import Toolbox
@@ -40,8 +40,10 @@ class ExecutiveService:
     def __init__(self, cfg: Config, bus: Bus, home: Home, brain, brain_health: str = "ok",
                  now: Callable[[], float] = time.time,
                  on_view: Optional[Callable[[str, bool], None]] = None,
-                 neigh: Optional[Callable[[], dict]] = None):
+                 neigh: Optional[Callable[[], dict]] = None,
+                 keystore=None, wrap_brain: Optional[Callable] = None):
         self.cfg, self.bus, self.home, self.brain, self.now = cfg, bus, home, brain, now
+        self._base_brain = brain                 # 앱에서 AI 연결을 끊으면 돌아갈 머리 (켜질 때의 머리)
         self.fallback = brain if isinstance(brain, ScriptedBrain) else ScriptedBrain(cfg)
         self.lang = cfg.executive.language
         self.on_view = on_view                   # (기기, 열림 여부) 를 알리는 손잡이 (실험, 시험용)
@@ -58,6 +60,19 @@ class ExecutiveService:
         self._health_sent: Optional[dict] = None
         self._stop = threading.Event()
         self.findings: list[dict] = []
+        # 앱의 "AI 연결": 봉인된 덩어리를 여는 열쇠 상자(행정만 가짐)와 받은 키를 두는 곳
+        self.keystore = keystore
+        self.wrap_brain = wrap_brain              # 데모는 장면의 정해진 말을 대역에게 남기려고 새 머리를 한 번 감쌈
+        self._ai_jobs: queue.Queue = queue.Queue(maxsize=4)
+        self.keybox = None
+        if cfg.app.allow_ai_connect:
+            try:
+                from ..aiconnect import KeyBox
+                self.keybox = KeyBox()
+            except ImportError:
+                log.info("cryptography is not installed, so the app's Connect AI button cannot be used")
+        from .. import aiconnect
+        self._ai_exchange, self._ai_check = aiconnect.exchange, aiconnect.check   # 시험에서 바꿔 끼움
         self.toolbox = Toolbox(cfg, home, bus, snapshot=lambda: self._snapshot,
                                request_view=self.request_view, inspect=self.run_inspection,
                                close_view=self.close_view)
@@ -68,6 +83,8 @@ class ExecutiveService:
         self.bus.subscribe("state.snapshot", self._on_snapshot)
         self.bus.subscribe("judge.event", self._on_judge_event)
         self.bus.subscribe("hub.cmd", self._on_hub_cmd)
+        if self.keybox is not None:
+            self.bus.subscribe("user.ai_connect", self._on_ai_connect)
         self._publish_health()
 
     def _labels(self, name: str) -> str:
@@ -84,7 +101,8 @@ class ExecutiveService:
         again: 바뀐 것이 없어도 다시 알립니다 (나중에 켜진 허브나 화면도 알 수 있게, 몇 초마다).
         """
         code = self._brain_health if self._home_health == "ok" else "home_" + self._home_health
-        payload = {"code": code, "brain": self._brain_health, "home": self._home_health}
+        payload = {"code": code, "brain": self._brain_health, "home": self._home_health,
+                   "ai": brain_info(self.brain, self.cfg), "keybox": self.keybox.pub if self.keybox else ""}
         if again or payload != self._health_sent:
             self._health_sent = payload
             self.bus.publish("exec.health", dict(payload))
@@ -134,6 +152,86 @@ class ExecutiveService:
                     and p.get("code") not in ("sent", "duplicate"):
                 self._pending_view = None
                 self._say(line("view_unavailable", self.lang, self._labels(pv["device"])), "alert")
+
+    # ---- 앱의 "AI 연결" ----
+    def _on_ai_connect(self, topic: str, p: dict) -> None:
+        sealed = p.get("sealed")
+        if not isinstance(sealed, str) or not 40 <= len(sealed) <= 4096:
+            return
+        try:
+            self._ai_jobs.put_nowait(sealed)
+        except queue.Full:
+            pass
+
+    def _ai_result(self, state: str, why: str = "") -> None:
+        self.bus.publish("exec.ai", dict(brain_info(self.brain, self.cfg), state=state, why=why))
+
+    def _swap_brain(self, brain, health: str, wrap: bool = True) -> None:
+        if wrap and self.wrap_brain and not isinstance(brain, ScriptedBrain):
+            brain = self.wrap_brain(brain)
+        self.brain = brain
+        self._set_health(brain=health)
+
+    def run_ai_job(self, sealed: str) -> str:
+        """봉인을 열어 OpenRouter 의 code 를 키로 바꾸고, 확인하고, 저장하고, 머리를 바꿉니다. 결과 state 를 돌려줍니다.
+
+        키는 이 함수 밖으로 나가지 않습니다: 버스에는 결과와 키의 끝 네 자리만 냅니다.
+        """
+        from ..aiconnect import ConnectError, tail
+        from .brain import OpenRouterBrain, make_brain
+        try:
+            data = self.keybox.open(sealed)
+        except ConnectError as e:
+            self._ai_result("failed", e.code)
+            return "failed"
+        if data.get("forget") is True:
+            if self.keystore is not None:
+                self.keystore.forget()
+            base = self._base_brain
+            if isinstance(getattr(base, "real", base), OpenRouterBrain):
+                self._swap_brain(*make_brain(self.cfg))          # 켜질 때부터 연결된 키였으면 설정대로
+            else:
+                self._swap_brain(base, "scripted" if isinstance(base, ScriptedBrain) else "ok", wrap=False)
+            log.info("AI connection removed from the app")
+            self._ai_result("forgotten")
+            self._say(line("ai_forgotten", self.lang))
+            return "forgotten"
+        try:
+            key = self._ai_exchange(data.get("code"), data.get("verifier"))
+        except ConnectError as e:
+            self._ai_result("failed", e.code)
+            return "failed"
+        result = self._ai_check(key)
+        if result != "ok":
+            self._ai_result("failed", result)
+            return "failed"
+        try:
+            brain = OpenRouterBrain(self.cfg, key)
+        except ImportError:
+            self._ai_result("failed", "sdk_missing")
+            return "failed"
+        saved = self.keystore is not None and self.keystore.save(key)
+        self._swap_brain(brain, "ok")
+        log.info("AI connected through OpenRouter from the app (key %s, kept in the %s)", tail(key),
+                 self.keystore.where() if saved else "memory only")
+        state = "connected" if saved else "connected_unsaved"
+        self._ai_result(state)
+        self._say(line("ai_connected", self.lang))
+        return state
+
+    def _run_ai_jobs(self) -> int:
+        n = 0
+        while True:
+            try:
+                sealed = self._ai_jobs.get_nowait()
+            except queue.Empty:
+                return n
+            try:
+                self.run_ai_job(sealed)
+            except Exception:
+                log.exception("AI connection failed")
+                self._ai_result("failed", "error")
+            n += 1
 
     # ---- 원격 보기 ----
     def request_view(self, device: str) -> dict:
@@ -273,7 +371,7 @@ class ExecutiveService:
         return reply
 
     def process_pending(self) -> int:
-        n = 0
+        n = self._run_ai_jobs()
         while True:
             try:
                 text = self._inbox.get_nowait()
@@ -313,6 +411,7 @@ class ExecutiveService:
                 self.handle(text)
             except queue.Empty:
                 pass
+            self._run_ai_jobs()
             try:
                 self.tick()
             except Exception:
@@ -327,6 +426,13 @@ class ExecutiveService:
     def from_config(cls, cfg: Config, bus: Bus, now: Callable[[], float] = time.time) -> "ExecutiveService":
         from .brain import make_brain
         from .home import make_home
-        brain, health = make_brain(cfg)
+        store = exec_keystore(cfg)
+        brain, health = make_brain(cfg, store.load() if store else "")
         neigh = make_neigh(cfg) if cfg.judge.mode == "serial" else None
-        return cls(cfg, bus, make_home(cfg), brain, brain_health=health, now=now, neigh=neigh)
+        return cls(cfg, bus, make_home(cfg), brain, brain_health=health, now=now, neigh=neigh, keystore=store)
+
+
+def exec_keystore(cfg: Config):
+    """앱으로 연결한 키를 두는 파일 (executive.key_file). 비워 두면 저장하지 않음."""
+    from ..aiconnect import KeyStore
+    return KeyStore(path=cfg.resolve(cfg.executive.key_file)) if cfg.executive.key_file else None

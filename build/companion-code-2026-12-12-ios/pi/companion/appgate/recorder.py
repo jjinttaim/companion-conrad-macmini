@@ -32,6 +32,10 @@ class AppFeed(ScreenFeed):
     def __init__(self, cfg: Config, bus: Bus, store: Store, now: Callable[[], float] = time.time):
         super().__init__(cfg, bus, now)
         self.store = store
+        # 행정의 AI 연결: 지금 어떤 AI 인가(via, model, 키 끝 네 자리)와 행정의 공개키(봉인할 때 씀)
+        self._ai: dict = {"via": "", "model": "", "tail": "", "state": "", "why": "",
+                          "can_connect": bool(cfg.app.allow_ai_connect)}
+        self.keybox = ""
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
         store.listeners.append(self._emit)
@@ -39,7 +43,8 @@ class AppFeed(ScreenFeed):
     def config_part(self) -> dict:
         return {"protection": self.cfg.protection, "input": bool(self.cfg.app.allow_text_input),
                 "device_lang": self.cfg.executive.language, "devices": device_rows(self.cfg),
-                "simulation": self.store.simulation, "keep_days": self.cfg.app.keep_days}
+                "simulation": self.store.simulation, "keep_days": self.cfg.app.keep_days,
+                "ai_connect": bool(self.cfg.app.allow_ai_connect)}
 
     def start(self) -> None:
         s = self.store
@@ -47,11 +52,12 @@ class AppFeed(ScreenFeed):
             "state.snapshot": (self._on_state, s.on_snapshot),
             "audit.verdict": (self._on_verdict, s.on_audit_verdict),
             "audit.health": (lambda t, p: self._on_health("audit", p), s.on_audit_health),
-            "exec.health": (lambda t, p: self._on_health("exec", p), s.on_exec_health),
+            "exec.health": (self._on_exec_health, s.on_exec_health),
         }
         for topic, (feed_fn, store_fn) in both.items():
             self.bus.subscribe(topic, self._pair(feed_fn, store_fn))
         self.bus.subscribe("exec.findings", self._on_findings)
+        self.bus.subscribe("exec.ai", self._on_ai_result)
         self.bus.subscribe("home.view", self._on_view)
         for topic, fn in (("user.say", s.on_user_say), ("exec.say", s.on_exec_say),
                           ("exec.intent", s.on_exec_intent), ("judge.stat", s.on_judge_stat),
@@ -60,6 +66,45 @@ class AppFeed(ScreenFeed):
             self.bus.subscribe(topic, lambda t, p, fn=fn: fn(p))
         self._thread = threading.Thread(target=self._tick_loop, name="appgate-tick", daemon=True)
         self._thread.start()
+
+    # ---- AI 연결 ----
+    @staticmethod
+    def _ai_fields(p: dict) -> dict:
+        ai = p if isinstance(p, dict) else {}
+        via = ai.get("via") if ai.get("via") in ("openrouter", "anthropic", "stand_in") else ""
+        model, tail = str(ai.get("model") or "")[:80], str(ai.get("tail") or "")[:8]
+        return {"via": via, "model": model, "tail": tail}
+
+    def _on_exec_health(self, topic: str, p: dict) -> None:
+        self._on_health("exec", p)
+        box = p.get("keybox")
+        fields = self._ai_fields(p.get("ai"))
+        with self._lock:
+            self.keybox = box if isinstance(box, str) and len(box) <= 64 else ""
+            new = dict(self._ai, **fields, can_connect=bool(self.cfg.app.allow_ai_connect and self.keybox))
+            if new == self._ai:
+                return
+            self._ai = new
+            out = dict(new)
+        self._emit("ai", out)
+
+    def _on_ai_result(self, topic: str, p: dict) -> None:
+        state = p.get("state") if p.get("state") in ("connected", "connected_unsaved", "failed", "forgotten") else ""
+        why = str(p.get("why") or "")[:24]
+        if not state:
+            return
+        with self._lock:
+            self._ai = dict(self._ai, **self._ai_fields(p), state=state, why=why)
+            out = dict(self._ai)
+        self._emit("ai", out)
+        self.store.add_log("exec", "ai", "ai_" + state, why=why or None, via=out["via"] or None)
+
+    def ai_part(self) -> dict:
+        with self._lock:
+            return dict(self._ai)
+
+    def parts(self) -> list[tuple[str, dict]]:
+        return super().parts() + [("ai", self.ai_part())]
 
     @staticmethod
     def _pair(feed_fn, store_fn):

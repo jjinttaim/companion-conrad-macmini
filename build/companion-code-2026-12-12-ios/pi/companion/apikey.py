@@ -134,36 +134,38 @@ def keychain_available() -> bool:
     return sys.platform == "darwin" and shutil.which("security") is not None
 
 
-def keychain_get(run=subprocess.run) -> str:
-    """키체인에 넣어 둔 데모 키. 없거나 맥이 아니면 빈 글."""
+def keychain_get(run=subprocess.run, account: str = KEYCHAIN_ACCOUNT, valid=None) -> str:
+    """키체인에 넣어 둔 데모 키. 없거나 맥이 아니면 빈 글. account 로 항목을 고릅니다(OpenRouter 키는 다른 항목)."""
+    valid = valid or looks_right
     if not keychain_available():
         return ""
     try:
-        r = run(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT, "-w"],
+        r = run(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account, "-w"],
                 capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         return ""
     key = clean(r.stdout) if r.returncode == 0 else ""
-    return key if looks_right(key) else ""
+    return key if valid(key) else ""
 
 
-def keychain_put(key: str, run=subprocess.run) -> bool:
+def keychain_put(key: str, run=subprocess.run, account: str = KEYCHAIN_ACCOUNT, valid=None) -> bool:
     """키를 키체인에 넣습니다(있으면 바꿈). 키는 인자가 아니라 표준 입력으로 넘깁니다."""
-    if not keychain_available() or not looks_right(key):
+    valid = valid or looks_right
+    if not keychain_available() or not valid(key) or not re.fullmatch(r"[a-z0-9\-]{1,40}", account):
         return False
-    line = f"add-generic-password -U -s {KEYCHAIN_SERVICE} -a {KEYCHAIN_ACCOUNT} -l {KEYCHAIN_SERVICE} -w {key}\n"
+    line = f"add-generic-password -U -s {KEYCHAIN_SERVICE} -a {account} -l {KEYCHAIN_SERVICE} -w {key}\n"
     try:
         r = run(["security", "-i"], input=line, capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         return False
-    return r.returncode == 0 and keychain_get(run) == key
+    return r.returncode == 0 and keychain_get(run, account, valid) == key
 
 
-def keychain_forget(run=subprocess.run) -> bool:
+def keychain_forget(run=subprocess.run, account: str = KEYCHAIN_ACCOUNT) -> bool:
     if not keychain_available():
         return False
     try:
-        r = run(["security", "delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT],
+        r = run(["security", "delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account],
                 capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         return False

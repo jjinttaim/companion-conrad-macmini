@@ -123,7 +123,8 @@
     const key = "c_" + code;
     const vars = { dev: label || (P.lang === "ko" ? "기기" : "the device"), code: code,
       health: rec.health ? tOr("health_" + rec.health, rec.health) : "",
-      brain: rec.brain ? tOr("brain_" + rec.brain, rec.brain) : "" };
+      brain: rec.brain ? tOr("brain_" + rec.brain, rec.brain) : "",
+      why: rec.why ? aiWhy(rec.why) : "" };
     const tbl = window.I18N[P.lang] || window.I18N.en;
     if (key in tbl || key in window.I18N.en) return t(key, vars);
     return code.replace(/_/g, " ");
@@ -196,7 +197,7 @@
   const S = {
     hello: null, config: null, state: null, details: {}, health: {}, findings: [], views: [], live: [],
     healthNow: { exec: false, audit: false, judge: false }, session: null, connected: false, page: "",
-    unseenLog: 0, waiting: null, recent: [], talk: [], talkLoaded: false
+    unseenLog: 0, waiting: null, recent: [], talk: [], talkLoaded: false, ai: null
   };
 
   // ------------------------------------------------------------------ 말풍선 없는 툴팁, 알림
@@ -1192,6 +1193,100 @@
     requestAnimationFrame(step);
   }
 
+  // ------------------------------------------------------------------ AI 연결 (OpenRouter 로그인)
+  // 앱은 로그인 주소를 받아 브라우저로 열 뿐입니다. 키는 행정이 받아 갖고, 이 앱에는 오지 않습니다.
+  const AIC = { wait: null, msg: null, code: "" };     // wait: { mode, state, until }, msg: { text, bad }
+  function aiWhy(code) { return tOr("ai_why_" + code, tOr("ai_why_error", code)); }
+  function openOutside(url, win) {
+    if (nativeShell()) { window.webkit.messageHandlers.companion.postMessage("__open__" + url); return; }
+    if (win) { try { win.opener = null; win.location.href = url; return; } catch (e) { /* 아래로 */ } }
+    window.open(url, "_blank", "noopener");
+  }
+  async function aiConnect() {
+    // 브라우저는 누른 그 순간에 연 창만 허락하므로 빈 창을 먼저 엽니다 (맥 앱은 기본 브라우저로 엶)
+    const win = nativeShell() ? null : window.open("", "_blank");
+    const r = await api("/api/ai/connect", {});
+    if (!r.ok) {
+      if (win) win.close();
+      AIC.wait = null; AIC.msg = { text: t("pr_ai_failed", { why: aiWhy(r.data.code) }), bad: true };
+      renderAI(); return;
+    }
+    AIC.wait = { mode: r.data.mode, state: r.data.state, until: Date.now() + (r.data.expires_in || 600) * 1000 };
+    AIC.msg = null; AIC.code = "";
+    openOutside(r.data.url, win);
+    renderAI();
+  }
+  async function aiSendCode(code) {
+    if (!AIC.wait || !code) return;
+    const r = await api("/api/ai/code", { code: code, state: AIC.wait.state });
+    if (!r.ok) {
+      if (r.data.code === "expired") AIC.wait = null;
+      AIC.msg = { text: t("pr_ai_failed", { why: aiWhy(r.data.code) }), bad: true };
+    } else {
+      AIC.wait = Object.assign({}, AIC.wait, { mode: "sent" }); AIC.msg = null;
+    }
+    renderAI();
+  }
+  async function aiForget() {
+    if (!(await confirmBox(t("pr_ai_forget_confirm"), t("pr_ai_forget_yes"), true))) return;
+    const r = await api("/api/ai/forget", {});
+    AIC.wait = null;
+    AIC.msg = r.ok ? null : { text: t("pr_ai_failed", { why: aiWhy(r.data.code) }), bad: true };
+    renderAI();
+  }
+  // 행정이 알린 결과 (SSE "ai")
+  function onAI(d) {
+    const was = S.ai || {};
+    S.ai = d;
+    if (d.state && (AIC.wait || d.state !== was.state || d.tail !== was.tail)) {
+      const done = { connected: ["pr_ai_ok", false], connected_unsaved: ["pr_ai_ok_unsaved", false], forgotten: ["pr_ai_forgotten", false] }[d.state];
+      if (done) { AIC.msg = { text: t(done[0]), bad: false }; if (AIC.wait || d.state === "forgotten") toast(t(done[0])); AIC.wait = null; }
+      else if (d.state === "failed" && was.state !== undefined) { AIC.msg = { text: t("pr_ai_failed", { why: aiWhy(d.why) }), bad: true }; AIC.wait = null; }
+    }
+    renderAI();
+  }
+  function renderAI() {
+    const box = $("#pref-ai");
+    if (!box || S.page !== "prefs") return;
+    const old = box.querySelector(".pref-body");
+    const fresh = aiBody();
+    if (old) old.replaceWith(fresh); else box.appendChild(fresh);
+  }
+  function aiBody() {
+    const a = S.ai || {};
+    const via = a.via || "";
+    const on = via === "openrouter" || via === "anthropic";
+    const name = via ? t("pr_ai_via_" + via) : t("pr_ai_via_unknown");
+    const kv = [h("dt", { text: t("pr_ai_now") }), h("dd", {}, h("i", { class: "ai-dot" + (on ? " on" : "") }), name)];
+    if (on && a.model) kv.push(h("dt", { text: t("pr_ai_model") }), h("dd", { class: "mono", text: a.model }));
+    if (on && a.tail) kv.push(h("dt", { text: t("pr_ai_key") }), h("dd", { class: "mono", text: a.tail }));
+    const ready = !!a.can_connect;
+    const waiting = AIC.wait && Date.now() < AIC.wait.until;
+    const rows = [h("dl", { class: "kv" }, kv)];
+    if (waiting && AIC.wait.mode === "code") {
+      const input = h("input", { class: "input mono ai-code", value: AIC.code, placeholder: t("pr_ai_code_place"), maxlength: 512, autocomplete: "off", spellcheck: "false" });
+      input.addEventListener("input", () => { AIC.code = input.value.trim(); });
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") aiSendCode(AIC.code); });
+      rows.push(h("p", { class: "muted ai-note", text: t("pr_ai_code_hint") }),
+        h("div", { class: "pref-row" }, input,
+          h("button", { class: "btn exec", type: "button", onclick: () => aiSendCode(AIC.code) }, t("pr_ai_code_send")),
+          h("button", { class: "btn", type: "button", onclick: () => { AIC.wait = null; renderAI(); } }, t("cancel"))));
+    } else if (waiting) {
+      rows.push(h("div", { class: "pref-row ai-wait" }, h("span", { class: "dots", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
+        h("span", { text: t(AIC.wait.mode === "sent" ? "pr_ai_checking" : "pr_ai_waiting") }),
+        h("button", { class: "btn", type: "button", onclick: () => { AIC.wait = null; renderAI(); } }, t("cancel"))));
+    } else {
+      rows.push(h("div", { class: "pref-row" },
+        h("button", { class: "btn" + (via === "openrouter" ? "" : " exec"), type: "button", disabled: !ready, onclick: aiConnect },
+          icon("link"), t(via === "openrouter" ? "pr_ai_reconnect" : "pr_ai_connect")),
+        via === "openrouter" ? h("button", { class: "btn danger", type: "button", disabled: !ready, onclick: aiForget }, icon("x"), t("pr_ai_forget")) : null));
+      if (!ready) rows.push(h("p", { class: "muted ai-note", text: t(S.config && S.config.ai_connect === false ? "pr_ai_off" : "pr_ai_not_ready") }));
+    }
+    if (AIC.msg) rows.push(h("p", { class: "ai-msg" + (AIC.msg.bad ? " bad" : ""), role: "status", text: AIC.msg.text }));
+    rows.push(h("p", { class: "muted ai-note", text: t("pr_ai_credit") }));
+    return h("div", { class: "pref-body" }, rows);
+  }
+
   // ------------------------------------------------------------------ 페이지: 환경설정
   const Prefs = {
     build(el) { this.el = el; },
@@ -1209,6 +1304,7 @@
         h("div", { class: "pref" }, h("div", {}, h("h3", { text: t("pr_language") }), h("p", { text: t("pr_language_info") })),
           h("div", { class: "pref-body" }, h("div", { class: "choices" },
             langChoice("en", () => set("lang", "en", true)), langChoice("ko", () => set("lang", "ko", true))))),
+        h("div", { class: "pref", id: "pref-ai" }, h("div", {}, h("h3", { text: t("pr_ai") }), h("p", { text: t("pr_ai_info") })), aiBody()),
         h("div", { class: "pref" }, h("div", {}, h("h3", { text: t("pr_you") }), h("p", { text: t("pr_name_info") })),
           h("div", { class: "pref-body" }, h("div", { class: "pref-row" }, h("span", { class: "lbl", text: t("pr_name") }), name),
             h("div", { class: "pref-row" }, h("span", { class: "lbl", text: t("pr_start") }), start))),
@@ -1254,7 +1350,7 @@
       const li = (cls, ic, key) => h("li", {}, icon(ic), h("span", { text: t(key) }));
       el.replaceChildren(
         h("div", { class: "rights" },
-          h("div", { class: "can" }, h("h3", {}, icon("check"), t("r_can")), h("ul", {}, li("can", "check", "r_can_1"), li("can", "check", "r_can_2"), li("can", "check", "r_can_3"))),
+          h("div", { class: "can" }, h("h3", {}, icon("check"), t("r_can")), h("ul", {}, li("can", "check", "r_can_1"), li("can", "check", "r_can_2"), li("can", "check", "r_can_3"), li("can", "check", "r_can_4"))),
           h("div", { class: "cannot" }, h("h3", {}, icon("x"), t("r_cannot")), h("ul", {}, li("", "x", "r_cannot_1"), li("", "x", "r_cannot_2"), li("", "x", "r_cannot_3"), li("", "x", "r_cannot_4")))),
         h("section", { class: "band prose" }, h("h3", { text: t("r_why") }), h("p", { text: t("r_why_body") })),
         h("section", { class: "band prose" }, h("h3", { text: t("r_how") }), h("p", { text: t("r_how_body") }),
@@ -1335,6 +1431,7 @@
     item("sb-exec", "exec", "exec", t("exec"), execOk);
     item("sb-audit", "audit", "audit", t("audit"), hn.audit);
     item("sb-judge", "judge", "judge", t("judge"), st.judge ? !!st.judge.connected : hn.judge);
+    nativeStatus(execOk, hn.audit, st.judge ? !!st.judge.connected : hn.judge, st);
     $("#sb-version").textContent = "v" + ((S.hello && S.hello.version) || "");
     $("#sim-stamp").hidden = !(S.config && S.config.simulation);
     const mc = $("#mode-cell");
@@ -1346,6 +1443,22 @@
     }
   }
   function updateChrome() { setFaceMood(); updateNav(); updateBanner(); updateStatus(); }
+  // 맥 앱의 메뉴 막대(상단바)에 같은 상태를 알립니다 (바뀌었을 때만). 앱은 이 줄을 보여 주기만 합니다
+  let lastNative = "";
+  function nativeStatus(execOk, auditOk, judgeOk, st) {
+    if (!nativeShell()) return;
+    const live = !!S.connected;
+    const cut = ((st && st.devices) || []).filter((d) => d.judge_state === "cut").map((d) => devLabel(d.name));
+    const word = (ok) => (ok ? t("sb_ok") : t("sb_down"));
+    const lines = [live ? (st && st.mode ? t("mode_" + st.mode) : t("sb_connected")) : t("sb_reconnecting"),
+      t("exec") + ": " + word(execOk), t("audit") + ": " + word(auditOk), t("judge") + ": " + word(judgeOk)]
+      .concat(cut.slice(0, 6).map((name) => t("nb_cut", { dev: name })));
+    const msg = { kind: "status", live: live, exec: !!execOk, audit: !!auditOk, judge: !!judgeOk, cut: cut.length, lines: lines };
+    const key = JSON.stringify(msg);
+    if (key === lastNative) return;
+    lastNative = key;
+    try { window.webkit.messageHandlers.companion.postMessage(msg); } catch (e) { /* 앱이 아님 */ }
+  }
   setInterval(() => {
     if ($("#app").hidden) return;
     $("#sb-time").textContent = fmtTime(Date.now() / 1000, true);
@@ -1362,6 +1475,7 @@
     S.config = d.config; S.state = d.state; S.details = d.details || {}; S.health = d.health || {};
     S.findings = d.findings || []; S.views = d.views || []; S.live = d.live || []; S.healthNow = d.health_now || S.healthNow;
     S.session = d.session;
+    if (d.ai) S.ai = d.ai;
     return true;
   }
   function openEvents() {
@@ -1386,6 +1500,7 @@
     });
     on("detail", (d) => { S.details[d.device] = d; });
     on("health", (d) => { S.health = d; updateStatus(); });
+    on("ai", onAI);
     on("findings", (d) => { S.findings = d.findings || []; });
     on("view", (d) => { S.views = d.open || []; });
     on("resync", () => { S.details = {}; });

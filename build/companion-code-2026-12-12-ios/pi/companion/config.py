@@ -58,9 +58,15 @@ class HomeAssistantConfig:
 
 @dataclass
 class ExecutiveConfig:
-    provider: str = "anthropic"        # anthropic: 클라우드 모델 / scripted: 모델 없이 정해진 말만 알아듣는 대역
+    # anthropic: Anthropic 키로 클라우드 모델 / openrouter: OpenRouter 를 거쳐 같은 모델 / scripted: 정해진 말만 아는 대역
+    # 앱의 "AI 연결" 버튼으로 OpenRouter 에 로그인하면, provider 가 무엇이든(scripted 빼고) 그 연결을 먼저 씁니다.
+    provider: str = "anthropic"
     model: str = "claude-haiku-5-5"    # 저가 클라우드 모델 (기술 기준 문서: 회사와 모델은 미정)
+    openrouter_model: str = "anthropic/claude-haiku-5.5"   # OpenRouter 에서의 같은 모델 이름
     api_key_env: str = "ANTHROPIC_API_KEY"
+    openrouter_key_env: str = "OPENROUTER_API_KEY"
+    # 앱으로 연결한 OpenRouter 키를 행정이 두는 파일 (행정만 읽고 씀, 0600). 맥미니에서는 /var/lib/companion/exec 아래
+    key_file: str = "data/exec/openrouter.key"
     effort: str = "low"
     max_tokens: int = 1024
     max_tool_rounds: int = 6           # 한 번의 대화에서 도구를 몇 차례까지 이어 쓸지
@@ -78,6 +84,10 @@ class ExecutiveConfig:
     @property
     def api_key(self) -> str:
         return os.environ.get(self.api_key_env, "")
+
+    @property
+    def openrouter_key(self) -> str:
+        return os.environ.get(self.openrouter_key_env, "")
 
 
 @dataclass
@@ -152,6 +162,8 @@ class AppConfig:
     data_dir: str = "data/app"          # 대화 기록, 사건 기록, 그래프용 숫자, 연결 코드. 앱 서비스만 쓰는 폴더
     keep_days: int = 30                 # 기록을 이만큼 남깁니다
     allow_text_input: bool = True       # 앱에서 행정에게 글로 말 걸기 허용
+    # 앱의 "AI 연결" 버튼 (OpenRouter 로그인). 앱 창구는 봉인된 덩어리만 행정에게 넘기고 키는 보지 못합니다
+    allow_ai_connect: bool = True
 
 
 @dataclass
@@ -322,8 +334,10 @@ def parse_config(raw: Optional[dict], base_dir: str = ".") -> Config:
         raise ConfigError(f"network.home_net is not an address range: {cfg.network.home_net}") from None
     if cfg.screen.flip not in ("none", "vertical", "horizontal"):
         raise ConfigError("screen.flip must be one of none, vertical, horizontal")
-    if cfg.executive.provider not in ("anthropic", "scripted"):
-        raise ConfigError("executive.provider must be anthropic or scripted")
+    if cfg.executive.provider not in ("anthropic", "openrouter", "scripted"):
+        raise ConfigError("executive.provider must be anthropic, openrouter or scripted")
+    if not re.fullmatch(r"[a-z0-9_\-]{1,40}/[A-Za-z0-9_.:\-]{1,80}", str(cfg.executive.openrouter_model)):
+        raise ConfigError("executive.openrouter_model must look like anthropic/claude-haiku-5.5")
     for where, lang in (("executive.language", cfg.executive.language), ("screen.language", cfg.screen.language)):
         if lang not in ("en", "ko"):
             raise ConfigError(f"{where} must be en or ko")
@@ -343,7 +357,7 @@ def parse_config(raw: Optional[dict], base_dir: str = ".") -> Config:
         raise ConfigError("app.port must differ from screen.port")
     if isinstance(cfg.app.keep_days, bool) or not isinstance(cfg.app.keep_days, int) or not 1 <= cfg.app.keep_days <= 366:
         raise ConfigError("app.keep_days must be a whole number of days from 1 to 366")
-    for key in ("enabled", "allow_text_input"):
+    for key in ("enabled", "allow_text_input", "allow_ai_connect"):
         if not isinstance(getattr(cfg.app, key), bool):
             raise ConfigError(f"app.{key} must be true or false")
     try:

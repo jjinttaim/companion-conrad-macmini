@@ -1,1 +1,125 @@
-# CompAnIon for iOS (placeholder, filled in later)
+# CompAnIon for iPhone
+
+A native SwiftUI app that lets you **talk to the executive AI by voice from your phone** ("turn on the desk lamp") and see what your CompAnIon is doing, wherever the Mac mini edition runs.
+
+It follows the same rule as the Mac app: **it can watch and talk, never command.**
+
+| This app can | This app cannot |
+| --- | --- |
+| Show the three powers, the devices, the hologram's sentence, live | Change the audit's settings or its cut lines |
+| Send your voice or typed words to the executive AI | Send any command to the judge chip |
+| Show command history, the event log and statistics | Approve a device or bring back a cut device (only the button on the judge box can) |
+| Answer through Siri ("Tell CompAnIon") | Read the audit's raw numbers window or the hub's signed records |
+
+The limits are enforced on the Mac mini, not only in the app: the iPhone gateway runs inside the app service (its own hidden user, bus role `app`), and the hub lets that role publish exactly one topic, `user.say`.
+
+## How it fits together
+
+```
+iPhone app ──HTTPS 8443 (pinned certificate, Bearer key)──> iPhone gateway ┐
+Mac app    ──HTTP 8090 (cookie, this Mac only)────────────> Mac app gateway ┤ app service (_companion_app)
+                                                                            │   one process, one code, one session table
+                                                                            └──> hub ──user.say──> executive
+```
+
+- `pi/companion/appgate/phone.py`: certificate, pairing proof, QR link.
+- `pi/companion/appgate/server.py`: the same `/api` as the Mac app, served a second time over HTTPS for phones.
+- `pi/companion/appgate/pairing.py`: one connection code for both apps, `pair_bound` for phones.
+- `deploy/router/router_ctl.sh phone-port on` (and `off`), `deploy/macos/companionctl.sh phone-qr`.
+- `ios/`: this app.
+
+### Network
+
+The Mac mini sits behind the small OpenWrt router (`192.168.8.2`), and the phone is usually on the home Wi-Fi above it.
+
+| Where the phone is | What to do |
+| --- | --- |
+| Home Wi-Fi (upper network) | `sudo bash deploy/router/router_ctl.sh phone-port on` once. The QR then carries the router's home address. |
+| Same network as the Mac mini | Nothing. |
+| Away from home | Optional: Tailscale on the Mac mini and the phone, then `companionctl.sh phone-qr ADDRESS` with the Mac mini's Tailscale address. There is no CompAnIon cloud relay on purpose. |
+
+### Security
+
+1. **HTTPS only.** The gateway makes its own P-256 certificate (`/var/lib/companion/app/tls`, key `0600`). There is no public certificate authority for a box at home, so the app **pins** the certificate it saw when it first connected and refuses any other.
+2. **The code binds the certificate.** On first connection the phone signs the certificate fingerprint it saw with the connection code: `HMAC-SHA256(code, "companion-pair-v1|client|<fingerprint>|<nonce>")`. A machine in the middle shows a different certificate, so the proof does not match, and it cannot forge one because it does not know the code. The Mac mini answers with the `server` proof, and the app saves nothing unless that matches too. The code itself is never sent. Nonces are single use, and five wrong tries lock pairing for a minute (shared with the Mac app).
+3. **The session key lives in the iOS Keychain** (`AfterFirstUnlockThisDeviceOnly`), sent as `Authorization: Bearer`. Cookies and browser origins are refused on the phone gateway, and it serves no web page.
+4. `sudo bash deploy/macos/companionctl.sh app-code --new` disconnects every app, phones included.
+
+### Voice
+
+- Speech is recognized **on the iPhone** by default (`requiresOnDeviceRecognition`). Audio is never stored or sent. Only the text goes to the Mac mini, labelled `voice` in the history (typed text from the phone is `phone`).
+- It stops by itself after 1.4 s of silence. Device names are given to the recognizer as hints.
+- The answer is read aloud with the system voice (only when you spoke, can be turned off).
+- Siri: "Tell CompAnIon" (Korean: "컴패니언에게 말하기"), then say the request. Siri reads the executive's answer. The app does not open.
+
+### Demo mode
+
+"Try the demo" on the Connect step imitates a home with five devices inside the phone (`Demo/DemoGateway.swift`): it understands lamp and plug commands in English and Korean, refuses to bring back a cut camera or to change the audit, and every 90 seconds plays the "front door camera uploads without approval, gets cut, comes back by the button" scene. The charts use the 30 days the Mac mini's own simulator makes (`Resources/Data/demo_stats.json`). Every screen says **Simulated data**. This is also what App Review uses, because reviewers have no Mac mini.
+
+## Project layout
+
+```
+ios/
+  CompAnIon.xcodeproj        made by ios/tools/make_project.py (Xcode 16+ folder-synced groups)
+  Config/Info.plist          fonts, URL scheme companion://, ATS local networking, usage texts
+  CompAnIon/
+    App/                     entry point, AppModel (all state), L10n (strings, Korean particles)
+    Net/                     models, SSE parser, pinning + pairing proof + Keychain, HTTPS gateway
+    Demo/                    the in-phone demo
+    Voice/                   speech to text, text to speech
+    Intents/                 Siri and Shortcuts
+    UI/                      Face, Overview (power circuit), Talk, Records, Stats (Swift Charts), Settings, first setup, QR scanner
+    Resources/               IBM Plex fonts (OFL), strings.json, demo data, en/ko .lproj
+    Assets.xcassets          app icon (ios/tools/make_icon.py), accent colour
+    PrivacyInfo.xcprivacy    no tracking, no data collected, UserDefaults reason CA92.1
+  CompAnIonTests/            proof vector shared with pi/tests/test_phone_gateway.py, parsing, demo, live gateway
+  CompAnIonUITests/          screenshot tour in English and Korean, first setup
+  tools/                     make_project.py, make_strings.mjs (+ ios_strings.json), make_demo_data.py, make_icon.py
+  ci/export_results.py       used by .github/workflows/ios-app.yml
+```
+
+Design follows the CompAnIon design system: black, executive green `#2CFF05`, audit purple `#BF00FF`, judge white, red only for a cut; no bubbles, no glow, no gradients; corners 2, 6 or 12; IBM Plex Sans, Mono and Sans KR. Motion follows the system "Reduce Motion" setting.
+
+## Build and run
+
+Requirements: a Mac with **Xcode 26** or later, an iPhone with **iOS 17** or later.
+
+1. Open `ios/CompAnIon.xcodeproj`.
+2. Target CompAnIon, Signing & Capabilities: choose your Team and change the bundle identifier (default `io.github.jjinttaim.companion`) if it is taken. Or regenerate: `python3 ios/tools/make_project.py --bundle-id com.you.companion --team ABCDE12345`.
+3. Run on the simulator or your iPhone. A free Apple Account can run it on your own iPhone (the profile expires after 7 days).
+4. To talk to a real gateway from the simulator, start the demo on the same Mac:
+   ```
+   cd pi && venv/bin/python -m companion demo --no-key --phone
+   ```
+   then choose "Type it in" with address `127.0.0.1` and the code it prints.
+5. On the Mac mini: `sudo bash deploy/macos/companionctl.sh phone-qr` shows the QR and code (see `deploy/macos/README.md`, section 17).
+
+Regenerate generated files after changing their sources:
+
+```
+node ios/tools/make_strings.mjs          # after editing pi/companion/appgate/static/i18n.js or ios/tools/ios_strings.json
+python3 ios/tools/make_demo_data.py      # demo charts and devices (needs the pi venv)
+python3 ios/tools/make_icon.py           # icon and colour assets (Pillow)
+python3 ios/tools/make_project.py        # project file and shared scheme
+```
+
+## Tests
+
+- `xcodebuild test -project ios/CompAnIon.xcodeproj -scheme CompAnIon -destination 'platform=iOS Simulator,name=iPhone 17 Pro'`
+- Live gateway test: set `TEST_RUNNER_COMPANION_LIVE_ADDR=127.0.0.1:8443` and `TEST_RUNNER_COMPANION_LIVE_CODE=<code>` with the demo above running. It pairs, checks that a wrong code and a different certificate are refused, talks by "voice", reads the history and unpairs.
+- Server side: `cd pi && venv/bin/python -m pytest tests/test_phone_gateway.py`.
+- CI: `.github/workflows/ios-app.yml` runs all of this on a GitHub macOS runner on every push to the `ios-app` branch, builds a Release for a real iPhone without signing, and publishes screenshots, the test summary and the build log to the `ios-ci-output` branch.
+
+## Releasing on the App Store
+
+1. **Apple Developer Program** (99 USD a year). The account holder must be of legal age where they live; otherwise a parent or guardian enrolls and adds you to the team.
+2. In App Store Connect, create the app with your bundle identifier. Name, subtitle, keywords, category (Utilities).
+3. **Privacy**: publish a privacy policy page (the text in Settings, Privacy can be the base). App Privacy answers: *Data Not Collected* (the app talks only to the user's own Mac mini; there is no server of ours).
+4. **Export compliance**: `ITSAppUsesNonExemptEncryption` is already `NO` (only Apple's standard HTTPS and HMAC).
+5. **Screenshots**: the UI test tour makes them on an iPhone 17 Pro simulator (1206 × 2622, the required "medium display" size). Use the English and Korean sets.
+6. **Review notes** (App Review has no Mac mini): "This app controls a home device called CompAnIon on the user's own network. To review without the hardware, choose *Try the demo* on the Connect step. The demo imitates a home with five devices. Try: 'Turn on the desk lamp', 'Good night', 'Turn the camera back on' (refused by design)." Attach a short video of a real device if you have one.
+7. Xcode, Product, Archive, then Distribute App, App Store Connect. Test with TestFlight first.
+
+## Not verified yet
+
+Everything above was built and tested on a GitHub macOS runner with the iOS simulator and the Python demo gateway. Not yet tried: a real iPhone (microphone, on-device recognition of Korean, the local network permission prompt), Siri phrases in Korean, the router's `phone-port` forward on real hardware, Tailscale, and an App Review submission.

@@ -33,7 +33,7 @@ if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
 action=${1:-}
 [ $# -gt 0 ] && shift
 
-usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
 
 ROUTER=${ROUTER:-$(config_value router_host)}
 ROUTER=${ROUTER:-192.168.8.1}

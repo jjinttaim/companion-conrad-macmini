@@ -276,33 +276,33 @@ final class DemoGateway: Gateway, @unchecked Sendable {
     }
 
     private func step() async {
-        lock.lock()
-        tick += 1
-        let t = (Date().timeIntervalSince1970 / 5).rounded(.down) * 5
-        let sample = LiveSample(ts: t, b: Dictionary(uniqueKeysWithValues: DemoGateway.deviceNames.map { ($0, sampleBps($0, at: t).rounded()) }))
-        live.append(sample)
-        if live.count > 720 { live.removeFirst(live.count - 720) }
-        let n = tick
-        lock.unlock()
+        let (sample, n): (LiveSample, Int) = lock.withLock {
+            tick += 1
+            let t = (Date().timeIntervalSince1970 / 5).rounded(.down) * 5
+            let fresh = LiveSample(ts: t, b: Dictionary(uniqueKeysWithValues: DemoGateway.deviceNames.map { ($0, self.sampleBps($0, at: t).rounded()) }))
+            live.append(fresh)
+            if live.count > 720 { live.removeFirst(live.count - 720) }
+            return (fresh, tick)
+        }
         broadcast([.live(sample)])
         // 90초마다 한 번: 현관 카메라가 승인 없이 많은 데이터를 보냄 → 감사가 보고 → 판사 칩이 끊음 → 버튼으로 되살림
         if n % 18 == 6 { await doorScene() }
     }
 
     private func doorScene() async {
-        lock.lock(); doorAttack = true; lock.unlock()
+        lock.withLock { doorAttack = true }
         await sleep(2)
-        lock.lock(); auditVerdict["door"] = "review"; lock.unlock()
+        lock.withLock { auditVerdict["door"] = "review" }
         addLog("audit", "verdict", "audit_review", "door", verdict: "review")
         setHeadline(lineFor("audit_review", "door"), mood: "alert", source: "audit")
         pushState()
         await sleep(3)
-        lock.lock(); doorCut = true; doorAttack = false; auditVerdict["door"] = "high_risk"; lock.unlock()
+        lock.withLock { doorCut = true; doorAttack = false; auditVerdict["door"] = "high_risk" }
         addLog("judge", "event", "cut_unapproved_upload", "door")
         setHeadline(lineFor("cut_unapproved_upload", "door"), mood: "blocked", source: "judge")
         pushState()
         await sleep(16)
-        lock.lock(); doorCut = false; auditVerdict.removeValue(forKey: "door"); lock.unlock()
+        lock.withLock { doorCut = false; _ = auditVerdict.removeValue(forKey: "door") }
         addLog("judge", "event", "restored_by_button", "door")
         addLog("audit", "verdict", "audit_normal", "door", verdict: "normal")
         setHeadline(lineFor("restored_by_button", "door"), mood: "calm", source: "judge")
@@ -360,16 +360,15 @@ final class DemoGateway: Gateway, @unchecked Sendable {
     }
 
     func state() async throws -> StateDoc {
-        lock.lock(); defer { lock.unlock() }
-        return StateDoc(config: config(), state: snapshot(), details: nil,
+        return lock.withLock { StateDoc(config: config(), state: snapshot(), details: nil,
                         health: HealthCodes(exec: "scripted", audit: "ok", brain: "scripted", home: "ok"),
                         live: Array(live.suffix(120)), healthNow: HealthNow(exec: true, audit: true, judge: true),
-                        session: SessionInfo(name: "Demo", since: started), serverTime: Date().timeIntervalSince1970)
+                        session: SessionInfo(name: "Demo", since: started), serverTime: Date().timeIntervalSince1970) }
     }
 
     func history(before: Double?, limit: Int, via: String, query: String) async throws -> Page<TalkItem> {
-        lock.lock(); defer { lock.unlock() }
-        var items = talk.filter { before == nil || $0.ts < before! }
+        let all: [TalkItem] = lock.withLock { talk }
+        var items = all.filter { before == nil || $0.ts < before! }
         if !via.isEmpty { items = items.filter { $0.kind == "said" && $0.via == via } }
         if !query.isEmpty { items = items.filter { $0.kind == "said" && ($0.text ?? "").lowercased().contains(query.lowercased()) } }
         let page = Array(items.suffix(limit).reversed())
@@ -377,8 +376,8 @@ final class DemoGateway: Gateway, @unchecked Sendable {
     }
 
     func log(before: Double?, limit: Int, branch: String, device: String, important: Bool) async throws -> Page<LogItem> {
-        lock.lock(); defer { lock.unlock() }
-        var items = logItems.filter { before == nil || $0.ts < before! }
+        let all: [LogItem] = lock.withLock { logItems }
+        var items = all.filter { before == nil || $0.ts < before! }
         if !branch.isEmpty { items = items.filter { $0.branch == branch } }
         if !device.isEmpty { items = items.filter { $0.device == device } }
         if important { items = items.filter { $0.isImportant } }
@@ -386,9 +385,7 @@ final class DemoGateway: Gateway, @unchecked Sendable {
     }
 
     func stats(range: String, device: String) async throws -> Stats {
-        lock.lock()
-        let base = statsByRange[range] ?? statsByRange["24h"]
-        lock.unlock()
+        let base: Stats? = lock.withLock { statsByRange[range] ?? statsByRange["24h"] }
         guard var s = base else { throw GateError.badResponse }
         // 자료는 '지금'에서 몇 초 전인지로 저장돼 있음 (tools/make_demo_data.py). 칸 경계에 맞춰 지금으로 옮김
         let now = Date().timeIntervalSince1970
@@ -405,8 +402,7 @@ final class DemoGateway: Gateway, @unchecked Sendable {
     }
 
     func lines() async throws -> [String: LineEntry] {
-        lock.lock(); defer { lock.unlock() }
-        return lineTable
+        lock.withLock { lineTable }
     }
 
     func say(_ text: String, voice: Bool) async throws {
@@ -418,14 +414,14 @@ final class DemoGateway: Gateway, @unchecked Sendable {
             guard let self else { return }
             await self.sleep(0.7)
             if let action {
-                self.lock.lock(); self.execActing = true; effect?(); self.lock.unlock()
+                self.lock.withLock { self.execActing = true; effect?() }
                 self.addTalk("action", action: action, device: device)
                 self.addLog("exec", "action", action, device)
                 if action == "remote_view" { self.addLog("judge", "event", "approval_requested", "living") }
                 self.pushState()
             }
             await self.sleep(0.6)
-            self.lock.lock(); self.execActing = false; self.lock.unlock()
+            self.lock.withLock { self.execActing = false }
             self.setHeadline(reply, mood: action == "remote_view" ? "asking" : "calm", source: "exec")
             self.addTalk("reply", text: reply, mood: action == "remote_view" ? "asking" : "calm")
             self.pushState()
@@ -435,14 +431,14 @@ final class DemoGateway: Gateway, @unchecked Sendable {
 
     private func approveViewLater() async {
         await sleep(6)
-        lock.lock(); pending = nil; viewOpen = ["living"]; lock.unlock()
+        lock.withLock { pending = nil; viewOpen = ["living"] }
         addLog("judge", "event", "approved_by_button", "living")
         addTalk("action", action: "remote_view_open", device: "living")
         setHeadline(line("view_open"), mood: "calm", source: "exec")
         pushState()
         broadcast([.view(["living"])])
         await sleep(20)
-        lock.lock(); viewOpen = []; lock.unlock()
+        lock.withLock { viewOpen = [] }
         pushState()
         broadcast([.view([])])
     }

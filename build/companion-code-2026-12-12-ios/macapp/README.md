@@ -7,14 +7,17 @@ A Mac app that opens CompAnIon in its own window. With it a person can:
 - see the three powers right now (executive, audit, judiciary), each device, and the judge chip's state;
 - read the event log: audit flags, judge chip cuts, button approvals, the hub's notices;
 - look at graphs: traffic per device, audit scores against the threshold, protection events, executive activity,
-  when people give commands, who decided, how healthy each power was, how long the audit took.
+  when people give commands, who decided, how healthy each power was, how long the audit took;
+- connect the executive to Claude by signing in to OpenRouter (Preferences > AI), with no key to copy;
+- see the three powers in the Mac's menu bar, even with the window closed.
 
-The app can only **look and talk to the executive**. It cannot change the audit's settings, give the judge chip a command or bring a
-cut device back. Bringing a device back stays with the button on the judge box.
+The app can only **look, talk to the executive, and hand the executive an AI sign-in**. It cannot change the audit's settings, give the
+judge chip a command or bring a cut device back. Bringing a device back stays with the button on the judge box.
 
 On-screen text is in English or Korean (chosen on the first run, changeable in Settings).
 
-Pictures from the headless Chrome check, with simulated data: `macapp/previews/` (overview in Korean, talk and statistics in English).
+Pictures from the headless Chrome check, with simulated data: `macapp/previews/` (overview in Korean, talk and statistics in English,
+and `ai_connect_ko.png`: Preferences > AI before, while waiting for the sign-in, connected, and after Disconnect).
 
 ## Installing
 
@@ -33,7 +36,42 @@ Pictures from the headless Chrome check, with simulated data: `macapp/previews/`
    - macOS 14 or earlier: Control-click the app > Open > Open.
 4. The first run asks four things: language, your name, display (text size, motion, clock), and the code from step 1.
 
+Once CompAnIon opens from Applications, it ejects the installer disk by itself (only the disk that holds this same app, byte for byte;
+a disk with another version is left alone). If you open it straight from the disk, it asks you to drag it to Applications first.
+
 To use it from another Mac, see `deploy/macos/README.md` section 16.
+
+## Connecting the AI
+
+The executive thinks with Claude (`claude-haiku-5-5`). Anthropic does not let other apps offer a "sign in with Claude" button, so the app
+uses OpenRouter, which can sign a person in from a browser and runs the same Claude model.
+
+1. Preferences > AI > **Connect with OpenRouter**. Your browser opens OpenRouter's sign-in page.
+2. Sign in (or make an account) and press Allow. OpenRouter makes a key labelled "CompAnIon" on your account.
+3. The browser comes back to a CompAnIon page that says "Signed in to OpenRouter". Close the tab. In a few seconds Preferences shows
+   "Claude through OpenRouter" with the key's last four characters, and the executive says so.
+
+Answers use the credit on your OpenRouter account; add some on openrouter.ai before you start. **Disconnect AI** deletes the key on the
+CompAnIon side; you can also delete it on OpenRouter's key page.
+
+How the key travels: the app gateway asks OpenRouter for nothing. It makes the sign-in link (PKCE), receives the one-time code from the
+browser, and seals the code for the executive with the executive's public key (X25519, then ChaCha20-Poly1305). Only the executive can
+open it. The executive trades the code for the key, checks the key, keeps it in `/var/lib/companion/exec/openrouter.key` (mode 600,
+readable only by the executive's user) and switches to Claude through OpenRouter. The bus carries the sealed box and, afterwards, only
+the key's last four characters. The code works once and only for 10 minutes.
+
+When the app runs on another Mac, the browser cannot come back to the Mac mini's own address, so OpenRouter shows the code on the page
+instead, and you paste it into the box that appears under the button.
+
+`app.allow_ai_connect: false` in the config turns the button off. `companionctl.sh set-key` (an Anthropic key in `exec.env`) still works;
+a key connected from the app comes first.
+
+## Menu bar
+
+A small group of squares sits in the menu bar while the app runs: green for the executive, purple for the audit, white (black on a light
+menu bar) for the judge chip. A filled square is healthy; an empty one is down or not connected. A red square appears while any device
+is cut. Click it for the same in words, **Open CompAnIon** and **Quit CompAnIon**. Closing the window keeps the app and its squares
+running; click the Dock icon or Open CompAnIon to bring the window back.
 
 ## Removing it
 
@@ -71,10 +109,14 @@ venv/bin/python -m companion demo --port 8081
   The app gateway stays on 8090 (`--app-port` to change it, then type the same address in the app).
 - Look for the line `App gateway: http://127.0.0.1:8090   code for the Mac app: XXXX-XXXX-XXXX` and type that code in the app.
   The demo makes a new code each time it starts.
-- When it starts, the demo asks for an Anthropic API key (nothing shows while you paste it). With a key, what you type in the app or
+- If you connected the AI from the app before, the demo uses that OpenRouter key from the Keychain (item "CompAnIon", account
+  `openrouter-api-key`) and asks nothing. Otherwise it asks for an Anthropic API key; press Enter to skip it and use Preferences > AI >
+  Connect with OpenRouter in the app instead.
+- When it asks for an Anthropic API key (nothing shows while you paste it) and you give one, what you type in the app or
   on the screen goes to the real model; the scenes' own lines still go to the stand-in, so the scenes stay the same and do not use
   the model. On a Mac it offers to keep the key in the Keychain (item "CompAnIon"), so the next start does not ask.
-  `--no-key` skips the question, `--forget-key` removes the saved key, and an `ANTHROPIC_API_KEY` in the environment is used without asking.
+  `--no-key` skips the question and both keys, `--forget-key` removes both saved keys, and an `ANTHROPIC_API_KEY` in the environment
+  is used without asking.
 - Without an API key the executive is a stand-in that knows fixed phrases only. It understands device names ("Turn on the desk lamp",
   "Show me the living room camera"), kinds ("the camera", "조명"), "back on" for a cut device (it answers that only the judge box button
   can do that), the status, and the routines. On the Mac mini, put the key in with `sudo bash /opt/companion/deploy/macos/companionctl.sh set-key`.
@@ -101,14 +143,15 @@ venv/bin/python -m companion demo --port 8081
   (default `http://127.0.0.1:8090/`). No CompAnIon data is stored in the app.
 - **The app gateway** (`pi/companion/appgate/`) is the fifth service on the Mac mini. It listens on the bus as the `app` role,
   keeps the history and the per-minute numbers for the graphs, and serves the page the app shows.
-- **The `app` role on the bus** may publish only `user.say`. It may listen to the state, the executive's replies and action codes,
+- **The `app` role on the bus** may publish only `user.say` (what a person typed) and `user.ai_connect` (the sealed sign-in box, which only
+  the `exec` role may hear). It may listen to the state, the executive's replies and action codes,
   the audit's verdicts and health, the judge chip's measurements and events, and the hub's notices. It may not listen to
   `audit.window` (the numbers the auditor sees) and may not send `judge.cmd`. The hub enforces this by the macOS user of the
   connecting process (`bus.users`).
 - **The connection code** (12 letters) is made by the gateway on its first start. A correct code gives the app a long session
   key as a cookie (HttpOnly, SameSite=Strict); only its hash is stored. Five wrong tries in a minute pause pairing.
   `companionctl.sh app-code --new` makes a new code and disconnects every app.
-- **Requests that change something** (pair, unpair, say) must come from the same origin with the header the page adds;
+- **Requests that change something** (pair, unpair, say, AI connect, paste code, disconnect AI) must come from the same origin with the header the page adds;
   unknown host names are refused (DNS rebinding). The page loads nothing from the internet (fonts are in the folder).
 
 ## Building
@@ -164,6 +207,14 @@ Checked (on Linux):
   The whole suite passes on Python 3.13 and 3.11 (counts in `docs/VERIFICATION.md` 15.2 and 15.4).
 - The page in headless Chrome at 1440x900 and narrow widths, in English and Korean: first-run steps, overview, talk, history, log, graphs,
   settings. With simulated data from `python -m companion demo`.
+- AI connection (`pi/tests/test_aiconnect.py`, 18 tests): the seal opens only with the executive's key; the sign-in link (PKCE S256,
+  callback, key label); the key file is mode 600 in a 700 folder; only the executive hears the sealed box; the executive swaps to
+  Claude through OpenRouter, keeps the key, never puts it on the bus, reports refusals, and goes back on Disconnect; the request to
+  OpenRouter's Messages endpoint carries only `Authorization: Bearer` (no Anthropic key from the environment); the gateway's routes
+  (session, app header, one use per link, 10 minutes, at most four waiting, paste mode for another Mac, the off switch).
+  In headless Chrome, English and Korean: the button, the wait, the return page, "connected", the event log line, Disconnect.
+  OpenRouter itself was replaced by a stand-in: this computer cannot reach openrouter.ai.
+- The menu bar, the disk eject and the "open from Applications" notice compile for both architectures with no warnings.
 - The Mac mini install: `setup_mac.sh`, `companionctl.sh` (including `app-code`) and `check_install_mac.sh` against stand-ins for the
   macOS tools, with the real gateway answering the install check.
 
@@ -176,6 +227,11 @@ Not checked (needs a real Mac):
   Finder can say), and that the icon names land on their gray plates (the plates cover about 6 pt above and below where the names
   should fall).
 - The remove flow on a real Mac (WebKit data removal, moving the running app to the Trash).
+- A real OpenRouter sign-in: the sign-in page, the return to `http://localhost:8090/ai/callback/...`, trading the code for a key, and
+  Claude answering through OpenRouter's Messages endpoint with tools. The model name `anthropic/claude-haiku-5.5` is from OpenRouter's
+  model list; if OpenRouter renames it, change `executive.openrouter_model`.
+- The menu bar squares (drawn with `NSImage lockFocus`), the menu, keeping the window's page alive while the window is closed (WebKit
+  may slow a hidden page down), and the disk eject (`unmountAndEjectDeviceAtURL:error:`) on a real Mac.
 - WebKit (Safari's engine) drawing the page: only Chrome was used here.
 - The gateway as a launchd service under `_companion_app` on real macOS.
 
