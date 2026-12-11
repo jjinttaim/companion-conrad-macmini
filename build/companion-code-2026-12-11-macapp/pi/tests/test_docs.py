@@ -189,9 +189,9 @@ def test_mac_setup_and_check_options_in_docs_exist():
 @mac_edition
 def test_companionctl_lines_in_docs_are_accepted():
     """문서의 `companionctl.sh ...` 줄: 명령 하나, 그 뒤에 역할 이름 하나까지 (logs 는 역할이 꼭 있어야 합니다).
-    app-code 뒤에는 --new 만 올 수 있습니다."""
+    app-code 뒤에는 --new 만 올 수 있고, set-key 는 뒤에 아무것도 없습니다(열쇠는 숨겨서 따로 받음)."""
     script = (MAC / "companionctl.sh").read_text(encoding="utf-8")
-    actions = {"start", "stop", "restart", "status", "logs", "app-code"}
+    actions = {"start", "stop", "restart", "status", "logs", "app-code", "set-key"}
     for action in actions:
         assert re.search(rf"(?m)^  {action}\)$", script), action
     lines = doc_commands("companionctl.sh")
@@ -202,7 +202,7 @@ def test_companionctl_lines_in_docs_are_accepted():
         where = f"{doc}: {line}"
         assert rest and rest[0] in actions, where
         seen.add(rest[0])
-        if rest[0] == "status":
+        if rest[0] in ("status", "set-key"):
             assert rest[1:] == [], where
         elif rest[0] == "app-code":
             assert rest[1:] in ([], ["--new"]), where
@@ -314,7 +314,7 @@ def test_tool_scripts_named_in_docs_exist():
     for path in repo_files():
         for m in re.finditer(r"(?<![a-z/])tools/([a-z_]+\.py)", path.read_text(encoding="utf-8", errors="replace")):
             name = m.group(1)
-            if not ((ROOT / "pi" / "tools" / name).exists() or (ROOT / "firmware" / "tools" / name).exists()):
+            if not any((ROOT / d / "tools" / name).exists() for d in ("pi", "firmware", "macapp")):
                 missing.add(f"{path.relative_to(ROOT)}: tools/{name}")
     assert not missing, "\n".join(sorted(missing))
 

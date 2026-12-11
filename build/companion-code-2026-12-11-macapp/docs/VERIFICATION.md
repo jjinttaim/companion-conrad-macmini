@@ -455,3 +455,41 @@ the page loads nothing from the internet.
 - A laptop on the router's LAN connecting with `app.host: 0.0.0.0`, and the macOS firewall's question for incoming connections.
 
 There is still no voice input in CompAnIon, so the history shows typed commands only.
+
+### 15.4 After the first try on a Mac (2026-12-11, evening)
+
+The team opened the app on a Mac for the first time. Gatekeeper's "Open Anyway" path worked and the connect page was drawn as intended.
+The service was not running yet, so the page said it could not reach CompAnIon. Starting `python -m companion demo` on that Mac then showed:
+
+- The Python that comes with the Xcode command line tools is 3.9, and `requirements.txt` cannot be installed there (the code needs 3.11 or
+  later). Python 3.13 from python.org worked (`python3.13 -m venv --clear venv`). Port 8080 was taken by another program; `--port` fixed it.
+- The stand-in executive answered most plain sentences with "Which device do you mean?".
+- Several layout faults on the page (below).
+- Setting the cloud key meant editing a file by hand, and the disk image window had no picture showing where to drag the app.
+
+What was changed:
+
+| | Change |
+| --- | --- |
+| Stand-in executive | `executive/brain.py`: thanks and greetings get a short answer, "back on" means the judge button, "which one?" lists only the devices that fit. 3 new tests in `test_executive.py` |
+| Layout | Graphs: reference labels now look for a free place along the line, away from spikes and cut markers, instead of sitting on them. Health strips: never wider than their column (1 px gaps past 48 cells). The camera view after the button press is a separate event ("Opened camera view"), so the same chip no longer shows twice |
+| Cloud key on the Mac mini | `sudo bash /opt/companion/deploy/macos/companionctl.sh set-key`: asks for the key without showing it, checks it with Anthropic, writes only that line of `/etc/companion/exec.env` (owner `_companion_exec`, mode 400), restarts the executive. A refused key leaves the old file as it was |
+| Cloud key in `demo` | `pi/companion/apikey.py`, `python -m companion api-key check` and `api-key save` (the key is read from standard input, never from the command line). `demo` takes the key from the environment, then the macOS Keychain, then asks once; it checks the key and offers to keep it in the Keychain (item "CompAnIon"). `--no-key` uses the stand-in, `--forget-key` removes the Keychain item. The scripted demo scenes still go to the stand-in so the tour stays the same; everything typed goes to the model |
+| Removing the app | Menu CompAnIon > "Remove CompAnIon…" and a button in Settings (only inside the app): after a confirmation it clears the web view's data, the app's settings and caches (`~/Library/WebKit`, `Caches`, `HTTPStorages`, `Cookies`, `Saved Application State`, `Preferences`, `Application Support` entries for `org.companion.mac`), moves the app to the Trash and quits. It does not touch the device at home or its records |
+| Disk image window | A background drawn in the design system (the three-power strip, an arrow from the app to Applications, frame marks around the target, the first-open and remove steps in English and Korean) and Finder settings (window size, 104 pt icons, places, no toolbar). Icon names sit on gray plates so they read in both light and dark mode. The first-open note moved from the image into the picture and the zip |
+
+Results:
+
+| What | Result |
+| --- | --- |
+| All Python automated tests, Python 3.13.18 | 803: the 786 of 15.2, plus 8 in the new `test_apikey.py`, 3 in `test_executive.py`, 2 for `set-key` in `test_macmini_scripts.py`, 1 in `test_appgate.py`, and three more documentation lines checked. The full run gave 801 passed (310 s) before this section was written; the two command lines in this section were then checked with `test_docs.py` (61 passed) |
+| All Python automated tests, Python 3.11.18 | 801 passed (the same run, before this section) |
+| Key check against the real service | A made-up key of the right shape: Anthropic's server answered 401, `api-key check` printed "refused" and exited 3. A key of the wrong shape exits 2 without a network call. No real key was used here |
+| Shell | `bash -n` and `shellcheck` on `companionctl.sh`: nothing reported. `bash -n` on `macapp/build.sh` |
+| Layout audit | A headless Chrome script that lists, on every page, text overflowing its box, elements outside the window and overlapping text boxes. Run at 1440x900 and narrow, at 900, 1280 and 1920 px wide with a 4000 px tall window, and on the graphs page with simulated spikes: nothing listed after the fixes. The graphs were also looked at by eye |
+| Native app | Both architectures compile with `-Wall -Wextra` and no warnings, including the remove flow |
+| Disk image | 739,328 bytes. Read back out of the built image: the background is byte for byte what `make_dmg_background.py --tiff-only` draws, the `.DS_Store` alias names catalog number 17 (the background's number in that image), the window is 640x488, the icons sit at (170, 214) and (470, 214), Applications is a link to `/Applications`, the executable is mode 755 |
+
+Not checked (needs a Mac): that Finder shows the background, window size and icon places on this image and opens the window by itself; that
+the icon names land on their plates; the Keychain prompt in `demo`; `set-key` with the real `sudo` and launchd; the remove flow on macOS
+(WebKit data removal, moving the running app to the Trash).

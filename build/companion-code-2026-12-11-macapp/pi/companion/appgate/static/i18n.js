@@ -49,7 +49,7 @@
     health_ok: "Working", health_down: "Not answering", health_starting: "Starting",
     health_practice_model: "practice model, not trained yet", health_learning_baseline: "learning what normal looks like",
     health_no_byte_counts: "router byte counts are off", health_collect_failed: "cannot read the router numbers",
-    auditor_number: "Number auditor", auditor_llm_a: "AI auditor A", auditor_llm_b: "AI auditor B",
+    auditor_number: "Number auditor", auditor_llm_a: "AI auditor A", auditor_llm_b: "AI auditor B", auditor_rule: "Rule check",
     kind_camera: "Camera", kind_plug: "Plug", kind_light: "Light", kind_sensor: "Sensor", kind_fake_plug: "Test plug", kind_other: "Device",
 
     // 어디서 말했나
@@ -57,7 +57,7 @@
 
     // 행정이 한 일
     act_status: "Checked status", act_turn_on: "Turned on", act_turn_off: "Turned off", act_set_light: "Set brightness",
-    act_run_routine: "Ran a routine", act_inspect: "Ran the install check", act_remote_view: "Asked to view camera",
+    act_run_routine: "Ran a routine", act_inspect: "Ran the install check", act_remote_view: "Asked to view camera", act_remote_view_open: "Opened camera view",
     act_restore_power: "Asked to restore power", act_none: "Nothing",
 
     // 개요
@@ -116,7 +116,7 @@
     c_cmd_req: "Asked the judge chip to wait for the button for {dev}.",
     c_turn_on: "Turned on {dev}.", c_turn_off: "Turned off {dev}.", c_set_light: "Changed the brightness of {dev}.",
     c_run_routine: "Ran a routine.", c_status: "Checked the status.", c_inspect: "Ran the install check.",
-    c_remote_view: "Asked to view {dev}. Needs the button.", c_restore_power: "Asked to restore {dev}. Needs the button.",
+    c_remote_view: "Asked to view {dev}. Needs the button.", c_remote_view_open: "The button was pressed, so {dev} is open to view.", c_restore_power: "Asked to restore {dev}. Needs the button.",
     c_unknown: "{code}",
 
     // 통계
@@ -148,6 +148,7 @@
     pr_start: "Open on", pr_connection: "Connection",
     pr_server: "CompAnIon address", pr_paired_as: "Connected as", pr_paired_since: "Connected since",
     pr_version: "CompAnIon version", pr_change_server: "Change address", pr_setup_again: "Run first setup again", pr_unpair: "Disconnect this app",
+    pr_this_mac: "This Mac", pr_remove_info: "Removes the app and what it saved on this Mac: settings, the saved connection and the cache. The CompAnIon device at home and its records stay as they are.", pr_remove: "Remove CompAnIon from this Mac…",
     pr_unpair_confirm: "Disconnect? You will need a new code from the Mac mini to connect again.",
     pr_unpair_yes: "Disconnect", cancel: "Cancel", saved: "Saved",
 
@@ -225,13 +226,13 @@
     health_ok: "정상", health_down: "응답 없음", health_starting: "켜는 중",
     health_practice_model: "연습용 모델, 아직 학습 전", health_learning_baseline: "평소 모습을 배우는 중",
     health_no_byte_counts: "공유기의 바이트 세기가 꺼짐", health_collect_failed: "공유기 숫자를 못 읽음",
-    auditor_number: "숫자 감사관", auditor_llm_a: "AI 감사관 A", auditor_llm_b: "AI 감사관 B",
+    auditor_number: "숫자 감사관", auditor_llm_a: "AI 감사관 A", auditor_llm_b: "AI 감사관 B", auditor_rule: "규칙 검사",
     kind_camera: "카메라", kind_plug: "플러그", kind_light: "조명", kind_sensor: "센서", kind_fake_plug: "시험 플러그", kind_other: "기기",
 
     via_all: "전체", via_screen: "홀로그램", via_app: "이 앱", via_terminal: "터미널", via_voice: "음성", via_other: "기타",
 
     act_status: "상태 확인", act_turn_on: "켬", act_turn_off: "끔", act_set_light: "밝기 바꿈",
-    act_run_routine: "루틴 실행", act_inspect: "설치 점검", act_remote_view: "카메라 보기 요청",
+    act_run_routine: "루틴 실행", act_inspect: "설치 점검", act_remote_view: "카메라 보기 요청", act_remote_view_open: "카메라 보기 열림",
     act_restore_power: "전원 되살리기 요청", act_none: "없음",
 
     circuit_title: "권력 회로", circuit_info: "선은 메시지가 지나갈 수 있는 길입니다. 메시지가 오가면 빛 점이 지나갑니다. 이 앱은 행정에만 연결돼 있습니다.",
@@ -285,7 +286,7 @@
     c_cmd_req: "판사 칩에 {dev}의 버튼 승인을 기다리게 했어요.",
     c_turn_on: "{dev}{을/를} 켰어요.", c_turn_off: "{dev}{을/를} 껐어요.", c_set_light: "{dev}의 밝기를 바꿨어요.",
     c_run_routine: "루틴을 실행했어요.", c_status: "상태를 확인했어요.", c_inspect: "설치 점검을 했어요.",
-    c_remote_view: "{dev} 보기를 요청했어요. 버튼이 필요해요.", c_restore_power: "{dev} 되살리기를 요청했어요. 버튼이 필요해요.",
+    c_remote_view: "{dev} 보기를 요청했어요. 버튼이 필요해요.", c_remote_view_open: "버튼이 눌려서 {dev} 화면을 열었어요.", c_restore_power: "{dev} 되살리기를 요청했어요. 버튼이 필요해요.",
     c_unknown: "{code}",
 
     rng_1h: "1시간", rng_24h: "24시간", rng_7d: "7일", rng_30d: "30일",
@@ -315,6 +316,7 @@
     pr_start: "처음 열 화면", pr_connection: "연결",
     pr_server: "CompAnIon 주소", pr_paired_as: "연결 이름", pr_paired_since: "연결한 날",
     pr_version: "CompAnIon 버전", pr_change_server: "주소 바꾸기", pr_setup_again: "처음 설정 다시 하기", pr_unpair: "이 앱 연결 끊기",
+    pr_this_mac: "이 맥", pr_remove_info: "이 맥에 남은 앱과 설정, 저장된 연결, 캐시를 모두 지워요. 집에 있는 CompAnIon 기기와 기록은 그대로예요.", pr_remove: "이 맥에서 CompAnIon 지우기…",
     pr_unpair_confirm: "연결을 끊을까요? 다시 연결하려면 맥미니에서 새 코드를 받아야 해요.",
     pr_unpair_yes: "연결 끊기", cancel: "취소", saved: "저장했어요",
 

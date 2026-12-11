@@ -263,6 +263,9 @@ class Store:
         action, device = _w(payload.get("action"), 24), _w(payload.get("device"), 15)
         if not action or action == "none":
             return
+        # 버튼 승인 뒤 다시 오는 remote_view 는 '요청'이 아니라 '열림'으로 따로 적음(같은 칩이 두 번 보이지 않게)
+        if action == "remote_view" and payload.get("approved"):
+            action = "remote_view_open"
         with self._lock:
             self._roll(self.now())
             self._cur["c"]["act"] += 1

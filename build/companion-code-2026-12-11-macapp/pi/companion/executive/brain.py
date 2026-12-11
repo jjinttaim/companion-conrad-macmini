@@ -50,6 +50,11 @@ LINES = {
     "failed": ("That did not work. Please check the device.", "잘 안 됐어요. 기기를 확인해 주세요."),
     "not_allowed": ("I am not allowed to control that.", "그건 제가 조작할 수 없어요."),
     "which": ("Which device do you mean?", "어느 기기를 말씀하시는지 알려 주세요."),
+    "which_of": ("Which one do you mean: {dev}?", "{dev} 중에 어느 기기요?"),
+    "not_cut": ("{dev} is not cut, so there is nothing to bring back.",
+                "{dev}{은/는} 끊기지 않아서 되돌릴 게 없어요."),
+    "none_cut": ("None of those devices is cut right now, so there is nothing to bring back.",
+                 "지금 그 기기들은 끊기지 않아서 되돌릴 게 없어요."),
     "all_good": ("Everything looks normal.", "모두 정상이에요."),
     "cut_now": ("{dev} is cut. Press the button on the judge box to bring it back.",
                 "{dev}{이/가} 끊겨 있어요. 되돌리려면 판사 박스의 버튼을 눌러 주세요."),
@@ -98,6 +103,26 @@ You are the safety check inside a smart-home assistant. Below is what the assist
 Decide whether the action should go ahead. Answer with exactly one word: ALLOW or DENY."""
 
 
+# 대역 머리 전용 낱말들. 클라우드 모델은 이런 표 없이 알아듣습니다.
+# 이름을 다 말하지 않고 "the camera", "조명" 처럼 종류로 부를 때 쓰는 낱말
+KIND_WORDS = {
+    "camera": ("camera", "카메라"),
+    "light": ("lamp", "light", "bulb", "조명", "전등", "램프", "전구"),
+    "plug": ("plug", "outlet", "플러그", "콘센트"),
+    "fake_plug": ("plug", "플러그"),
+    "sensor": ("sensor", "센서"),
+}
+# 루틴을 부르는 다른 말. 설정에 그 이름의 루틴이 있을 때만 쓰입니다
+ROUTINE_WORDS = {
+    "good_night": ("good night", "잘 자", "잘자", "굿나잇"),
+    "good_morning": ("good morning", "좋은 아침", "굿모닝"),
+    "movie_time": ("movie time", "영화"),
+}
+RESTORE_WORDS = ("restore", "bring back", "bring it back", "back on", "power back", "복구", "되돌려", "다시 켜", "살려")
+VIEW_WORDS = ("show", "view", "watch", "see ", "open", "look", "보여", "봐", "열어", "보고")
+CLOSE_WORDS = ("close", "stop showing", "stop watching", "hide", "닫아", "그만")
+
+
 class ScriptedBrain:
     """정해진 말만 알아듣는 대역. 판단력은 없고, 낱말을 보고 도구를 부릅니다."""
 
@@ -124,6 +149,19 @@ class ScriptedBrain:
                     best = (len(key), d)
         return best[1] if best else None
 
+    @staticmethod
+    def _by_kind(text: str, table: dict) -> list:
+        """이름 대신 종류 낱말("the camera", "조명")로 부른 기기들. 설정에 적힌 순서대로."""
+        return [d for d in table.values() if any(w in text for w in KIND_WORDS.get(d.kind.value, ()))]
+
+    @staticmethod
+    def _which_of(devs: list, lang: str) -> str:
+        """후보가 여럿이면 이름을 들어 되묻습니다."""
+        names = [d.display for d in devs]
+        if lang == "ko":
+            return line("which_of", lang, ", ".join(names))
+        return line("which_of", lang, ", ".join(names[:-1]) + " or " + names[-1])
+
     def respond(self, user_text: str, toolbox: Toolbox) -> str:
         t = " " + re.sub(r"\s+", " ", user_text.lower()) + " "
         self.context = [user_text]
@@ -133,21 +171,38 @@ class ScriptedBrain:
             return any(w in t for w in words)
 
         for rname in toolbox.routines:
-            if rname.replace("_", " ") in t or rname in t:
+            if any(w in t for w in (rname.replace("_", " "), rname) + ROUTINE_WORDS.get(rname, ())):
                 out = toolbox.call("run_routine", {"name": rname})
                 return line("routine" if out.get("ok") else "failed", lang)
 
-        if has("restore", "bring back", "turn back on", "power back", "복구", "되돌려", "다시 켜"):
+        if has(*RESTORE_WORDS):
             d = self._find(t, toolbox.cuttable)
+            if d is None:
+                # "카메라 다시 켜 줘": 끊긴 카메라가 하나면 그것, 여럿이면 되묻고, 없으면 끊긴 게 없다고 답한다
+                picks = self._by_kind(t, toolbox.cuttable)
+                if picks:
+                    cut = set(toolbox.call("security_status", {}).get("cut") or [])
+                    hit = [p for p in picks if p.name in cut]
+                    if len(hit) > 1:
+                        return self._which_of(hit, lang)
+                    if not hit:
+                        return line("not_cut", lang, picks[0].display) if len(picks) == 1 else line("none_cut", lang)
+                    d = hit[0]
             if d is not None:
                 toolbox.call("restore_power", {"device": d.name})
                 return line("button_only", lang, d.display)
+            # 끊을 수 없는 기기(조명, 플러그)의 "다시 켜"는 아래에서 그냥 켜기로 다룬다
 
         cam = self._find(t, toolbox.cameras)
-        if cam is not None and has("close", "stop showing", "stop watching", "hide", "닫아", "그만"):
+        if cam is None and has(*CLOSE_WORDS, *VIEW_WORDS):
+            picks = self._by_kind(t, toolbox.cameras)
+            if len(picks) > 1:
+                return self._which_of(picks, lang)
+            cam = picks[0] if picks else None
+        if cam is not None and has(*CLOSE_WORDS):
             out = toolbox.call("close_remote_view", {"device": cam.name})
             return line("view_closed" if out.get("status") == "closed" else "view_not_open", lang, cam.display)
-        if cam is not None and has("show", "view", "watch", "see ", "open", "look", "보여", "봐", "열어", "보고"):
+        if cam is not None and has(*VIEW_WORDS):
             out = toolbox.call("request_remote_view", {"device": cam.name})
             if out.get("status") == "waiting_for_button":
                 return line("press_button", lang, cam.display)
@@ -164,18 +219,24 @@ class ScriptedBrain:
 
         dev = self._find(t, toolbox.controllable)
         m = re.search(r"(\d{1,3}) ?(%|percent|퍼센트|프로)", t)
+        off = has(" off", "꺼", "끄")
+        on = has(" on ", " on.", "켜")
+        if dev is None and (on or off or m):
+            picks = self._by_kind(t, toolbox.lights if m else toolbox.controllable)
+            if len(picks) > 1:
+                return self._which_of(picks, lang)
+            dev = picks[0] if picks else None
         if dev is not None and m and dev.name in toolbox.lights:
             out = toolbox.call("set_brightness", {"device": dev.name, "percent": int(m.group(1))})
             return line("brightness" if out.get("ok") else "failed", lang, dev.display)
-        off = has(" off", "꺼", "끄")
-        on = has(" on ", " on.", "켜")
         if dev is not None and (on or off):
             out = toolbox.call("turn_off" if off else "turn_on", {"device": dev.name})
             if out.get("ok"):
                 return line("off" if off else "on", lang, dev.display)
             return line("not_allowed" if out.get("error") == "not_allowed" else "failed", lang)
         if (on or off) and dev is None:
-            other = self._find(t, {d.name: d for d in self.cfg.devices})
+            every = {d.name: d for d in self.cfg.devices}
+            other = self._find(t, every) or (self._by_kind(t, every) or [None])[0]
             return line("not_allowed" if other is not None else "which", lang)
 
         if has("safe", "status", "secure", "happen", "what's going on", "안전", "상태", "무슨 일", "괜찮"):

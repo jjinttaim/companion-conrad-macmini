@@ -18,6 +18,7 @@ Setup and checks
     train          train the number auditor
     verify-log     check the signatures in the judge chip's case log
     app-code       show the code that connects the Mac app (--new makes a new one and disconnects every app)
+    api-key        check the executive's cloud key, or save it in a key file (the key is read from standard input)
 
 Watching and experiments
     say            send one sentence instead of using the screen
@@ -342,6 +343,16 @@ def cmd_app(args) -> int:
     return 0
 
 
+def cmd_api_key(args) -> int:
+    from .apikey import cli
+
+    for name in ("httpx", "httpx2"):           # 요청 한 줄씩 찍는 INFO 기록은 여기서는 군더더기
+        logging.getLogger(name).setLevel(logging.WARNING)
+    if args.action == "save" and not args.env_file:
+        raise SystemExit("api-key save needs --env-file (for example /etc/companion/exec.env)")
+    return cli(args)
+
+
 def cmd_app_code(args) -> int:
     from .appgate.pairing import Pairing
 
@@ -468,17 +479,50 @@ def cmd_run(args) -> int:
     return 0
 
 
-def cmd_demo(args) -> int:
-    from .demo import Director, demo_config, make_stack, prepare
+def _ask_yes(question: str) -> bool:
+    try:
+        return input(question).strip().lower() in ("", "y", "yes")
+    except EOFError:
+        return False
 
+
+def cmd_demo(args) -> int:
+    import getpass
+
+    from . import apikey
+    from .demo import Director, SceneAwareBrain, choose_key, demo_config, make_stack, prepare, real_brain, scene_lines
+    from .executive.brain import ScriptedBrain
+
+    if args.forget_key:
+        print("Removed the saved key from the Keychain." if apikey.keychain_forget()
+              else "There was no saved key in the Keychain (or this is not a Mac).")
+        return 0
+    for name in ("httpx", "httpx2"):           # 모델 요청마다 찍히는 INFO 줄은 데모 화면에서는 군더더기
+        logging.getLogger(name).setLevel(logging.WARNING)
+    key, source = choose_key(args.no_key, os.environ, sys.stdin.isatty(), getpass.getpass, _ask_yes, print)
     with tempfile.TemporaryDirectory(prefix="companion-demo-") as tmp:
         cfg = demo_config(tmp, port=args.port, lang=args.lang, view=args.view)
-        stack = make_stack(cfg)
+        brain = None
+        if key:
+            try:
+                cfg.executive.provider = "anthropic"
+                brain = SceneAwareBrain(real_brain(cfg, key), ScriptedBrain(cfg), scene_lines(cfg))
+            except ImportError:
+                print(apikey.RESULTS["sdk_missing"] + " Using the stand-in.")
+                cfg.executive.provider, brain, key = "scripted", None, ""
+        stack = make_stack(cfg, brain=brain)
         prepare(stack)
         stack.start()
         port = stack.start_screen(args.port)
         print(f"Demo screen: http://127.0.0.1:{port}   (Ctrl-C to stop)")
         print("These scenes are imitated without a board or a camera. SIM in the corner of the screen means the judge chip is a stand-in.")
+        if key:
+            where = {"environment": "ANTHROPIC_API_KEY", "keychain": "the Keychain", "typed": "what you pasted"}.get(source, source)
+            print(f"Executive: the real model ({cfg.executive.model}), key from {where} ending in {apikey.tail(key)}. "
+                  "The scenes' own lines still use the stand-in; what you type goes to the model.")
+        else:
+            print("Executive: the stand-in (no API key). It understands set phrases only. "
+                  "To talk with the real model, start the demo again and paste a key when asked.")
         gate = None
         if not args.no_app:
             from .appgate.simulate import simulated_store
@@ -680,6 +724,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-screen", action="store_true")
     p.add_argument("--app-port", type=int, help="port of the Mac app gateway (default: app.port in the config)")
     p.add_argument("--no-app", action="store_true", help="do not start the Mac app gateway")
+    p.add_argument("--no-key", action="store_true", help="use the stand-in executive and do not ask for an API key")
+    p.add_argument("--forget-key", action="store_true", help="remove the API key saved in the Mac's Keychain, then stop")
     p = add("demo", cmd_demo, "play the scenes without a board", config=False)
     p.add_argument("--port", type=int, default=8080)
     p.add_argument("--lang", choices=("en", "ko"), default="en")
@@ -690,6 +736,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--app-port", type=int, default=8090, help="port of the Mac app gateway (default 8090)")
     p.add_argument("--app-history-days", type=int, default=7, help="days of imitated history for the app (default 7)")
     p.add_argument("--no-app", action="store_true", help="do not start the Mac app gateway")
+    p.add_argument("--no-key", action="store_true", help="use the stand-in executive and do not ask for an API key")
+    p.add_argument("--forget-key", action="store_true", help="remove the API key saved in the Mac's Keychain, then stop")
     add("virtual-judge", cmd_virtual_judge, "judge chip simulator behind a fake serial port")
 
     add("check", cmd_check, "check the config")
@@ -704,6 +752,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--epochs", type=int, default=300)
     p = add("app-code", cmd_app_code, "show the code that connects the Mac app")
     p.add_argument("--new", action="store_true", help="make a new code and disconnect every app")
+    p = add("api-key", cmd_api_key, "check or save the executive's cloud key (read from standard input)", config=False)
+    p.add_argument("action", choices=("check", "save"))
+    p.add_argument("--env-file", help="for save: the key file (on the Mac mini: /etc/companion/exec.env)")
+    p.add_argument("--config", help="for save: take the variable name from this config")
     p = add("verify-log", cmd_verify_log, "check the signatures in the judge chip's case log")
     p.add_argument("--log", help="log file (default: data/judge_lines.log)")
     p.add_argument("--pubkey", help="public key as 128 hex characters, or a file with it (default: data/judge_pubkey.hex)")

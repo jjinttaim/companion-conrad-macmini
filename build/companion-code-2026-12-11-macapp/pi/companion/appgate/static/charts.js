@@ -117,8 +117,43 @@
     if (opt.ref && opt.ref.value > 0) {
       const yy = y(opt.ref.value);
       s("line", { x1: padL, x2: w - padR, y1: yy, y2: yy, class: "c-ref" }, svg);
-      const lab = s("text", { x: w - padR, y: yy - 6, class: "c-reflabel", "text-anchor": "end" }, svg);
+      // 글이 선 그래프, 차단 표시와 겹치지 않는 자리에 둔다.
+      // 점만 보지 않고 점과 점 사이 선분도 본다(가파른 봉우리가 글을 지나가는 경우).
+      const lab = s("text", { class: "c-reflabel" }, svg);
       lab.textContent = opt.ref.label;
+      let lw = 0;
+      try { lw = lab.getComputedTextLength(); } catch (e) { lw = 0; }
+      if (!lw) lw = opt.ref.label.length * 6.4;
+      lw += 8;
+      // 차단 표시(세로선)의 x 자리
+      const mxs = (opt.markers || []).map((m) => { let i = 0; while (i < n - 1 && opt.t[i + 1] <= m.t) i++; return x(i); });
+      const hits = (x0, x1, y0, y1) => mxs.some((mx) => mx >= x0 - 3 && mx <= x1 + 3) || opt.series.some((sr) => {
+        const v = sr.values;
+        for (let i = 0; i < v.length; i++) {
+          if (v[i] === null || v[i] === undefined) continue;
+          const a = { x: x(i), y: y(v[i]) };
+          const j = i + 1 < v.length && v[i + 1] !== null && v[i + 1] !== undefined ? i + 1 : i;
+          const b = { x: x(j), y: y(v[j]) };
+          const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x);
+          if (hi < x0 - 3 || lo > x1 + 3) continue;
+          if (Math.max(a.y, b.y) >= y0 && Math.min(a.y, b.y) <= y1) return true;
+        }
+        return false;
+      });
+      // 선 위에서 오른쪽부터 왼쪽으로 빈 자리를 찾고, 없으면 선 아래에서 같은 순서로 찾는다
+      let spot = null;
+      for (const up of [true, false]) {
+        const y0 = up ? yy - 18 : yy + 2, y1 = up ? yy - 2 : yy + 18;
+        if (!up && y1 > padT + ph) continue;
+        for (let x1 = w - padR; x1 - lw >= padL + 4; x1 -= 8) {
+          if (!hits(x1 - lw, x1, y0, y1)) { spot = { x1, up }; break; }
+        }
+        if (spot) break;
+      }
+      if (!spot) spot = { x1: w - padR, up: true };
+      lab.setAttribute("x", spot.x1);
+      lab.setAttribute("y", spot.up ? yy - 6 : yy + 14);
+      lab.setAttribute("text-anchor", "end");
     }
     // 선과 옅은 면
     for (const sr of opt.series) {
@@ -144,12 +179,17 @@
       }
     }
     // 표시(차단 등)
-    for (const m of opt.markers || []) {
+    // 같은 칸(또는 10px 안)에 몰린 표시는 하나로 그린다. 네모는 그림 칸 안에 둔다
+    let lastMx = -1e9;
+    for (const m of (opt.markers || []).slice().sort((a, b) => a.t - b.t)) {
       let i = 0;
       while (i < n - 1 && opt.t[i + 1] <= m.t) i++;
+      const mx = x(i);
+      if (mx - lastMx < 10) continue;
+      lastMx = mx;
       const g = s("g", { class: "c-marker" }, svg);
-      s("line", { x1: x(i), x2: x(i), y1: padT, y2: padT + ph }, g);
-      s("rect", { x: x(i) - 4, y: padT - 2, width: 8, height: 8, rx: 1.5 }, g);
+      s("line", { x1: mx, x2: mx, y1: padT, y2: padT + ph }, g);
+      s("rect", { x: Math.min(Math.max(mx - 4, padL), w - padR - 8), y: padT - 2, width: 8, height: 8 }, g);
     }
     // 마우스: 세로선이 가장 가까운 칸을 찾습니다
     const cross = s("line", { class: "c-cross", y1: padT, y2: padT + ph, x1: 0, x2: 0, visibility: "hidden" }, svg);
@@ -296,6 +336,8 @@
       name.appendChild(d("span", null, row.name));
       r.appendChild(name);
       const bar = d("span", "st-bar");
+      // 칸이 많으면 틈을 1px 로 줄여 막대가 숫자 칸까지 밀고 나가지 않게
+      if (row.values.length > 48) bar.style.gap = "1px";
       row.values.forEach((v, i) => {
         const cell = d("i", "st-cell");
         if (v === null || v === undefined) cell.dataset.state = "none";

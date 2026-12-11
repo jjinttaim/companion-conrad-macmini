@@ -160,8 +160,21 @@ The device table to paste into the judge chip config (`judge_config.h`) comes fr
 
 ## 4. Keys and tokens
 
+The executive's model key, in one line:
+
 ```bash
-sudo nano /etc/companion/exec.env      # ANTHROPIC_API_KEY, HA_TOKEN
+sudo bash /opt/companion/deploy/macos/companionctl.sh set-key
+```
+
+It asks for the key without showing it (paste it and press Enter; `pbpaste | sudo bash ... set-key` works too), asks Anthropic once
+whether the key is right (a free request for the model list), writes only the `ANTHROPIC_API_KEY` line of `/etc/companion/exec.env`
+(other lines, the owner `_companion_exec` and mode 400 stay), and restarts only the executive. A refused key is not saved. The key never
+appears on the screen or as a command argument, so it does not end up in `ps` or the shell history.
+
+The other values by hand:
+
+```bash
+sudo nano /etc/companion/exec.env      # HA_TOKEN (and ANTHROPIC_API_KEY, if you prefer to type it here)
 sudo nano /etc/companion/audit.env     # AUDIT_B_API_KEY (only when audit B is used)
 ```
 

@@ -4,7 +4,8 @@
    화면, 권한 검사, 연결 코드는 모두 창구(pi/companion/appgate) 쪽에 있습니다. 이 껍데기가 하는 일은
      - 창구 주소를 기억하고 (NSUserDefaults "server"),
      - 창구에 닿지 않으면 앱 안에 든 연결 화면(connect.html)을 보여 주고,
-     - 맥다운 메뉴(복사, 붙여넣기, 새로 고침, 전체 화면)를 주는 것뿐입니다.
+     - 맥다운 메뉴(복사, 붙여넣기, 새로 고침, 전체 화면)를 주고,
+     - "CompAnIon 제거"(앱 메뉴, 또는 환경설정의 단추)로 이 맥에 남긴 것과 앱 자체를 지우는 것뿐입니다.
    판사 칩, 감사, 버스에는 직접 닿지 않습니다.
 
    Xcode 와 macOS SDK 없이 리눅스에서 zig 로 만들 수 있게, 프레임워크를 링크하지 않고
@@ -12,6 +13,7 @@
    objc_msgSend 는 부를 때마다 정확한 함수 모양으로 바꿔 불러야 합니다 (arm64 에서 가변 인자는 스택으로 가기 때문). */
 
 #include <dlfcn.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -49,6 +51,7 @@ static void *(*rt_poolPush)(void);
 
 static id app, win, web;
 static int korean;
+static void ask_remove(void);
 
 /* ------------------------------------------------------------------ 작은 도구 */
 static id str(const char *s) { return M1(id, const char *)(C("NSString"), S("stringWithUTF8String:"), s); }
@@ -124,6 +127,7 @@ static void build_menu(id del) {
     add_item(a, L("About CompAnIon", "CompAnIon 정보"), "orderFrontStandardAboutPanel:", "", NULL);
     add_sep(a);
     add_item(a, L("Change CompAnIon Address…", "CompAnIon 주소 바꾸기…"), "changeServer:", ",", del);
+    add_item(a, L("Remove CompAnIon…", "CompAnIon 제거…"), "removeApp:", "", del);
     add_sep(a);
     add_item(a, L("Hide CompAnIon", "CompAnIon 가리기"), "hide:", "h", NULL);
     id others = add_item(a, L("Hide Others", "기타 가리기"), "hideOtherApplications:", "h", NULL);
@@ -199,7 +203,7 @@ static void on_fail_provisional(id self, SEL cmd, id wv, id nav, id err) {
     show_connect("unreachable");
 }
 
-/* 웹 화면이 보내는 말: "__connect__"(연결 화면 열기), "__retry__"(다시 시도), 또는 새 창구 주소 */
+/* 웹 화면이 보내는 말: "__connect__"(연결 화면 열기), "__retry__"(다시 시도), "__uninstall__"(이 맥에서 지우기), 또는 새 창구 주소 */
 static void on_message(id self, SEL cmd, id ucc, id message) {
     (void)self; (void)cmd; (void)ucc;
     id body = M0(id)(message, S("body"));
@@ -207,11 +211,110 @@ static void on_message(id self, SEL cmd, id ucc, id message) {
     const char *s = cstr(body);
     if (strcmp(s, "__connect__") == 0) { show_connect("asked"); return; }
     if (strcmp(s, "__retry__") == 0) { load_server(); return; }
+    if (strcmp(s, "__uninstall__") == 0) { ask_remove(); return; }
     if (!valid_server(s)) return;
     M2(void, id, id)(defaults(), S("setObject:forKey:"), str(s), str("server"));
     load_server();
 }
 
+/* ------------------------------------------------------------------ 이 맥에서 지우기 */
+/* 확인 창 → 웹 저장소(쿠키, 로컬 저장소, 캐시)를 WebKit 으로 지움 → 설정과 남은 폴더를 지움 → 앱을 휴지통으로 → 종료.
+   집의 CompAnIon(맥미니)과 기록은 건드리지 않습니다. 앱이 저장하는 곳은 아래 LEFTOVERS 가 전부입니다. */
+static const char *LEFTOVERS[] = {
+    "Library/WebKit/%s", "Library/Caches/%s", "Library/HTTPStorages/%s", "Library/HTTPStorages/%s.binarycookies",
+    "Library/Cookies/%s.binarycookies", "Library/Saved Application State/%s.savedState",
+    "Library/Preferences/%s.plist", "Library/Application Support/%s",
+};
+
+/* WebKit 의 완료 처리기는 블록입니다. 컴파일러의 ^{ } 없이 같은 배치의 전역 블록을 직접 만듭니다
+   (isa = _NSConcreteGlobalBlock, BLOCK_IS_GLOBAL | BLOCK_HAS_SIGNATURE, 서명 "v8@?0" = 인자 없는 void 블록). */
+struct BlockDesc { unsigned long reserved, size; const char *signature; };
+struct BlockLit { void *isa; int flags, reserved; void (*invoke)(void *); struct BlockDesc *desc; };
+static struct BlockDesc done_desc = {0, sizeof(struct BlockLit), "v8@?0"};
+static struct BlockLit done_block;
+static int removing;
+
+static id home_path(const char *rel) {
+    id (*home)(void) = (id (*)(void))dlsym(RTLD_DEFAULT, "NSHomeDirectory");
+    id h = home ? home() : str("");
+    return M1(id, id)(h, S("stringByAppendingPathComponent:"), str(rel));
+}
+
+static void tell(const char *en, const char *ko) {
+    id alert = new_("NSAlert");
+    M1(void, id)(alert, S("setMessageText:"), str(L(en, ko)));
+    M0(long)(alert, S("runModal"));
+}
+
+static void finish_remove(void *blk) {
+    (void)blk;
+    id bundle = M0(id)(C("NSBundle"), S("mainBundle"));
+    id bid = M0(id)(bundle, S("bundleIdentifier"));
+    const char *b = bid ? cstr(bid) : "org.companion.mac";
+    /* 끝날 때 창 크기나 상태를 다시 쓰지 않게 */
+    if (win) {
+        M1(B, id)(win, S("setFrameAutosaveName:"), str(""));
+        if (responds(win, "setRestorable:")) M1(void, B)(win, S("setRestorable:"), 0);
+    }
+    M1(void, id)(defaults(), S("removePersistentDomainForName:"), str(b));
+    M0(B)(defaults(), S("synchronize"));
+    id fm = M0(id)(C("NSFileManager"), S("defaultManager"));
+    char rel[512];
+    for (size_t i = 0; i < sizeof LEFTOVERS / sizeof LEFTOVERS[0]; i++) {
+        snprintf(rel, sizeof rel, LEFTOVERS[i], b);
+        M2(B, id, void *)(fm, S("removeItemAtPath:error:"), home_path(rel), NULL);
+    }
+    /* 앱 자체. 디스크 이미지 안이나 macOS 가 격리해 둔 자리에서 돌고 있으면 옮길 수 없습니다 */
+    id url = M0(id)(bundle, S("bundleURL"));
+    const char *path = url ? cstr(M0(id)(url, S("path"))) : "";
+    int movable = url && strncmp(path, "/Volumes/", 9) != 0 && !strstr(path, "/AppTranslocation/");
+    B trashed = movable ? M3(B, id, void *, void *)(fm, S("trashItemAtURL:resultingItemURL:error:"), url, NULL, NULL) : 0;
+    if (!trashed) {
+        tell("CompAnIon's settings and data on this Mac are deleted. To finish, drag CompAnIon to the Trash.",
+             "이 맥에 남은 CompAnIon 설정과 자료는 지웠어요. 마지막으로 CompAnIon 을 휴지통으로 끌어다 놓으세요.");
+        if (movable) {
+            id ws = M0(id)(C("NSWorkspace"), S("sharedWorkspace"));
+            id list = M1(id, id)(C("NSArray"), S("arrayWithObject:"), url);
+            M1(void, id)(ws, S("activateFileViewerSelectingURLs:"), list);
+        }
+    }
+    M1(void, id)(app, S("terminate:"), NULL);
+}
+
+static void ask_remove(void) {
+    if (removing) return;
+    id alert = new_("NSAlert");
+    M1(void, long)(alert, S("setAlertStyle:"), 2);                    /* 경고 표시가 붙은 창 */
+    M1(void, id)(alert, S("setMessageText:"), str(L("Remove CompAnIon from this Mac?", "이 맥에서 CompAnIon 을 지울까요?")));
+    M1(void, id)(alert, S("setInformativeText:"), str(L(
+        "CompAnIon moves to the Trash, and what it saved on this Mac is deleted: settings, the saved connection and the cache.\n\n"
+        "The CompAnIon device at home and its records stay as they are. To use the app again, install it from the disk image.",
+        "CompAnIon 을 휴지통으로 옮기고, 이 맥에 남긴 설정, 저장된 연결, 캐시를 지웁니다.\n\n"
+        "집에 있는 CompAnIon 기기와 기록은 그대로예요. 다시 쓰려면 디스크 이미지에서 다시 설치하면 돼요.")));
+    id yes = M1(id, id)(alert, S("addButtonWithTitle:"), str(L("Remove", "지우기")));
+    id no = M1(id, id)(alert, S("addButtonWithTitle:"), str(L("Cancel", "취소")));
+    M1(void, id)(yes, S("setKeyEquivalent:"), str(""));               /* Return 은 취소에 (실수로 지우지 않게) */
+    M1(void, id)(no, S("setKeyEquivalent:"), str("\r"));
+    if (responds(yes, "setHasDestructiveAction:")) M1(void, B)(yes, S("setHasDestructiveAction:"), 1);
+    if (M0(long)(alert, S("runModal")) != 1000) return;             /* 1000 = 첫 단추(지우기) */
+    removing = 1;
+    id cls = C("WKWebsiteDataStore");
+    id store = M0(id)(cls, S("defaultDataStore"));
+    id types = M0(id)(cls, S("allWebsiteDataTypes"));
+    id since = M0(id)(C("NSDate"), S("distantPast"));
+    void *isa = dlsym(RTLD_DEFAULT, "_NSConcreteGlobalBlock");
+    if (store && types && since && isa) {
+        done_block.isa = isa;
+        done_block.flags = (1 << 28) | (1 << 30);
+        done_block.invoke = finish_remove;
+        done_block.desc = &done_desc;
+        M3(void, id, id, void *)(store, S("removeDataOfTypes:modifiedSince:completionHandler:"), types, since, &done_block);
+    } else {
+        finish_remove(NULL);
+    }
+}
+
+static void on_remove_app(id self, SEL cmd, id sender) { (void)self; (void)cmd; (void)sender; ask_remove(); }
 static void on_change_server(id self, SEL cmd, id sender) { (void)self; (void)cmd; (void)sender; show_connect("asked"); }
 static void on_go_home(id self, SEL cmd, id sender) { (void)self; (void)cmd; (void)sender; load_server(); }
 
@@ -243,6 +346,7 @@ static Class make_delegate_class(void) {
     rt_addMethod(cls, S("userContentController:didReceiveScriptMessage:"), (IMP)on_message, "v@:@@");
     rt_addMethod(cls, S("changeServer:"), (IMP)on_change_server, "v@:@");
     rt_addMethod(cls, S("goHome:"), (IMP)on_go_home, "v@:@");
+    rt_addMethod(cls, S("removeApp:"), (IMP)on_remove_app, "v@:@");
     const char *protos[] = {"NSApplicationDelegate", "WKNavigationDelegate", "WKScriptMessageHandler"};
     for (int i = 0; i < 3; i++) {
         void *p = rt_getProtocol ? rt_getProtocol(protos[i]) : NULL;

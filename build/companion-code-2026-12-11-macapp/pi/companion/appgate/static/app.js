@@ -34,6 +34,25 @@
     if (parent) parent.appendChild(el);
     return el;
   }
+
+  // SVG 글이 maxW 를 넘으면 끝을 줄이고 "…" 를 붙인다. 전체 글은 title 로 남긴다
+  function fitText(el, maxW, full) {
+    el.dataset.full = full;
+    el.textContent = full;
+    let ttl = el.querySelector("title");
+    if (!(maxW > 0) || el.getComputedTextLength() === 0 || el.getComputedTextLength() <= maxW) { if (ttl) ttl.remove(); return; }
+    let lo = 0, hi = full.length;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      el.textContent = full.slice(0, mid).trimEnd() + "…";
+      if (el.getComputedTextLength() <= maxW) lo = mid; else hi = mid - 1;
+    }
+    el.textContent = full.slice(0, lo).trimEnd() + "…";
+    ttl = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    ttl.textContent = full;
+    el.appendChild(ttl);
+  }
+
   function icon(name, cls) {
     const s = document.createElementNS(NS, "svg");
     s.setAttribute("class", "ic" + (cls ? " " + cls : ""));
@@ -311,31 +330,60 @@
   // ------------------------------------------------------------------ 권력 회로 (개요의 큰 그림)
   const Circuit = {
     el: null, svg: null, paths: {}, nodes: {}, devY: {}, built: "",
-    W: 960, H: 410,
+    W: 1000, H: 420,
     build(el) {
       this.el = el;
+      if (!el) return;
       const names = devices().map((d) => d.name).join(",");
       if (this.built === names + P.lang && this.svg) return;
       this.built = names + P.lang;
+      // 글꼴이 늦게 오면 글 폭이 달라지므로, 다 온 뒤에 한 번 다시 그린다
+      if (!this.fontWait && document.fonts && document.fonts.status !== "loaded") {
+        this.fontWait = true;
+        document.fonts.ready.then(() => { this.built = ""; if (this.el && this.el.isConnected) { this.build(this.el); this.update(); } });
+      }
       el.replaceChildren();
+      const devs = devices();
+      const top = 18, dh = 46, minGap = 8;
+      this.H = Math.max(420, top + devs.length * (dh + minGap) - minGap + 16);
       const svg = sv("svg", { viewBox: `0 0 ${this.W} ${this.H}`, role: "img", "aria-label": t("circuit_title") });
       el.appendChild(svg);
       this.svg = svg; this.paths = {}; this.nodes = {};
-      const gC = sv("g", {}, svg), gL = sv("g", {}, svg), gN = sv("g", {}, svg);
-      this.gPulse = sv("g", {}, svg);
+      // 글 폭은 그려 보고 잰다 (브라우저와 글꼴마다 다르다). 안 보이는 상태면 글자 수로 어림한다
+      const measure = (text, cls, size) => {
+        const g = sv("g", { class: cls }, svg);
+        const tx = sv("text", { x: 0, y: -100 }, g); tx.textContent = text;
+        const w = tx.getComputedTextLength();
+        g.remove();
+        return w > 0 ? w : text.length * size * 0.6;
+      };
+      const PADL = 46, PADR = 14;
+      const youTitle = t("you"), youSub = P.lang === "ko" ? "홀로그램, 앱, 터미널" : "Hologram, app, terminal";
+      const youW = Math.ceil(Math.max(170, PADL + PADR + Math.max(measure(youTitle, "node you", 15), measure(youSub, "node you sub", 13))));
+      // 칸 사이 간격은 그 사이에 들어갈 글의 폭에 맞춘다. 모자라면 그림 전체 폭(W)을 늘린다
+      const sayLabel = P.lang === "ko" ? "글, 말" : "Text, voice";
+      const midLabel = Math.max(measure(P.lang === "ko" ? "차단 부탁" : "Cut request", "cable-label", 12.5), measure(P.lang === "ko" ? "숫자" : "Numbers", "cable-label", 12.5));
+      const exX = Math.max(300, Math.ceil(12 + youW + measure(sayLabel, "cable-label", 12.5) + 36));
+      const juX = Math.max(exX + 204 + 84, Math.ceil(exX + 204 + midLabel + 28));
+      const DW = 176;
+      const buSub = P.lang === "ko" ? "되살리기는 여기서만" : "Only way back";
+      const buW = Math.ceil(Math.max(140, PADL + PADR + Math.max(measure(t("button"), "node button", 15), measure(buSub, "node button sub", 13), measure(t("st_judge_asking"), "node button sub", 13))));
+      this.W = Math.max(1000, juX + 182 + 64 + DW + 1);
+      svg.setAttribute("viewBox", `0 0 ${this.W} ${this.H}`);
       const N = {
-        you: { x: 16, y: 38, w: 158, h: 60 },
-        exec: { x: 262, y: 34, w: 200, h: 68 },
-        audit: { x: 262, y: 244, w: 200, h: 68 },
-        judge: { x: 536, y: 214, w: 176, h: 72 },
-        button: { x: 554, y: 340, w: 140, h: 48 }
+        you: { x: 12, y: 36, w: youW, h: 64 },
+        exec: { x: exX, y: 32, w: 204, h: 72 },
+        audit: { x: exX, y: 248, w: 204, h: 72 },
+        judge: { x: juX, y: 218, w: 182, h: 76 },
+        button: { x: Math.round(juX + 91 - buW / 2), y: 348, w: buW, h: 52 }
       };
       this.N = N;
-      const devs = devices();
-      const top = 18, bot = this.H - 14, dh = 42;
+      const bot = this.H - 16;
       const gap = devs.length > 1 ? (bot - top - dh * devs.length) / (devs.length - 1) : 0;
       devs.forEach((d, i) => { this.devY[d.name] = top + i * (dh + gap); });
-      const DX = 800, DW = 150;
+      const DX = this.W - DW - 1;
+      const gC = sv("g", {}, svg), gL = sv("g", {}, svg), gN = sv("g", {}, svg);
+      this.gPulse = sv("g", {}, svg);
       const cable = (id, dstr, cls, label, lx, ly, anchor) => {
         const p = sv("path", { d: dstr, class: "cable " + cls, id: "cb-" + id }, gC);
         this.paths[id] = p;
@@ -343,48 +391,51 @@
         return p;
       };
       const ex = N.exec, au = N.audit, ju = N.judge, bu = N.button, yo = N.you;
-      cable("you-exec", `M${yo.x + yo.w},${yo.y + 30} C${yo.x + yo.w + 50},${yo.y + 30} ${ex.x - 50},${ex.y + 34} ${ex.x},${ex.y + 34}`, "exec",
-        P.lang === "ko" ? "글, 말" : "Text, voice", (yo.x + yo.w + ex.x) / 2, yo.y + 22);
+      cable("you-exec", `M${yo.x + yo.w},${yo.y + 32} C${yo.x + yo.w + 50},${yo.y + 32} ${ex.x - 50},${ex.y + 36} ${ex.x},${ex.y + 36}`, "exec",
+        sayLabel, (yo.x + yo.w + ex.x) / 2, yo.y + 22);
       cable("exec-audit", `M${ex.x + 70},${ex.y + ex.h} C${ex.x + 70},${ex.y + ex.h + 60} ${au.x + 70},${au.y - 60} ${au.x + 70},${au.y}`, "exec",
         P.lang === "ko" ? "할 일의 코드만" : "Action codes only", ex.x + 82, (ex.y + ex.h + au.y) / 2 + 4, "start");
       cable("judge-audit", `M${ju.x},${ju.y + 22} C${ju.x - 36},${ju.y + 22} ${au.x + au.w + 36},${au.y + 22} ${au.x + au.w},${au.y + 22}`, "judge",
-        P.lang === "ko" ? "숫자" : "Numbers", (ju.x + au.x + au.w) / 2, ju.y + 10);
-      cable("audit-judge", `M${au.x + au.w},${au.y + 48} C${au.x + au.w + 36},${au.y + 48} ${ju.x - 36},${ju.y + 52} ${ju.x},${ju.y + 52}`, "audit",
-        P.lang === "ko" ? "차단 부탁" : "Cut request", (ju.x + au.x + au.w) / 2, au.y + 66);
+        P.lang === "ko" ? "숫자" : "Numbers", (ju.x + au.x + au.w) / 2, Math.min(ju.y, au.y) + 8);
+      cable("audit-judge", `M${au.x + au.w},${au.y + 50} C${au.x + au.w + 36},${au.y + 50} ${ju.x - 36},${ju.y + 54} ${ju.x},${ju.y + 54}`, "audit",
+        P.lang === "ko" ? "차단 부탁" : "Cut request", (ju.x + au.x + au.w) / 2, au.y + au.h + 4);
       cable("button-judge", `M${bu.x + bu.w / 2},${bu.y} L${bu.x + bu.w / 2},${ju.y + ju.h}`, "judge", "", 0, 0);
       devs.forEach((d) => {
         const y = this.devY[d.name];
-        cable("exec-" + d.name, `M${ex.x + ex.w},${ex.y + 34} C${ex.x + ex.w + 180},${ex.y + 34} ${DX - 70},${y + 13} ${DX},${y + 13}`, "exec", "", 0, 0);
-        cable("judge-" + d.name, `M${ju.x + ju.w},${ju.y + 36} C${ju.x + ju.w + 50},${ju.y + 36} ${DX - 46},${y + 29} ${DX},${y + 29}`, "judge", "", 0, 0);
+        cable("exec-" + d.name, `M${ex.x + ex.w},${ex.y + 36} C${ex.x + ex.w + 170},${ex.y + 36} ${DX - 70},${y + 14} ${DX},${y + 14}`, "exec", "", 0, 0);
+        cable("judge-" + d.name, `M${ju.x + ju.w},${ju.y + 38} C${ju.x + ju.w + 40},${ju.y + 38} ${DX - 46},${y + 32} ${DX},${y + 32}`, "judge", "", 0, 0);
       });
-      const lab = sv("text", { x: ex.x + ex.w + 18, y: ex.y + 24, class: "cable-label", "text-anchor": "start" }, gL);
+      const lab = sv("text", { x: ex.x + ex.w + 14, y: ex.y + 24, class: "cable-label", "text-anchor": "start" }, gL);
       lab.textContent = "Home Assistant";
-      const lab2 = sv("text", { x: ju.x + ju.w + 12, y: ju.y + 26, class: "cable-label", "text-anchor": "start" }, gL);
-      lab2.textContent = P.lang === "ko" ? "전원 릴레이" : "Power relays";
-      // 노드
-      const node = (id, box, cls, ic, title, sub) => {
+      const lab2 = sv("text", { x: ju.x + ju.w / 2, y: ju.y - 10, class: "cable-label", "text-anchor": "middle" }, gL);
+      lab2.textContent = P.lang === "ko" ? "전원 릴레이로 기기에" : "Power relays to devices";
+      // 노드: 제목과 아래 줄이 칸을 넘으면 끝을 줄여 "…" 로
+      const node = (id, box, cls, ic, title, sub, icon) => {
         const g = sv("g", { class: "node " + cls, id: "nd-" + id }, gN);
-        sv("rect", { class: "box", x: box.x, y: box.y, width: box.w, height: box.h, rx: 6 }, g);
-        const icn = sv("svg", { x: box.x + 12, y: box.y + box.h / 2 - 11, width: 22, height: 22, viewBox: "0 0 24 24", class: "nic" }, g);
+        sv("rect", { class: "box", x: box.x, y: box.y, width: box.w, height: box.h }, g);
+        const isz = icon || 22, tx0 = box.x + (icon ? 36 : PADL);
+        const icn = sv("svg", { x: box.x + (icon ? 10 : 13), y: box.y + box.h / 2 - isz / 2, width: isz, height: isz, viewBox: "0 0 24 24", class: "nic" }, g);
         sv("use", { href: "#i-" + ic }, icn);
-        const tt = sv("text", { x: box.x + 44, y: box.y + box.h / 2 - (sub !== null ? 3 : -5) }, g); tt.textContent = title;
+        const tt = sv("text", { x: tx0, y: box.y + box.h / 2 - (sub !== null ? 4 : -5) }, g); tt.textContent = title;
+        const maxW = box.x + box.w - PADR + 4 - tx0;
+        fitText(tt, maxW, title);
         let st = null;
-        if (sub !== null) { st = sv("text", { x: box.x + 44, y: box.y + box.h / 2 + 14, class: "sub" }, g); st.textContent = sub || ""; }
-        this.nodes[id] = { g, sub: st, box };
+        if (sub !== null) { st = sv("text", { x: tx0, y: box.y + box.h / 2 + 15, class: "sub" }, g); st.textContent = sub || ""; fitText(st, maxW, sub || ""); }
+        this.nodes[id] = { g, sub: st, box, maxW };
         return g;
       };
-      node("you", yo, "you", "person", t("you"), P.lang === "ko" ? "홀로그램, 앱, 터미널" : "Hologram, app, terminal");
+      node("you", yo, "you", "person", youTitle, youSub);
       node("exec", ex, "exec", "exec", t("exec"), "");
       node("audit", au, "audit", "audit", t("audit"), "");
       node("judge", ju, "judge", "judge", t("judge"), "");
-      node("button", bu, "button", "button", t("button"), P.lang === "ko" ? "되살리기는 여기서만" : "Only way back");
-      devs.forEach((d) => node("dev-" + d.name, { x: DX, y: this.devY[d.name], w: DW, h: dh }, "dev", kindIcon(d.kind), d.label.length > 15 ? d.label.slice(0, 14) + "…" : d.label, ""));
+      node("button", bu, "button", "button", t("button"), buSub);
+      devs.forEach((d) => node("dev-" + d.name, { x: DX, y: this.devY[d.name], w: DW, h: dh }, "dev", kindIcon(d.kind), d.label, "", 18));
       // 이 앱은 행정에만 이어져 있다는 표시
       const ln = sv("g", { class: "lock-note" }, gL);
-      const li = sv("svg", { x: yo.x, y: yo.y + yo.h + 10, width: 14, height: 14, viewBox: "0 0 24 24", class: "nic" }, ln);
+      const li = sv("svg", { x: yo.x, y: yo.y + yo.h + 11, width: 14, height: 14, viewBox: "0 0 24 24", class: "nic" }, ln);
       li.style.stroke = "currentColor"; li.style.fill = "none"; li.style.color = "var(--muted)";
       sv("use", { href: "#i-lock" }, li);
-      const lt = sv("text", { x: yo.x + 20, y: yo.y + yo.h + 21, class: "lock-note" }, ln);
+      const lt = sv("text", { x: yo.x + 20, y: yo.y + yo.h + 23, class: "lock-note" }, ln);
       lt.textContent = P.lang === "ko" ? "이 앱은 행정에만 연결" : "This app reaches the executive only";
       this.update();
     },
@@ -395,7 +446,7 @@
         const n = this.nodes[id]; if (!n) return;
         const base = n.g.getAttribute("class").split(" ").slice(0, 2).join(" ");
         n.g.setAttribute("class", base + (cls ? " " + cls : ""));
-        if (n.sub && sub !== undefined) n.sub.textContent = sub;
+        if (n.sub && sub !== undefined && n.sub.dataset.full !== sub) { n.sub.textContent = sub; fitText(n.sub, n.maxW, sub); }
       };
       const ex = pw.exec || {}, au = pw.audit || {}, ju = pw.judge || {};
       setNode("exec", ex.state === "acting" ? "acting" : "", tOr("st_exec_" + ex.state, ex.state) + (ex.state === "acting" && ex.action ? ": " + tOr("act_" + ex.action, ex.action) : ""));
@@ -993,7 +1044,7 @@
         return h("div", { class: "kpi" }, h("div", { class: "k-label" }, h("i", { class: cls }), h("span", { text: t(key) })),
           h("div", { class: "k-value" }, v, unit ? h("small", { text: unit }) : null),
           dtext ? h("div", { class: "k-delta" }, h("span", { text: dtext })) : null,
-          sub ? h("div", { class: "k-sub", text: sub }) : null);
+          sub ? h("div", { class: "k-sub" }, ...String(sub).split(/\s{2,}/).map((x) => h("span", { text: x }))) : null);
       };
       const up = D.uptime;
       const ups = [up.exec, up.audit, up.judge].filter((v) => v !== null);
@@ -1180,7 +1231,12 @@
                 await api("/api/unpair", {});
                 if (ES) ES.close();
                 showSetup(3);
-              } }, icon("x"), t("pr_unpair")))))));
+              } }, icon("x"), t("pr_unpair"))))),
+        // 맥 앱 안에서만: 이 맥에서 앱을 지우기. 확인은 앱이 맥의 확인 창으로 한 번 더 묻습니다
+        nativeShell() ? h("div", { class: "pref" }, h("div", {}, h("h3", { text: t("pr_this_mac") }), h("p", { text: t("pr_remove_info") })),
+          h("div", { class: "pref-body" }, h("div", { class: "pref-row" },
+            h("button", { class: "btn danger", type: "button", onclick: () => window.webkit.messageHandlers.companion.postMessage("__uninstall__") },
+              icon("x"), t("pr_remove"))))) : null));
     }
   };
   // 맥 앱(CompAnIonMac) 안에서 열렸는가. 그러면 주소 바꾸기를 앱에 맡길 수 있습니다

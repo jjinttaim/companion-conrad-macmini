@@ -505,3 +505,67 @@ def test_experiment_never_leaves_the_audit_off(tmp_path, experiment):
     stuck = exp(experiment, "on", "--standin", "number=blind", FAKE_LAUNCHCTL_STUCK="com.companion.audit")
     assert stuck.returncode == 1 and "did not stop within 20 seconds" in stuck.stderr
     assert macstubs.launchctl(tmp_path)["loaded"]["com.companion.audit"]["path"].endswith("LaunchDaemons/com.companion.audit.plist")
+
+
+# ---------------------------------------------------------------------------
+# companionctl.sh set-key: 행정의 키를 가려서 받고, 확인하고, 그 줄만 바꾸고, 행정만 다시 켠다
+# ---------------------------------------------------------------------------
+
+FAKE_KEY = "sk-ant-api03-" + "Ab3_" * 20
+
+
+def keyed(tmp_path: Path, mac: dict) -> Path:
+    """설치된 것처럼: PREFIX/pi 는 이 코드, PREFIX/venv/bin/python 은 키 확인만 흉내 내는 껍데기."""
+    prefix = Path(mac["PREFIX"])
+    (prefix / "venv" / "bin").mkdir(parents=True)
+    (prefix / "pi").symlink_to(ROOT / "pi")
+    shim = prefix / "venv" / "bin" / "python"
+    shim.write_text('#!/bin/sh\n'
+                    'if [ "$3" = api-key ] && [ "$4" = check ] && [ -n "${FAKE_KEYCHECK_RC:-}" ]; then\n'
+                    '  read -r k; echo "fake check"; exit "$FAKE_KEYCHECK_RC"\nfi\n'
+                    'exec "$STUB_PYTHON" "$@"\n')
+    shim.chmod(0o755)
+    etc = Path(mac["ETC"])
+    etc.mkdir(parents=True)
+    env_file = etc / "exec.env"
+    env_file.write_text((MAC / "exec.env.example").read_text().replace("HA_TOKEN=", "HA_TOKEN=ha-123"))
+    env_file.chmod(0o400)
+    return env_file
+
+
+def test_set_key_saves_only_that_line_and_restarts_exec(tmp_path, mac):
+    register(mac, loaded=ROLES)
+    env_file = keyed(tmp_path, mac)
+    before = env_file.read_text()
+    r = ctl(mac, "set-key", stdin=FAKE_KEY + "\n", FAKE_KEYCHECK_RC="0")
+    assert r.returncode == 0, r.stderr
+    after = env_file.read_text()
+    assert f"ANTHROPIC_API_KEY={FAKE_KEY}" in after.splitlines() and "HA_TOKEN=ha-123" in after.splitlines()
+    assert [ln for ln in before.splitlines() if not ln.startswith("ANTHROPIC_API_KEY")] == \
+           [ln for ln in after.splitlines() if not ln.startswith("ANTHROPIC_API_KEY")]       # 다른 줄과 주석은 그대로
+    assert mode(env_file) == "400" and macstubs.owner(tmp_path, env_file) == ("_companion_exec", "wheel")
+    assert verbs(tmp_path, "bootout", "bootstrap")[-2:] == [
+        "bootout system/com.companion.exec", f"bootstrap system {mac['DAEMONS']}/com.companion.exec.plist"]
+    assert "ending in …" in r.stdout and "Done." in r.stdout
+    seen = r.stdout + r.stderr + "\n".join(macstubs.calls(tmp_path))
+    assert FAKE_KEY not in seen                                                          # 키는 화면에도, 명령 인자에도 없다
+
+
+def test_set_key_keeps_the_old_file_when_the_key_is_refused(tmp_path, mac):
+    register(mac, loaded=ROLES)
+    env_file = keyed(tmp_path, mac)
+    before = env_file.read_text()
+    for rc, said in (("3", "not saved"), ("4", "not saved (could not check the key)")):
+        r = ctl(mac, "set-key", stdin=FAKE_KEY + "\n", FAKE_KEYCHECK_RC=rc)
+        assert r.returncode == 1 and said in r.stderr, (rc, r.stderr)
+    bad = ctl(mac, "set-key", stdin="hello\n")                                           # 진짜 확인: 모양부터 아니다
+    assert bad.returncode == 1 and "does not look like an Anthropic API key" in bad.stdout
+    empty = ctl(mac, "set-key", stdin="")
+    assert empty.returncode == 1 and "no key was given" in empty.stderr
+    assert env_file.read_text() == before and verbs(tmp_path, "bootout") == []
+    user = ctl(mac, "set-key", stdin=FAKE_KEY + "\n", STUB_UID="501")
+    assert user.returncode == 1 and "Root is required" in user.stderr
+    dry = ctl(mac, "--dry-run", "set-key", STUB_UID="501")
+    assert dry.returncode == 0 and "would ask for the key" in dry.stdout
+    extra = ctl(mac, "set-key", FAKE_KEY)                                                # 키를 인자로 주면 받지 않는다
+    assert extra.returncode == 2 and "takes no options" in extra.stderr

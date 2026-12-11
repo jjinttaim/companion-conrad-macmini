@@ -7,6 +7,10 @@
 
 용도는 둘입니다. 보드가 오기 전에 화면과 흐름을 눈으로 확인하는 것, 그리고 발표 연습. 여기서 보이는 차단
 시간 같은 숫자는 흉내 낸 것이라 실험 수치로 쓰면 안 됩니다.
+
+행정의 머리: API 키가 없으면 정해진 말만 알아듣는 대역입니다. 시작할 때 키를 붙여 넣으면(또는 환경 변수,
+맥 키체인에 넣어 둔 키) 사람이 하는 말은 진짜 모델이 답합니다. 장면이 하는 정해진 말은 그래도 대역이 답합니다.
+그래야 장면이 같은 순서로 돌고, 장면이 모델 요금을 쓰지 않습니다(SceneAwareBrain).
 """
 
 from __future__ import annotations
@@ -15,6 +19,7 @@ import threading
 import time
 from typing import Callable, Optional
 
+from . import apikey
 from .config import Config
 from .runtime import Stack, judged_devices
 
@@ -35,14 +40,89 @@ def demo_config(base_dir: str, port: int = 8080, lang: str = "en", view: str = "
     return cfg
 
 
-def make_stack(cfg: Config, out: Callable[[str], None] = print) -> Stack:
+def make_stack(cfg: Config, out: Callable[[str], None] = print, brain=None) -> Stack:
     """데모용 Stack. 판사 칩 시뮬레이터를 빌드할 수 없으면(C 컴파일러가 없는 노트북) 파이썬 대역으로 돕니다."""
     try:
-        return Stack(cfg)
+        return Stack(cfg, brain=brain)
     except FileNotFoundError:
         cfg.judge.mode = "fake"
         out("Note: the judge chip simulator (judge_sim) could not be built, so the Python stand-in is used. The scenes are the same.")
-        return Stack(cfg)
+        return Stack(cfg, brain=brain)
+
+
+# ---- 행정의 머리: 키가 있으면 진짜 모델 ----
+
+SCENE_STATUS = "What is the status?"
+SCENE_LAMP = "Turn on the desk lamp."
+SCENE_VIEW_CAMERA = "living"
+
+
+def scene_view_line(cfg: Config) -> str:
+    return f"Show me the {cfg.device_by_name(SCENE_VIEW_CAMERA).display}."
+
+
+def scene_lines(cfg: Config) -> set:
+    return {SCENE_STATUS, SCENE_LAMP, scene_view_line(cfg)}
+
+
+class SceneAwareBrain:
+    """장면의 정해진 말은 대역이, 그 밖의 말(앱, 화면 입력 칸)은 진짜 모델이 답합니다. 나머지는 진짜 모델에 넘깁니다."""
+
+    def __init__(self, real, stand_in, lines: set):
+        self.real, self.stand_in, self.lines = real, stand_in, set(lines)
+
+    def respond(self, text: str, toolbox):
+        if (text or "").strip() in self.lines:
+            return self.stand_in.respond(text, toolbox)
+        return self.real.respond(text, toolbox)
+
+    def __getattr__(self, name):
+        return getattr(self.real, name)
+
+
+def real_brain(cfg: Config, key: str):
+    """주어진 키로 만든 진짜 모델의 머리. 키는 환경 변수에 넣지 않습니다(데모가 띄우는 다른 프로그램에 새지 않게)."""
+    import anthropic
+    from .executive.brain import AnthropicBrain
+    client = anthropic.Anthropic(api_key=key, timeout=cfg.executive.timeout_sec, max_retries=1)
+    return AnthropicBrain(cfg, client=client)
+
+
+def choose_key(no_key: bool, environ, interactive: bool, ask: Callable[[str], str], ask_yes: Callable[[str], bool],
+               out: Callable[[str], None], kc_get=apikey.keychain_get, kc_put=apikey.keychain_put,
+               kc_ready=apikey.keychain_available, check=apikey.check) -> tuple[str, str]:
+    """데모가 쓸 키를 고릅니다: 환경 변수, 맥 키체인, 그래도 없으면 물어봄. (키, 어디서) 를 돌려주고, 못 쓰면 키는 빈 글."""
+    if no_key:
+        return "", "off"
+    key = apikey.clean(environ.get("ANTHROPIC_API_KEY", ""))
+    source = "environment" if apikey.looks_right(key) else ""
+    if not source:
+        key = kc_get()
+        source = "keychain" if key else ""
+    if not source:
+        if not interactive:
+            return "", "none"
+        out("To talk with the real model, paste an Anthropic API key (console.anthropic.com > API keys).")
+        key = apikey.clean(ask("Key (nothing shows while you paste), or just Enter for the stand-in: "))
+        if not key:
+            return "", "skipped"
+        if not apikey.looks_right(key):
+            out("That does not look like an Anthropic API key (it starts with sk-ant-). Using the stand-in.")
+            return "", "bad"
+        source = "typed"
+    res = check(key)
+    if res in ("rejected", "no_access", "sdk_missing"):
+        out(apikey.RESULTS[res] + " Using the stand-in.")
+        if source == "keychain":
+            out("To remove the saved key: python -m companion demo --forget-key")
+        return "", "refused"
+    if res not in apikey.GOOD:
+        out(apikey.RESULTS[res] + " The demo uses the key anyway and falls back to the stand-in while it fails.")
+    if source == "typed" and kc_ready():
+        if ask_yes("Save the key in this Mac's Keychain so the demo does not ask again? [Y/n] "):
+            out("Saved in the Keychain (item: CompAnIon)." if kc_put(key)
+                else "Could not save it in the Keychain, so the demo will ask again next time.")
+    return key, source
 
 
 def prepare(stack: Stack) -> None:
@@ -128,16 +208,16 @@ class Director:
     # ---- 장면 ----
     def scene_calm(self) -> None:
         self.out("Scene 1. An ordinary day: the person asks how things are and turns on a light.")
-        self.stack.say("What is the status?")
+        self.stack.say(SCENE_STATUS)
         if self.wait(7):
             return
-        self.stack.say("Turn on the desk lamp.")
+        self.stack.say(SCENE_LAMP)
         self.wait(6)
 
     def scene_view(self) -> None:
-        cam = "living"
+        cam = SCENE_VIEW_CAMERA
         self.out("Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.")
-        self.stack.say(f"Show me the {self.label(cam)}.")
+        self.stack.say(scene_view_line(self.stack.cfg))
         if not self.wait_for("approval_requested", cam, 5):
             return
         # 판사 칩은 요청 뒤 1초 안에 눌린 버튼을 받지 않는다 (요청과 동시에 눌리는 실수 방지).

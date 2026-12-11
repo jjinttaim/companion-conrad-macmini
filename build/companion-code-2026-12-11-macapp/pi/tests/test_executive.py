@@ -371,6 +371,46 @@ def test_scripted_korean(tmp_path, clock):
     assert rig.say("집 안전해?") == "판사 박스가 거실 카메라의 버튼 승인을 기다리고 있어요."
 
 
+def _intents(rig) -> list[tuple]:
+    return [(p["device"], p["action"]) for p in rig.topics("exec.intent")]
+
+
+def test_scripted_kind_words(rig):
+    """이름 대신 종류로 불러도 알아듣는다. 후보가 여럿이면 이름을 들어 되묻는다 (앱의 추천 문장)."""
+    assert rig.say("Turn the camera back on") == "None of those devices is cut right now, so there is nothing to bring back."
+    assert rig.say("show me the camera") == "Which one do you mean: Living room camera or Front door camera?"
+    assert rig.say("turn on the lamp") == "Desk lamp is on."
+    assert rig.say("set the light to 30%") == "Desk lamp is set."
+    assert rig.say("turn off the plug") == "Desk plug is off."            # 가짜 기기(Test plug)는 조작 대상이 아니다
+    assert rig.say("turn off the camera") == "I am not allowed to control that."
+    assert not [i for i in _intents(rig) if i[1] in ("restore_power", "remote_view")]
+
+
+def test_scripted_back_on_means_the_button(rig):
+    """끊긴 카메라를 다시 켜 달라면 판사 박스 버튼을 안내한다. 행정은 복구하지 못한다."""
+    rig.link.cut("door")
+    rig.step(0.5)
+    assert rig.say("Turn the camera back on") == "Only the button on the judge box can turn Front door camera back on."
+    assert rig.say("turn the living room camera back on") == "Only the button on the judge box can turn Living room camera back on."
+    assert _intents(rig)[-2:] == [("door", "restore_power"), ("living", "restore_power")]
+    rig.link.cut("living")
+    rig.step(0.5)
+    assert rig.say("bring back the camera") == "Which one do you mean: Living room camera or Front door camera?"
+    assert rig.say("turn the desk lamp back on") == "Desk lamp is on."      # 끊을 수 없는 기기는 그냥 켠다
+    assert set(rig.svc.toolbox.call("security_status", {})["cut"]) == {"door", "living"}   # 말로는 아무것도 안 돌아온다
+
+
+def test_scripted_kind_words_korean(tmp_path, clock):
+    """이름이 영어여도 한국어 종류 낱말과 루틴 말을 알아듣는다 (데모는 이름이 영어)."""
+    raw = raw_config()
+    raw["executive"]["language"] = "ko"
+    rig = Rig(parse_config(raw, base_dir=str(tmp_path)), clock)
+    assert rig.say("조명 켜 줘") == "Desk lamp를 켰어요."
+    assert rig.say("카메라 다시 켜 줘") == "지금 그 기기들은 끊기지 않아서 되돌릴 게 없어요."
+    assert rig.say("카메라 보여 줘") == "Living room camera, Front door camera 중에 어느 기기요?"
+    assert rig.say("잘 자") == "했어요."
+
+
 # ---------------------------------------------------------------------------
 # 클라우드 모델 (가짜 서버)
 # ---------------------------------------------------------------------------

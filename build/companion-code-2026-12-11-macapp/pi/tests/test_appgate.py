@@ -162,6 +162,15 @@ def store(cfg, tmp_path, clock):
     return Store(str(tmp_path / "rec"), device_rows(cfg), keep_days=2, now=clock)
 
 
+def test_store_labels_an_approved_view_apart_from_the_request(store):
+    # 행정이 보기를 요청하고(버튼 필요), 버튼이 눌린 뒤 같은 행동이 approved 로 다시 온다
+    store.on_exec_intent({"action": "remote_view", "device": "door"})
+    store.on_exec_intent({"action": "remote_view", "device": "door", "again": True})
+    store.on_exec_intent({"action": "remote_view", "device": "door", "approved": True})
+    acts = [r["action"] for r in store.history()["items"] if r["kind"] == "action"]
+    assert acts == ["remote_view_open", "remote_view"]                                  # 새것부터, 두 칩의 글이 다름
+
+
 def test_store_records_talk_actions_and_cuts(store, clock):
     store.on_user_say({"text": "  good   night ", "_from": "app"})
     store.on_user_say({"text": "lights off", "_from": "tool"})

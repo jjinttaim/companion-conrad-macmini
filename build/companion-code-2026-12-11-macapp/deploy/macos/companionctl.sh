@@ -9,6 +9,7 @@
 #   bash deploy/macos/companionctl.sh logs audit            # follow that service's log (Ctrl+C to stop)
 #   sudo bash deploy/macos/companionctl.sh app-code         # the code that connects the Mac app (CompAnIon.app)
 #   sudo bash deploy/macos/companionctl.sh app-code --new   # a new code: every connected app has to connect again
+#   sudo bash deploy/macos/companionctl.sh set-key          # paste the executive's Anthropic key (hidden), checked, saved, exec restarted
 #   Put --dry-run first to only show what would be done.
 #
 # 라즈베리파이판의 systemctl start/stop/status companion.target 과 journalctl -u 에 해당합니다.
@@ -16,6 +17,9 @@
 # 감사에 실험 옵션이 걸려 있으면(deploy/macos/audit_experiment_mac.sh on) 감사는 그 옵션과 함께 켜지고, 그렇다고 알려 줍니다.
 # stop 은 재부팅 전까지만 유효합니다. 맥이 다시 켜지면 launchd 가 다섯 서비스를 다시 올립니다.
 # app-code 는 앱 창구만 읽을 수 있는 폴더의 연결 코드를 그 숨은 사용자(_companion_app)로 읽어 보여 줍니다.
+# set-key 는 키를 화면에 보이지 않게 받아(붙여 넣기, 또는 pbpaste | sudo bash ... set-key) Anthropic 에 한 번 물어 확인하고,
+# /etc/companion/exec.env 의 ANTHROPIC_API_KEY 줄만 바꾼 뒤(다른 줄과 권한은 그대로) 행정만 다시 켭니다.
+# 키는 명령줄 인자로 넘기지 않습니다(ps 와 셸 기록에 남지 않게). 파이썬에는 표준 입력으로 넘깁니다.
 #
 # 주의: Claude 가 작성했고 실제 맥에서는 아직 돌려 보지 못했습니다.
 
@@ -30,6 +34,7 @@ SOCKET=${SOCKET:-$STATE/run/bus.sock}
 PREFIX=${PREFIX:-/opt/companion}
 CONFIG=${CONFIG:-/etc/companion/config.yaml}
 EXPERIMENT_PLIST=${EXPERIMENT_PLIST:-/var/run/companion-experiment/com.companion.audit.plist}
+EXEC_ENV=${EXEC_ENV:-$(dirname "$CONFIG")/exec.env}     # 키 파일: 설정 파일과 같은 폴더
 START_ORDER="hub audit exec screen app"     # 허브가 먼저: 나머지는 허브의 소켓에 붙습니다
 STOP_ORDER="app screen exec audit hub"
 
@@ -38,7 +43,7 @@ if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
 action=${1:-}
 role=${2:-}
 
-usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; }
 note() { printf '   %s\n' "$*"; }
 fail() { printf 'Problem: %s\n' "$*" >&2; exit 1; }
 run()  {                        # 명령을 보여 주고, --dry-run 이 아니면 실행한다
@@ -138,7 +143,7 @@ status_all() {
   fi
 }
 
-if [ -n "$role" ] && [ "$action" != logs ] && [ "$action" != app-code ]; then check_role "$role"; fi
+if [ -n "$role" ] && [ "$action" != logs ] && [ "$action" != app-code ] && [ "$action" != set-key ]; then check_role "$role"; fi
 case "$action" in
   start)
     need_root
@@ -209,12 +214,61 @@ case "$action" in
       run sudo -u _companion_app "$PREFIX/venv/bin/python" -m companion app-code --config "$CONFIG"
     fi
     ;;
+  set-key)
+    need_root
+    if [ -n "$role" ]; then echo "set-key takes no options; it asks for the key (got: $role)" >&2; exit 2; fi
+    py="$PREFIX/venv/bin/python"
+    if [ "$DRY" = 1 ]; then
+      note "would ask for the key (hidden), check it with Anthropic, write ANTHROPIC_API_KEY in $EXEC_ENV and restart exec"
+      exit 0
+    fi
+    [ -x "$py" ] || fail "$py not found (run deploy/macos/setup_mac.sh first)"
+    cd "$PREFIX/pi" 2>/dev/null || fail "$PREFIX/pi not found (run deploy/macos/setup_mac.sh first)"
+    key=""
+    if [ -t 0 ]; then
+      echo "Get a key at console.anthropic.com > API keys, copy it, and paste it here."
+      printf 'Anthropic API key (nothing shows while you paste), then Enter: '
+      IFS= read -r -s key || true
+      printf '\n'
+    else
+      IFS= read -r key || true          # 예: pbpaste | sudo bash companionctl.sh set-key
+    fi
+    [ -n "$key" ] || fail "no key was given"
+    echo "Checking the key with Anthropic..."
+    set +e
+    printf '%s\n' "$key" | "$py" -m companion api-key check
+    rc=$?
+    set -e
+    case "$rc" in
+      0) ;;
+      4)
+        if [ -t 0 ]; then
+          printf 'Save it anyway? [y/N] '
+          IFS= read -r ans || true
+          case "$ans" in y|Y|yes) ;; *) key=""; fail "not saved" ;; esac
+        else
+          key=""; fail "not saved (could not check the key)"
+        fi
+        ;;
+      *) key=""; fail "not saved" ;;
+    esac
+    printf '%s\n' "$key" | "$py" -m companion api-key save --env-file "$EXEC_ENV" --config "$CONFIG"
+    key=""
+    run chown _companion_exec:wheel "$EXEC_ENV"
+    run chmod 400 "$EXEC_ENV"
+    note "restarting the executive so it reads the new key"
+    stop_one exec
+    start_one exec
+    sleep 3
+    if [ -r "$LOGDIR/exec.log" ]; then grep "executive up" "$LOGDIR/exec.log" | tail -n 1 | sed 's/^/   /' || true; fi
+    echo "Done. Say something to CompAnIon; if the executive cannot use the key, the app and the screen show it."
+    ;;
   -h|--help|"")
     usage
     [ -n "$action" ] || exit 2
     ;;
   *)
-    echo "Unknown command: $action (start, stop, restart, status, logs, app-code)" >&2
+    echo "Unknown command: $action (start, stop, restart, status, logs, app-code, set-key)" >&2
     usage >&2
     exit 2
     ;;

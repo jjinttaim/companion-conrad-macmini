@@ -24,8 +24,9 @@ Pictures from the headless Chrome check, with simulated data: `macapp/previews/`
    sudo bash /opt/companion/deploy/macos/companionctl.sh app-code
    ```
 
-2. Open `CompAnIon.dmg` and drag CompAnIon to Applications. (If the disk image does not open, use `CompAnIon-mac.zip`:
-   double-click it and drag the app out.)
+2. Open `CompAnIon.dmg`. The window shows the app on the left, the Applications folder on the right and an arrow between
+   them: drag CompAnIon onto the folder. (If the disk image does not open, use `CompAnIon-mac.zip`: double-click it and drag
+   the app out.)
 3. The app is signed only "ad hoc", without an Apple developer certificate, so macOS stops the first open.
    - macOS 15 or later: open it once and close the message. Then System Settings > Privacy & Security, scroll down to
      "CompAnIon was blocked", click **Open Anyway**, and confirm with your password.
@@ -33,6 +34,51 @@ Pictures from the headless Chrome check, with simulated data: `macapp/previews/`
 4. The first run asks four things: language, your name, display (text size, motion, clock), and the code from step 1.
 
 To use it from another Mac, see `deploy/macos/README.md` section 16.
+
+## Removing it
+
+CompAnIon menu > **Remove CompAnIon…** (or Settings > This Mac > Remove CompAnIon from this Mac…). After one confirmation the app
+deletes what it saved on this Mac and moves itself to the Trash, then quits:
+
+- web data (the saved connection cookie, local storage, cache) through WebKit's own data store,
+- its settings (`org.companion.mac` defaults, which hold the gateway address and the window size),
+- the folders that are left: `~/Library/WebKit/org.companion.mac`, `~/Library/Caches/org.companion.mac`,
+  `~/Library/HTTPStorages/org.companion.mac` (and `.binarycookies`), `~/Library/Cookies/org.companion.mac.binarycookies`,
+  `~/Library/Saved Application State/org.companion.mac.savedState`, `~/Library/Preferences/org.companion.mac.plist`.
+
+The CompAnIon device at home and its records are not touched; the app's session on the Mac mini simply stops being used
+(Settings > Disconnect this app ends it on the Mac mini too, if you want that first). If the app runs from the disk image itself, it cannot
+move itself, so it deletes the data and asks you to drag it to the Trash. Dragging the app to the Trash by hand also works, but leaves
+those folders behind.
+
+Removing the Mac mini side is a different step: `sudo bash /opt/companion/deploy/macos/setup_mac.sh --uninstall`
+(`deploy/macos/README.md` section 14).
+
+## Trying it without the Mac mini
+
+The demo runs the whole home with stand-ins (no judge board, no cameras) and starts the app gateway with imitated history.
+It needs Python 3.11 or newer. The `python3` that comes with Xcode on macOS is 3.9, which is too old (`pip` then cannot find
+`anthropic>=2.18`). Install a newer one first, for example `brew install python@3.13`.
+
+```bash
+cd pi
+python3.13 -m venv venv
+venv/bin/pip install -r requirements.txt
+venv/bin/python -m companion demo --port 8081
+```
+
+- `--port` is the demo's device screen. 8080 is the default; pick another one if a program on the Mac already uses it.
+  The app gateway stays on 8090 (`--app-port` to change it, then type the same address in the app).
+- Look for the line `App gateway: http://127.0.0.1:8090   code for the Mac app: XXXX-XXXX-XXXX` and type that code in the app.
+  The demo makes a new code each time it starts.
+- When it starts, the demo asks for an Anthropic API key (nothing shows while you paste it). With a key, what you type in the app or
+  on the screen goes to the real model; the scenes' own lines still go to the stand-in, so the scenes stay the same and do not use
+  the model. On a Mac it offers to keep the key in the Keychain (item "CompAnIon"), so the next start does not ask.
+  `--no-key` skips the question, `--forget-key` removes the saved key, and an `ANTHROPIC_API_KEY` in the environment is used without asking.
+- Without an API key the executive is a stand-in that knows fixed phrases only. It understands device names ("Turn on the desk lamp",
+  "Show me the living room camera"), kinds ("the camera", "조명"), "back on" for a cut device (it answers that only the judge box button
+  can do that), the status, and the routines. On the Mac mini, put the key in with `sudo bash /opt/companion/deploy/macos/companionctl.sh set-key`.
+- The app shows SIMULATION while it is connected to the demo.
 
 ## How it fits together
 
@@ -91,6 +137,14 @@ RCODESIGN=/path/to/rcodesign bash macapp/build.sh
 - `rcodesign` (apple-codesign 0.29 or later) signs the bundle ad hoc, as `codesign -s -` would.
 - `xorriso` writes the disk image as an ISO 9660 / HFS+ hybrid with the Applications link, and `macapp/tools/check_dmg.py` checks that the
   executable kept its execute permission inside the HFS+ part. The image is not compressed (about 0.7 MB).
+- The disk image window: `macapp/tools/make_dmg_background.py` draws the background at every build (a TIFF with a 640x488 picture and
+  a 1280x976 Retina copy; the same input gives the same bytes). `resources/dmg-background.png`, `dmg-preview.png` (dark mode) and
+  `dmg-preview-light.png` (light mode) are for looking at it. Finder writes icon names in white in dark mode and in black in light mode,
+  so each name sits on a gray plate (#767676, 4.5:1 against both). Needs `pip install fonttools brotli` for the fonts. `macapp/tools/make_dsstore.py`
+  writes the Finder settings (`.DS_Store`: window size, no toolbar or sidebar, 104 pt icons, where the two icons sit, the background).
+  The background is pointed to by an alias that carries the file's HFS+ catalog number, so on Linux the image is made twice: the first
+  pass gives the number, the second pass carries the real `.DS_Store`, and `--verify` reads it back. Needs `pip install ds_store mac_alias`.
+  On a Mac, `build.sh` writes the same file on a mounted read-write image and converts it, the way dmgbuild does (not run yet).
 - `macapp/tools/make_icon.py` draws the icon (the hologram face on black, executive green and audit purple eyes) and writes `AppIcon.icns`.
 
 The version is `VERSION=1.0.0 BUILD=1` by default; set them in the environment to change.
@@ -101,10 +155,13 @@ Checked (on Linux):
 
 - Both architectures compile with `-Wall -Wextra` and no warnings; the universal binary has both slices; the signature is in place
   (`_CodeSignature/CodeResources`, code directory with the Info.plist and resources hashes).
-- The disk image contains the app, the Applications link and the first-open note; the executable is mode 755 inside HFS+.
+- The disk image contains the app, the Applications link, the background and the Finder settings; the executable is mode 755 inside
+  HFS+. The `.DS_Store` and the background were read back out of the built image: same bytes as the source, the alias points at
+  catalog number 17, which is the background's number in that image.
+- The remove flow compiles for both architectures with no warnings (the WebKit completion handler is a hand-made global block).
 - The gateway and the page: 25 automated tests (`pi/tests/test_appgate.py`) for the bus permissions, the code, the records and graphs,
   every HTTP route, refusals (no code, wrong origin, wrong host, text input off), the live event stream, both languages having every word.
-  The whole suite (786 tests) passes on Python 3.13 and 3.11.
+  The whole suite passes on Python 3.13 and 3.11 (counts in `docs/VERIFICATION.md` 15.2 and 15.4).
 - The page in headless Chrome at 1440x900 and narrow widths, in English and Korean: first-run steps, overview, talk, history, log, graphs,
   settings. With simulated data from `python -m companion demo`.
 - The Mac mini install: `setup_mac.sh`, `companionctl.sh` (including `app-code`) and `check_install_mac.sh` against stand-ins for the
@@ -115,6 +172,10 @@ Not checked (needs a real Mac):
 - The app itself on macOS: that it opens, the Gatekeeper "Open Anyway" path for an ad hoc signed app, the menus, the web view, the
   connect page, the local network prompt when connecting to another Mac.
 - That `hdiutil` / Finder mount the ISO/HFS+ hybrid image. If not, use the zip.
+- That Finder shows the background, the window size and the icon places on this image (the `.DS_Store` follows dmgbuild's keys; only a real
+  Finder can say), and that the icon names land on their gray plates (the plates cover about 6 pt above and below where the names
+  should fall).
+- The remove flow on a real Mac (WebKit data removal, moving the running app to the Trash).
 - WebKit (Safari's engine) drawing the page: only Chrome was used here.
 - The gateway as a launchd service under `_companion_app` on real macOS.
 
