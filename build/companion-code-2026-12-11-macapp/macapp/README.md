@@ -14,6 +14,8 @@ cut device back. Bringing a device back stays with the button on the judge box.
 
 On-screen text is in English or Korean (chosen on the first run, changeable in Settings).
 
+Pictures from the headless Chrome check, with simulated data: `macapp/previews/` (overview in Korean, talk and statistics in English).
+
 ## Installing
 
 1. On the Mac mini, after `deploy/macos/setup_mac.sh` and `companionctl.sh start`, show the connection code:
