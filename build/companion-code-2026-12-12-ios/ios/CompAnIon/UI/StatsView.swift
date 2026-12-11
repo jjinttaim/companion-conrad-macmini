@@ -116,12 +116,26 @@ struct StatsView: View {
         } else {
             fmt = Date.FormatStyle().hour().minute()
         }
-        return AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+        return AxisMarks(values: ticks(s)) { _ in
             AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Theme.lineSoft)
             AxisValueLabel(format: fmt)
                 .font(Theme.mono(9))
                 .foregroundStyle(Theme.faint)
         }
+    }
+
+    /// 1시간은 15분, 24시간은 6시간, 7일은 2일, 30일은 7일마다. 이 폰의 시간대 기준. 양 끝 가까이는 빼서 글자가 잘리지 않게
+    private func ticks(_ s: Stats) -> [Date] {
+        let span: Double = s.end - s.start
+        let every: Double = span <= 5400 ? 900 : (span <= 129_600 ? 21_600 : (span <= 691_200 ? 172_800 : 604_800))
+        let tz: Double = Double(TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: s.start)))
+        var t: Double = ((s.start + tz) / every).rounded(.up) * every - tz
+        var out: [Date] = []
+        while t <= s.end - span * 0.1 {
+            if t >= s.start + span * 0.04 { out.append(Date(timeIntervalSince1970: t)) }
+            t += every
+        }
+        return out
     }
 
     // ------------------------------------------------------------------ 숫자 칸
@@ -354,41 +368,72 @@ struct StatsView: View {
 
     // ------------------------------------------------------------------ 보호 사건, 행정 활동 (쌓은 막대)
     private struct Bar: Identifiable {
-        var id: String { "\(kind)-\(t.timeIntervalSince1970)" }
-        let t: Date
-        let v: Double
+        var id: String { "\(kind)-\(t0.timeIntervalSince1970)" }
+        let t0: Date
+        let t1: Date
+        let y0: Double
+        let y1: Double
         let kind: String
     }
 
+    /// 칸마다 종류별로 위로 쌓은 사각형. 막대 너비 = 칸 너비(앞뒤 12% 띄움). 15분 칸도 보이게 단위 대신 시각으로 그림
     private func bars(_ s: Stats, _ kinds: [(String, String)]) -> [Bar] {
         var out: [Bar] = []
-        for (key, name) in kinds {
-            for (i, v) in (s.counts?[key] ?? []).enumerated() where i < s.t.count {
-                if let v, v > 0 { out.append(Bar(t: date(s.t[i] + s.step / 2), v: v * (grown ? 1 : 0), kind: name)) }
+        let pad: Double = s.step * 0.12
+        let g: Double = grown ? 1 : 0
+        for i in 0..<s.t.count {
+            var base: Double = 0
+            for (key, name) in kinds {
+                let values: [Double?] = s.counts?[key] ?? []
+                guard i < values.count, let v = values[i], v > 0 else { continue }
+                let h: Double = v * g
+                out.append(Bar(t0: date(s.t[i] + pad), t1: date(s.t[i] + s.step - pad), y0: base, y1: base + h, kind: name))
+                base += h
             }
         }
         return out
     }
 
+    /// 한 칸에 쌓인 가장 큰 합 (y 축 위 끝)
+    private func stackTop(_ s: Stats, _ keys: [String]) -> Double {
+        var top: Double = 1
+        for i in 0..<s.t.count {
+            var sum: Double = 0
+            for key in keys {
+                let values: [Double?] = s.counts?[key] ?? []
+                if i < values.count, let v = values[i] { sum += v }
+            }
+            top = Swift.max(top, sum)
+        }
+        return top
+    }
+
     private func stackedChart(_ s: Stats, _ kinds: [(String, String, Color)]) -> some View {
         let data: [Bar] = bars(s, kinds.map { ($0.0, $0.1) })
-        let unit: Calendar.Component = s.step >= 86400 ? .day : (s.step >= 3600 ? .hour : .minute)
         let names: [String] = kinds.map { $0.1 }
         let colors: [Color] = kinds.map { $0.2 }
         let xDomain: ClosedRange<Date> = date(s.start)...date(s.end)
-        return Chart(data) { b in
-            BarMark(x: .value("t", b.t, unit: unit), y: .value("n", b.v))
-                .foregroundStyle(by: .value("kind", b.kind))
-        }
-        .chartForegroundStyleScale(domain: names, range: colors)
-        .chartLegend(position: .top, alignment: .leading, spacing: 8)
-        .chartXScale(domain: xDomain)
-        .chartXAxis { xAxis(s) }
-        .chartYAxis { countAxis() }
-        .frame(height: 150)
-        .overlay {
-            if data.isEmpty && grown {
-                Text(L10n.t("no_data")).font(Theme.sans(13, relativeTo: .footnote)).foregroundStyle(Theme.faint)
+        let top: Double = stackTop(s, kinds.map { $0.0 })
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                ForEach(Array(kinds.enumerated()), id: \.offset) { _, k in legend(k.2, k.1) }
+            }
+            Chart(data) { b in
+                RectangleMark(xStart: .value("t", b.t0), xEnd: .value("t", b.t1),
+                              yStart: .value("n", b.y0), yEnd: .value("n", b.y1))
+                    .foregroundStyle(by: .value("kind", b.kind))
+            }
+            .chartForegroundStyleScale(domain: names, range: colors)
+            .chartLegend(.hidden)
+            .chartXScale(domain: xDomain)
+            .chartYScale(domain: 0...top)
+            .chartXAxis { xAxis(s) }
+            .chartYAxis { countAxis() }
+            .frame(height: 150)
+            .overlay {
+                if data.isEmpty && grown {
+                    Text(L10n.t("no_data")).font(Theme.sans(13, relativeTo: .footnote)).foregroundStyle(Theme.faint)
+                }
             }
         }
     }

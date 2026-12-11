@@ -41,6 +41,11 @@ final class ScreenshotTests: XCTestCase {
         let chip = app.buttons["sug_1"]
         if chip.waitForExistence(timeout: 5) {
             chip.tap()
+            // 처음 말할 때는 "내 말이 클라우드 AI 로 갈 수 있다"는 동의 창이 먼저 뜬다 (App Review 5.1.2(i))
+            let allow = app.buttons["ai-consent-allow"]
+            XCTAssertTrue(allow.waitForExistence(timeout: 5), "consent sheet")
+            shot(app, "\(lang)-04b-consent")
+            allow.tap()
             sleep(3)
             shot(app, "\(lang)-05-talk-reply")
         } else {

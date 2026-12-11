@@ -363,7 +363,8 @@ final class DemoGateway: Gateway, @unchecked Sendable {
         return lock.withLock { StateDoc(config: config(), state: snapshot(), details: nil,
                         health: HealthCodes(exec: "scripted", audit: "ok", brain: "scripted", home: "ok"),
                         live: Array(live.suffix(120)), healthNow: HealthNow(exec: true, audit: true, judge: true),
-                        session: SessionInfo(name: "Demo", since: started), serverTime: Date().timeIntervalSince1970) }
+                        session: SessionInfo(name: "Demo", since: started), serverTime: Date().timeIntervalSince1970,
+                        ai: AIInfo(via: "demo", model: nil, state: nil)) }
     }
 
     func history(before: Double?, limit: Int, via: String, query: String) async throws -> Page<TalkItem> {

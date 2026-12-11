@@ -49,6 +49,10 @@ struct SettingsView: View {
                 BandHeader(title: L10n.t("pr_connection")) { LinkIndicator() }
                 connection
 
+                // 행정 AI (보기만. 연결은 맥 앱에서)
+                BandHeader(title: L10n.t("pr_ai"), square: Theme.exec)
+                aiSection
+
                 // 권리, 개인정보, 정보
                 BandHeader(title: L10n.t("pr_about"))
                 linkRow("p_rights", icon: "hand.raised") { showRights = true }
@@ -126,6 +130,19 @@ struct SettingsView: View {
             .buttonStyle(PrimaryButtonStyle())
             .padding(.top, 10)
         }
+    }
+
+    @ViewBuilder
+    private var aiSection: some View {
+        let via: String = model.ai?.via ?? ""
+        let viaText: String = via.isEmpty ? L10n.t("pr_ai_via_unknown") : L10n.t(or: "pr_ai_via_" + via, via)
+        let modelName: String = model.ai?.model ?? ""
+        if model.isConnected || model.demo {
+            infoRow(L10n.t("pr_ai_now"), viaText)
+            if !modelName.isEmpty { infoRow(L10n.t("pr_ai_model"), modelName, mono: true) }
+        }
+        InfoText(text: L10n.t("pr_ai_phone_info")).padding(.vertical, 10)
+        toggleRow("pr_ai_consent", "pr_ai_consent_info", Binding(get: { model.aiConsent }, set: { model.aiConsent = $0 }))
     }
 
     /// 인증서 값 앞 16자를 4자씩 (맥미니에서 phone-qr 이 보여 주는 값과 맞춰 볼 수 있게)

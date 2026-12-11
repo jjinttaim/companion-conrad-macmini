@@ -30,7 +30,7 @@ jobs:
           cd "$CODE_DIR/pi"
           python -m venv venv
           venv/bin/pip install -q -r requirements.txt
-          nohup venv/bin/python -m companion demo --no-key --phone --app-port 18090 --port 18091 > "$RUNNER_TEMP/demo.log" 2>&1 &
+          PYTHONUNBUFFERED=1 nohup venv/bin/python -u -m companion demo --no-key --phone --app-port 18090 --port 18091 > "$RUNNER_TEMP/demo.log" 2>&1 &
           for i in $(seq 1 60); do grep -q "Code:" "$RUNNER_TEMP/demo.log" && break; sleep 1; done
           CODE=$(sed -n 's/.*Code: \([A-Z0-9-]*\).*/\1/p' "$RUNNER_TEMP/demo.log" | head -1)
           echo "LIVE_CODE=$CODE" >> "$GITHUB_ENV"

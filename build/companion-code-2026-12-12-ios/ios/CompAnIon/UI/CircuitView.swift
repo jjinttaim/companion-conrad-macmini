@@ -95,7 +95,7 @@ struct CircuitView: View {
         let judge = CGRect(x: midX, y: H - nodeH - 8, width: midW, height: nodeH)
         let button = CGRect(x: 0, y: H - nodeH - 8, width: leftW, height: nodeH)
         var devRects: [String: CGRect] = [:]
-        let dh: CGFloat = 44
+        let dh: CGFloat = 50
         let gap = devs.count > 1 ? (H - 16 - dh * CGFloat(devs.count)) / CGFloat(devs.count - 1) : 0
         for (i, d) in devs.enumerated() {
             devRects[d.name] = CGRect(x: devX, y: 8 + CGFloat(i) * (dh + gap), width: devW, height: dh)
@@ -171,8 +171,13 @@ struct CircuitView: View {
                 .foregroundStyle(cut ? Theme.block : (open ? Theme.judge : Theme.muted))
                 .frame(width: 16)
             VStack(alignment: .leading, spacing: 1) {
-                Text(d.label).font(Theme.sans(12, .medium, relativeTo: .caption)).foregroundStyle(Theme.ink).lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                // 한 줄에 들어가면 한 줄, 아니면 조금 작게 두 줄 (이름이 "..." 로 잘리지 않게)
+                ViewThatFits(in: .horizontal) {
+                    Text(d.label).font(Theme.sans(12, .medium, relativeTo: .caption)).lineLimit(1).fixedSize()
+                    Text(d.label).font(Theme.sans(11, .medium, relativeTo: .caption2)).lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(Theme.ink)
                 Text(cut ? L10n.t("js_cut") : Fmt.bps(st?.bps)).font(Theme.mono(10)).foregroundStyle(cut ? Theme.block : Theme.faint)
                     .lineLimit(1)
             }
@@ -188,8 +193,6 @@ struct CircuitView: View {
     @ViewBuilder
     private func labels(_ L: Layout) -> some View {
         let small = Theme.sans(10, relativeTo: .caption2)
-        Text(L10n.t("circuit_say")).font(small).foregroundStyle(Theme.faint)
-            .offset(x: L.you.maxX + 2, y: L.you.minY - 4)
         Text(L10n.t("circuit_codes")).font(small).foregroundStyle(Theme.faint)
             .frame(width: L.exec.width * 0.5 - 4, alignment: .leading)
             .lineLimit(2).minimumScaleFactor(0.8)

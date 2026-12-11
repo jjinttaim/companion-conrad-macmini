@@ -42,9 +42,21 @@ struct MainView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .sheet(item: $model.consentAsk) { _ in
+                AIConsentSheet()
+                    .presentationDetents([.large])
+                    .presentationBackground(Theme.surface)
+                    .interactiveDismissDisabled()
+            }
             TabBar()
         }
         .background(Theme.surface.ignoresSafeArea())
+        .overlay(alignment: .top) {
+            // 맨 위 상태 막대 자리를 바탕색으로 덮음 (스크롤한 글이 시계와 겹치지 않게)
+            Color.clear.frame(height: 0)
+                .background(Theme.surface.ignoresSafeArea(edges: .top))
+                .allowsHitTesting(false)
+        }
         .sensoryFeedback(.warning, trigger: model.cutCount)
         .sheet(item: $model.incomingLink) { link in
             ConfirmLinkSheet(link: link)
@@ -195,5 +207,65 @@ struct ConfirmLinkSheet: View {
                 .buttonStyle(LineButtonStyle())
         }
         .padding(22)
+    }
+}
+
+/// 처음 말하기 전에 한 번: 내 말이 어디로 가는지 보여 주고 허락을 받음 (App Review 5.1.2(i)).
+/// 허용하기 전에는 아무것도 보내지 않고, 집을 보는 것은 그대로 됨
+struct AIConsentSheet: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let aiName: String = model.cloudAIName ?? L10n.t("consent_ai_unknown")
+        let voiceKey: String = model.onDeviceSpeech ? "consent_3_local" : "consent_3_apple"
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    FaceView(mood: .asking).frame(width: 56, height: 56).padding(.top, 26)
+                    Text(L10n.t("consent_t"))
+                        .font(Theme.sans(24, .semibold, relativeTo: .title2)).foregroundStyle(Theme.ink)
+                        .padding(.top, 14).padding(.bottom, 18)
+                    point("iphone", Theme.ink, L10n.t("consent_1"))
+                    point("cloud", Theme.exec, L10n.t("consent_2", ["ai": aiName]))
+                    point("waveform", Theme.muted, L10n.t(voiceKey))
+                    point("hand.raised", Theme.judge, L10n.t("consent_4"))
+                    if model.demo {
+                        HStack(alignment: .top, spacing: 8) {
+                            SimulationStamp()
+                            Text(L10n.t("consent_demo")).font(Theme.sans(13, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.top, 16)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            VStack(spacing: 10) {
+                Button(L10n.t("consent_allow")) { model.allowAI() }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("ai-consent-allow")
+                Button(L10n.t("consent_later")) { model.declineAI() }
+                    .buttonStyle(LineButtonStyle())
+                    .accessibilityIdentifier("ai-consent-later")
+            }
+            .padding(.vertical, 16)
+        }
+        .padding(.horizontal, 22)
+        .environment(\.locale, L10n.locale)
+    }
+
+    private func point(_ icon: String, _ color: Color, _ text: String) -> some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: icon).font(.system(size: 16, weight: .medium)).foregroundStyle(color)
+                    .frame(width: 24)
+                Text(text).font(Theme.sans(16, relativeTo: .body)).foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 13)
+            Rule()
+        }
+        .accessibilityElement(children: .combine)
     }
 }

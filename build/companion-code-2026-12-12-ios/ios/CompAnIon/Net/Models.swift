@@ -175,9 +175,10 @@ struct StateDoc: Decodable {
     var healthNow: HealthNow?
     var session: SessionInfo?
     var serverTime: Double?
+    var ai: AIInfo?
 
     enum CodingKeys: String, CodingKey {
-        case config, state, details, health, live, session
+        case config, state, details, health, live, session, ai
         case healthNow = "health_now"
         case serverTime = "server_time"
     }
@@ -307,8 +308,16 @@ struct LineEntry: Codable {
 }
 
 /// 실시간 줄(Server-Sent Events)로 오는 것
+/// 행정이 지금 어떤 AI 로 생각하는지 (보기만. AI 연결과 키는 맥 앱과 맥미니의 일)
+struct AIInfo: Decodable, Equatable {
+    var via: String?                 // openrouter, chatgpt, anthropic, stand_in, demo
+    var model: String?
+    var state: String?               // connected, failed, forgotten ...
+}
+
 enum ServerEvent {
     case config(GateConfig)
+    case ai(AIInfo)
     case state(Snapshot)
     case detail(AuditDetail)
     case health(HealthCodes)
@@ -332,6 +341,7 @@ enum ServerEvent {
         case "talk": if let v = try? d.decode(TalkItem.self, from: data) { return .talk(v) }
         case "log": if let v = try? d.decode(LogItem.self, from: data) { return .log(v) }
         case "live": if let v = try? d.decode(LiveSample.self, from: data) { return .live(v) }
+        case "ai": if let v = try? d.decode(AIInfo.self, from: data) { return .ai(v) }
         case "resync": return .resync
         default: break
         }

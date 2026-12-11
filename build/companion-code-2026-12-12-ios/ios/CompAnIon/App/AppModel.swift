@@ -36,6 +36,13 @@ struct Pulse: Identifiable {
 }
 
 /// QR 이나 링크로 받은 연결 정보 (companion://pair?v=1&c=코드&a=주소:포트,주소:포트&n=이름)
+/// 동의 전에 보내려던 말 (text 가 nil 이면 마이크를 누른 것)
+struct PendingSay: Identifiable {
+    let id = UUID()
+    let text: String?
+    let voice: Bool
+}
+
 struct PairLink: Equatable, Identifiable {
     var code: String
     var addresses: [String]
@@ -81,7 +88,8 @@ final class AppModel {
 
     private enum K {
         static let lang = "lang", name = "name", onboarded = "onboarded", speak = "speakReplies",
-                   onDevice = "onDeviceSpeech", demo = "demo", gate = "gate", token = "session"
+                   onDevice = "onDeviceSpeech", demo = "demo", gate = "gate", token = "session",
+                   aiConsent = "aiConsent"
     }
 
     // ------------------------------------------------------------------ 설정
@@ -96,6 +104,11 @@ final class AppModel {
     var onboarded: Bool { didSet { defaults.set(onboarded, forKey: K.onboarded) } }
     var speakReplies: Bool { didSet { defaults.set(speakReplies, forKey: K.speak) } }
     var onDeviceSpeech: Bool { didSet { defaults.set(onDeviceSpeech, forKey: K.onDevice) } }
+    /// 내 말이 맥미니의 행정 AI 를 거쳐 그곳에 연결된 클라우드 AI 로 갈 수 있다는 것에 동의했는지 (App Review 5.1.2(i)).
+    /// 끄면 보기는 되고 말하기만 멈춤
+    var aiConsent: Bool { didSet { defaults.set(aiConsent, forKey: K.aiConsent) } }
+    /// 동의 전에 말하려 하면 이 값이 생기고, 동의 창이 뜸
+    var consentAsk: PendingSay?
     private(set) var demo: Bool { didSet { defaults.set(demo, forKey: K.demo) } }
     private(set) var gate: PairedGate?
 
@@ -119,6 +132,7 @@ final class AppModel {
     private(set) var talkMore = false
     private(set) var recentLog: [LogItem] = []
     private(set) var version: String?
+    private(set) var ai: AIInfo?
     private(set) var simulation = false
     private(set) var lines: [String: LineEntry] = [:]
     private(set) var pulses: [Pulse] = []
@@ -151,6 +165,7 @@ final class AppModel {
             onboarded = !args.contains("-uiSetup")
             speakReplies = false
             onDeviceSpeech = true
+            aiConsent = args.contains("-uiConsent")
             demo = !args.contains("-uiSetup")
             gate = nil
         } else {
@@ -160,6 +175,7 @@ final class AppModel {
             onboarded = d.bool(forKey: K.onboarded)
             speakReplies = d.object(forKey: K.speak) as? Bool ?? true
             onDeviceSpeech = d.object(forKey: K.onDevice) as? Bool ?? true
+            aiConsent = d.bool(forKey: K.aiConsent)
             demo = d.bool(forKey: K.demo)
             if let data = d.data(forKey: K.gate) { gate = try? JSONDecoder().decode(PairedGate.self, from: data) }
         }
@@ -285,6 +301,7 @@ final class AppModel {
         details = doc.details ?? [:]
         health = doc.health
         healthNow = doc.healthNow
+        ai = doc.ai
         live = doc.live ?? []
     }
 
@@ -302,6 +319,7 @@ final class AppModel {
         case .state(let s): setSnapshot(s)
         case .detail(let d): details[d.device] = d
         case .health(let h): health = h
+        case .ai(let a): ai = a
         case .view(let open): viewOpen = open
         case .live(let sample):
             live.append(sample)
@@ -399,6 +417,10 @@ final class AppModel {
         let text = raw.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard !text.isEmpty else { return L10n.t("err_empty") }
         guard let gw = gateway else { return L10n.t("err_not_paired") }
+        guard aiConsent else {
+            consentAsk = PendingSay(text: text, voice: voice)
+            return nil
+        }
         sendError = nil
         let local = TalkItem(ts: Date().timeIntervalSince1970, kind: "said", text: String(text.prefix(500)),
                              via: voice ? "voice" : "phone", mood: nil, action: nil, device: nil, n: nil, local: true)
@@ -426,6 +448,10 @@ final class AppModel {
 
     /// 마이크: 듣고, 다 들으면 목소리로 한 말로 보냄. 기기 이름을 힌트로 주면 더 잘 알아들음.
     func startVoice() {
+        guard aiConsent else {
+            consentAsk = PendingSay(text: nil, voice: true)
+            return
+        }
         speaker.stop()
         sendError = nil
         let hints = devices.map(\.label) + ["sug_1", "sug_2", "sug_3"].map { L10n.t($0) }
@@ -436,9 +462,34 @@ final class AppModel {
         }
     }
 
+    /// 동의 창의 "허용": 기다리던 말을 보내거나 듣기를 시작
+    func allowAI() {
+        aiConsent = true
+        guard let p = consentAsk else { return }
+        consentAsk = nil
+        if let t = p.text {
+            Task { _ = await say(t, voice: p.voice) }
+        } else if p.voice {
+            startVoice()
+        }
+    }
+
+    func declineAI() { consentAsk = nil }
+
+    /// 동의 창에 쓸 "지금 연결된 클라우드 AI" 이름. 모르면 nil
+    var cloudAIName: String? {
+        switch ai?.via ?? "" {
+        case "openrouter": return "OpenRouter"
+        case "chatgpt": return "ChatGPT"
+        case "anthropic": return "Anthropic"
+        default: return nil
+        }
+    }
+
     /// Siri 와 단축어용: 말을 보내고 대답을 기다립니다 (기본 15초).
     func sayAndWait(_ text: String, timeout: Double = 15) async -> String {
         if gateway == nil { return L10n.t("intent_not_connected") }
+        if !aiConsent { return L10n.t("intent_need_consent") }
         if link != .live { connect() }
         // 실시간 줄이 열릴 때까지 잠깐 기다림 (앱이 막 깨어난 경우)
         for _ in 0..<40 where link != .live { try? await Task.sleep(nanoseconds: 100_000_000) }

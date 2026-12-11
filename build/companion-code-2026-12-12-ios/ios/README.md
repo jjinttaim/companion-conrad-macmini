@@ -112,13 +112,14 @@ python3 ios/tools/make_project.py        # project file and shared scheme
 
 ## Releasing on the App Store
 
-1. **Apple Developer Program** (99 USD a year). The account holder must be of legal age where they live; otherwise a parent or guardian enrolls and adds you to the team.
+1. **Apple Developer Program** (99 USD a year). The account holder must be of legal age where they live (19 in Korea); otherwise a parent or guardian enrolls, and that account is added in Xcode, Settings, Accounts to sign the app. Xcode 26 or later is required for uploads.
 2. In App Store Connect, create the app with your bundle identifier. Name, subtitle, keywords, category (Utilities).
-3. **Privacy**: publish a privacy policy page (the text in Settings, Privacy can be the base). App Privacy answers: *Data Not Collected* (the app talks only to the user's own Mac mini; there is no server of ours).
+3. **Privacy**: the privacy policy is `AppStore/privacy-policy.md` (English and Korean); its GitHub address works as the Privacy Policy URL while the repository is public. App Privacy answers: *Data Not Collected* (the app talks only to the user's own Mac mini; there is no server of ours). Enter the EU trader status (or leave out EU storefronts).
 4. **Export compliance**: `ITSAppUsesNonExemptEncryption` is already `NO` (only Apple's standard HTTPS and HMAC).
 5. **Screenshots**: the UI test tour makes them on an iPhone 17 Pro simulator (1206 × 2622, the required "medium display" size). Use the English and Korean sets.
-6. **Review notes** (App Review has no Mac mini): "This app controls a home device called CompAnIon on the user's own network. To review without the hardware, choose *Try the demo* on the Connect step. The demo imitates a home with five devices. Try: 'Turn on the desk lamp', 'Good night', 'Turn the camera back on' (refused by design)." Attach a short video of a real device if you have one.
-7. Xcode, Product, Archive, then Distribute App, App Store Connect. Test with TestFlight first.
+6. **Review notes** (App Review has no Mac mini): the text to paste is in `AppStore/listing.md`, with the store description, keywords and the privacy policy (`AppStore/privacy-policy.md`). It points the reviewer to *Try the demo* on the Connect step. Attach a short video of a real device if you have one.
+7. **Third-party AI (guideline 5.1.2(i))**: the first message shows a consent screen (`AIConsentSheet` in `UI/RootView.swift`): what you say goes to your Mac mini, whose executive AI may pass it to the cloud AI connected there (OpenRouter or ChatGPT, signed in from the Mac app). Nothing is sent before *Allow*; Preferences, AI turns it off again. Siri asks you to open the app first.
+8. Xcode, Product, Archive, then Distribute App, App Store Connect. Test with TestFlight first.
 
 ## Not verified yet
 

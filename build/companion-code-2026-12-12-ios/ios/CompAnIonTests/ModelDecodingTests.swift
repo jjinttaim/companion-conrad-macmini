@@ -48,6 +48,17 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertEqual(Set(all.keys), ["1h", "24h", "7d", "30d"])
     }
 
+    /// 행정의 AI 상태 (맥 앱의 AI 연결 뒤 맥미니가 보내는 모양). 폰은 보기만 함
+    func testAIStatus() throws {
+        let data = Data(#"{"via": "openrouter", "model": "anthropic/claude-haiku-5.5", "tail": "ab12", "can_connect": true, "state": "connected", "why": ""}"#.utf8)
+        guard case .ai(let a) = ServerEvent.decode(name: "ai", data: data) else { return XCTFail("ai event") }
+        XCTAssertEqual(a.via, "openrouter")
+        XCTAssertEqual(a.state, "connected")
+        let doc = try JSONDecoder().decode(StateDoc.self, from: Data(#"{"ai": {"via": "stand_in", "model": ""}}"#.utf8))
+        XCTAssertEqual(doc.ai?.via, "stand_in")
+        XCTAssertNotEqual(L10n.t("pr_ai_phone_info"), "pr_ai_phone_info")
+    }
+
     func testLines() throws {
         let l = try JSONDecoder().decode([String: LineEntry].self, from: fixture("lines"))
         XCTAssertNotNil(l["cut_unapproved_upload"])

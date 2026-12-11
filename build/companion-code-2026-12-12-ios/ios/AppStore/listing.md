@@ -1,0 +1,87 @@
+# App Store listing text (English and Korean)
+
+Paste these into App Store Connect. Limits are Apple's: name 30 characters, subtitle 30, promotional text 170,
+keywords 100 characters (comma separated), description 4000.
+If the name "CompAnIon" is already taken on the App Store, use "CompAnIon Home".
+
+| Field | Value |
+| --- | --- |
+| Category | Utilities (secondary: Lifestyle) |
+| Price | Free |
+| Age rating answers | None for every content question; no unrestricted web access; no user-generated content shared with others |
+| Copyright | 2026 the CompAnIon team |
+| Support URL | https://github.com/jjinttaim/companion-conrad-macmini |
+| Privacy Policy URL | https://github.com/jjinttaim/companion-conrad-macmini/blob/main/build/companion-code-2026-12-12-ios/ios/AppStore/privacy-policy.md (works while the repository is public and the file is on main) |
+| App Privacy | Data Not Collected |
+
+## English
+
+**Name:** CompAnIon
+
+**Subtitle:** Talk to your home AI
+
+**Promotional text:**
+Say "turn on the desk lamp" and your home AI does it. See what it did, what the auditor checked and what the judge chip cut.
+
+**Keywords:**
+home,smart home,AI,voice,lamp,plug,camera,privacy,audit,assistant,Mac mini,hub
+
+**Description:**
+CompAnIon is a home AI that cannot act alone. An executive AI runs your devices, a separate auditor watches the data they send, and a small judge chip cuts any device that breaks the rules. Only a physical button on the judge box can bring a cut device back.
+
+This app is the remote for your own CompAnIon hub (a Mac mini at home).
+
+- Talk to the executive AI by voice or text: "Turn on the desk lamp", "Good night".
+- See the three powers at a glance: what the executive is doing, what the auditor thinks, what the judge chip allowed or cut.
+- Follow every command and event in the history and the event log.
+- Graphs of traffic per device, audit scores, protection events and uptime.
+- Ask Siri: "Tell CompAnIon to turn off the plug".
+
+What the app cannot do, by design: change the audit settings, command the judge chip, or bring back a cut device. Those stay with the box in your home.
+
+Private by design: the app talks only to your own hub over your home network, pinned to the hub's certificate. Voice is recognized on the iPhone. There is no account, no cloud of ours and no tracking.
+
+No hub yet? Choose "Try the demo" to explore a simulated home.
+
+## 한국어
+
+**이름:** CompAnIon
+
+**부제:** 집 AI 와 말로 대화하기
+
+**프로모션 텍스트:**
+"책상 불 켜 줘" 하면 집 AI 가 켭니다. AI 가 한 일, 감사가 본 것, 판사 칩이 끊은 것을 한눈에 봐요.
+
+**키워드:**
+스마트홈,홈AI,음성,조명,플러그,카메라,개인정보,감사,비서,맥미니,허브,IoT
+
+**설명:**
+CompAnIon 은 혼자서는 마음대로 못 하는 집 AI 입니다. 행정 AI 가 기기를 움직이고, 따로 있는 감사가 기기가 보내는 데이터를 지켜보고, 작은 판사 칩이 규칙을 어긴 기기를 끊습니다. 끊긴 기기는 판사 상자의 실제 버튼으로만 되살릴 수 있어요.
+
+이 앱은 내 CompAnIon 허브(집에 있는 맥미니)의 리모컨입니다.
+
+- 목소리나 글로 행정 AI 에게 말하기: "책상 불 켜 줘", "잘 자"
+- 삼권을 한눈에: 행정이 하는 일, 감사의 판단, 판사 칩이 허락하거나 끊은 것
+- 모든 명령과 사건을 대화 기록과 사건 기록으로
+- 기기별 송신량, 감사 점수, 보호 사건, 가동 시간 그래프
+- Siri: "CompAnIon에게 말하기"
+
+일부러 못 하게 만든 것: 감사 설정 바꾸기, 판사 칩에 명령하기, 끊긴 기기 되살리기. 이건 집에 있는 상자에만 맡깁니다.
+
+개인정보를 지키도록 만들었어요: 앱은 집 네트워크로 내 허브하고만, 허브의 인증서에 고정해서 이야기합니다. 목소리는 아이폰 안에서 알아듣습니다. 계정도, 우리 서버도, 추적도 없습니다.
+
+아직 허브가 없나요? "데모 써 보기"로 흉내 낸 집을 둘러보세요.
+
+## Review notes (paste into App Review Information, Notes)
+
+This app is the remote for a home hub called CompAnIon that runs on the user's own Mac mini on their home network. There is no account and no server of ours.
+
+To review without the hardware: on the first launch, go to the Connect step and tap "Try the demo". The demo imitates a home with five devices inside the app (every screen says "Simulated data").
+
+Things to try in the Talk tab (type or tap the microphone). The first message shows a consent screen explaining that messages go to the user's hub, whose executive AI may pass them to a cloud AI service the user connected there (guideline 5.1.2(i)); tap "Allow". It can be withdrawn in Preferences, AI.
+- "Turn on the desk lamp" (the lamp turns on, shown on Home)
+- "Good night" (runs a routine)
+- "Turn the camera back on" (refused by design: only the physical button on the judge box can restore a cut device)
+Every 90 seconds the demo plays a scene where the front door camera uploads without approval and is cut by the judge chip.
+
+Permissions: microphone and speech recognition for voice commands (on-device by default), camera only for scanning the pairing QR code, local network to reach the hub.

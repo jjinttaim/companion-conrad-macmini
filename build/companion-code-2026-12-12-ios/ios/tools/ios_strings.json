@@ -49,7 +49,7 @@
     "pr_speak": "Read replies aloud",
     "pr_speak_info": "When you speak, the executive's answer is read aloud on this iPhone.",
     "pr_on_device": "Only on this iPhone",
-    "pr_on_device_info": "Your voice is recognized on this iPhone and never leaves it. Turn off only if your iPhone cannot recognize your language offline.",
+    "pr_on_device_info": "Your voice is recognized on this iPhone and never leaves it. If you turn this off, Apple's speech recognition service hears it instead. Turn off only if your iPhone cannot recognize your language offline.",
     "pr_siri": "Siri and Shortcuts",
     "pr_siri_info": "Say \"Tell CompAnIon\" to Siri, then say what you want, for example: turn on the desk lamp. Siri reads the answer.",
     "pr_name_gate": "Name",
@@ -65,7 +65,7 @@
     "licenses_intro": "This app includes the IBM Plex typefaces, used under the SIL Open Font License 1.1.",
     "privacy_body": [
       "CompAnIon for iPhone talks only to your own CompAnIon at home. There is no CompAnIon cloud, no account, no analytics and no advertising.",
-      "Your voice is turned into text on this iPhone by default. The audio is never stored or sent. Only the text of what you said goes to your Mac mini, the same as typing.",
+      "Your voice is turned into text on this iPhone by default, and this app never stores or sends the audio. If you turn off \"Only on this iPhone\", Apple's speech recognition service receives the audio to turn it into text. Only the text of what you said goes to your Mac mini, the same as typing.",
       "Saved on this iPhone: your language, your name, your voice choices and the connection to your Mac mini. The connection key is kept in the iOS Keychain. Your name is never sent.",
       "The executive AI on your Mac mini may send your message to the cloud AI you set up there. That is between your Mac mini and that service, not this app.",
       "Disconnect in Preferences to delete the connection from this iPhone and from the Mac mini. Deleting the app removes everything it saved."
@@ -95,7 +95,23 @@
     "su_fingerprint_check": "Certificate",
     "su_replace_info": "This replaces the CompAnIon this iPhone is connected to now.",
     "camera_denied": "Camera access is off. Turn it on in Settings, or type the code instead.",
-    "camera_unavailable": "No camera here. Type the code instead."
+    "camera_unavailable": "No camera here. Type the code instead.",
+    "pr_ai_via_chatgpt": "ChatGPT sign-in",
+    "pr_ai_via_demo": "Demo script, no AI",
+    "pr_ai_phone_info": "The AI is connected on the Mac: open the Mac app, Preferences, AI, and sign in with OpenRouter or ChatGPT. The key stays with the executive on the Mac mini. This iPhone never holds it and cannot change it.",
+    "consent_t": "Before you talk to the AI",
+    "consent_1": "What you type, or the text of what you say, goes to your CompAnIon on the Mac mini.",
+    "consent_2": "Its executive AI may send that text to the cloud AI service connected there ({ai}) to understand it and answer.",
+    "consent_ai_unknown": "for example OpenRouter or ChatGPT",
+    "consent_3_local": "Your voice is turned into text on this iPhone. The audio is not sent.",
+    "consent_3_apple": "Your voice is turned into text by Apple's speech recognition service.",
+    "consent_4": "You can withdraw this any time in Preferences, AI. Viewing your home works either way.",
+    "consent_demo": "In the demo nothing leaves this iPhone. This is what happens once you connect your own CompAnIon.",
+    "consent_allow": "Allow",
+    "consent_later": "Not now",
+    "pr_ai_consent": "Send my messages to the AI",
+    "pr_ai_consent_info": "Your messages go to your Mac mini, and its executive AI may pass them to the cloud AI connected there. When this is off you can still view your home but not talk to it.",
+    "intent_need_consent": "Open CompAnIon and allow sending your messages to the AI first."
   },
   "ko": {
     "via_app": "맥 앱",
@@ -147,7 +163,7 @@
     "pr_speak": "대답 소리 내어 읽기",
     "pr_speak_info": "목소리로 말하면 행정의 대답을 이 아이폰이 읽어 줘요.",
     "pr_on_device": "이 아이폰에서만",
-    "pr_on_device_info": "목소리를 이 아이폰 안에서 알아듣고 밖으로 보내지 않아요. 아이폰이 이 언어를 인터넷 없이 알아듣지 못할 때만 꺼 주세요.",
+    "pr_on_device_info": "목소리를 이 아이폰 안에서 알아듣고 밖으로 보내지 않아요. 끄면 Apple 의 음성 인식 서비스가 대신 들어요. 아이폰이 이 언어를 인터넷 없이 알아듣지 못할 때만 꺼 주세요.",
     "pr_siri": "Siri 와 단축어",
     "pr_siri_info": "Siri 에게 \"컴패니언에게 말하기\" 라고 한 뒤, 하고 싶은 말을 하세요. 예: 책상 조명 켜 줘. Siri 가 대답을 읽어 줘요.",
     "pr_name_gate": "이름",
@@ -163,7 +179,7 @@
     "licenses_intro": "이 앱에는 IBM Plex 글꼴이 들어 있고, SIL Open Font License 1.1 에 따라 써요.",
     "privacy_body": [
       "CompAnIon 아이폰 앱은 집에 있는 내 CompAnIon 하고만 이야기해요. CompAnIon 클라우드, 계정, 분석, 광고가 없어요.",
-      "목소리는 기본으로 이 아이폰 안에서 글로 바뀌어요. 소리는 저장하거나 보내지 않아요. 내가 한 말의 글만 맥미니로 가고, 글로 친 것과 같아요.",
+      "목소리는 기본으로 이 아이폰 안에서 글로 바뀌고, 이 앱은 소리를 저장하거나 보내지 않아요. '이 아이폰에서만'을 끄면 Apple 의 음성 인식 서비스가 소리를 받아 글로 바꿔요. 내가 한 말의 글만 맥미니로 가고, 글로 친 것과 같아요.",
       "이 아이폰에 저장하는 것: 언어, 이름, 목소리 설정, 맥미니와의 연결. 연결 열쇠는 iOS 키체인에 두어요. 이름은 보내지 않아요.",
       "맥미니의 행정 AI 는 그곳에서 설정한 클라우드 AI 로 내 말을 보낼 수 있어요. 그건 맥미니와 그 서비스 사이의 일이고, 이 앱이 보내는 것은 아니에요.",
       "설정에서 연결을 끊으면 이 아이폰과 맥미니 양쪽에서 연결이 지워져요. 앱을 지우면 앱이 저장한 것도 모두 지워져요."
@@ -193,6 +209,22 @@
     "su_fingerprint_check": "인증서",
     "su_replace_info": "지금 연결된 CompAnIon 대신 이것으로 바꿔요.",
     "camera_denied": "카메라 사용이 꺼져 있어요. 설정에서 켜거나 코드를 직접 쳐 주세요.",
-    "camera_unavailable": "카메라가 없어요. 코드를 직접 쳐 주세요."
+    "camera_unavailable": "카메라가 없어요. 코드를 직접 쳐 주세요.",
+    "pr_ai_via_chatgpt": "ChatGPT 로그인",
+    "pr_ai_via_demo": "데모 대본 (AI 없음)",
+    "pr_ai_phone_info": "AI 연결은 맥에서 합니다. 맥 앱의 환경설정 > AI 에서 OpenRouter 나 ChatGPT 로 로그인하세요. 키는 맥미니의 행정만 갖고, 이 아이폰은 키를 받지도 바꾸지도 않습니다.",
+    "consent_t": "AI 에게 말하기 전에",
+    "consent_1": "친 글이나 말한 내용의 글이 맥미니의 CompAnIon 으로 가요.",
+    "consent_2": "그곳의 행정 AI 는 알아듣고 대답하려고 그 글을 거기 연결된 클라우드 AI 서비스({ai})로 보낼 수 있어요.",
+    "consent_ai_unknown": "예: OpenRouter, ChatGPT",
+    "consent_3_local": "목소리는 이 아이폰 안에서 글로 바뀌고, 소리는 보내지 않아요.",
+    "consent_3_apple": "목소리는 Apple 의 음성 인식 서비스가 글로 바꿔요.",
+    "consent_4": "환경설정 > AI 에서 언제든 거둘 수 있어요. 집을 보는 것은 어느 쪽이든 돼요.",
+    "consent_demo": "데모에서는 아무것도 이 아이폰 밖으로 나가지 않아요. 내 CompAnIon 에 연결하면 이렇게 돼요.",
+    "consent_allow": "허용",
+    "consent_later": "나중에",
+    "pr_ai_consent": "내 말을 AI 에 보내기",
+    "pr_ai_consent_info": "내 말은 맥미니로 가고, 그곳의 행정 AI 가 거기 연결된 클라우드 AI 로 넘길 수 있어요. 끄면 집을 보는 것은 되지만 말은 할 수 없어요.",
+    "intent_need_consent": "CompAnIon 앱을 열고 먼저 AI 에 말 보내기를 허용해 주세요."
   }
 }
