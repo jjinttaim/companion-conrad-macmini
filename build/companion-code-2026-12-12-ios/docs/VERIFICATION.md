@@ -564,3 +564,47 @@ Results:
 Not checked: a real ChatGPT sign-in and consent, OpenAI's real responses (the JWKS address in its OpenID configuration, the model
 list's order, whether the Responses route accepts reasoning items sent back without ids), GPT answering with tools on a real plan,
 plan limits, and a long refresh token in a Keychain item through `security -i`.
+
+## 16. iPhone app (2026-12-12)
+
+On 2026-12-12 an iPhone app was added (`ios/`, `ios/README.md`), with a second, phone-only server inside the app gateway.
+**Unlike sections 14 and 15, the app was built and tested on a Mac**: a GitHub-hosted macOS runner (Xcode 26.6, the iPhone 17 Pro simulator on iOS 26.5),
+driven by `.github/workflows/ios-app.yml`. It has still not run on a real iPhone, a real Mac mini or the real router.
+
+### 16.1 What was added and what was changed
+
+| | Files |
+| --- | --- |
+| New, iPhone app | `ios/`: SwiftUI app (`CompAnIon/`: overview with the power circuit, talk with voice, history and event log, statistics, preferences, first setup, demo, Siri phrase), unit tests (`CompAnIonTests/`), screenshot tour (`CompAnIonUITests/`), project generator and strings, icon and demo data tools (`tools/`), store text and privacy policy (`AppStore/`) |
+| New, phone gateway | `pi/companion/appgate/phone.py` (self-signed certificate, the pairing proof, the Bearer key, the QR link), `pi/tests/test_phone_gateway.py` (13) |
+| Changed | `appgate/server.py` (`create_app(..., phone_fp=...)`: HTTPS on 8443, Bearer key, signed pairing, only the view and talk routes: no `/static`, `/api/ai` or `/ai`), `pairing.py` (phone sessions), `store.py` (`via` phone and voice, history search `q`), `config.py` and `config.example.yaml` (section `phone:`), `__main__.py` (`demo --phone`, `phone-code`), `make_mac_config.py` (now eleven lines: also `phone.enabled`), `companionctl.sh` (`phone-qr`), `deploy/router/` (`phone-port on|off`), `deploy/macos/README.md` section 17 |
+| Brought in from the Mac app | The 12-11-macapp changes of sections 15.5 (OpenRouter sign-in) and 15.6 (ChatGPT sign-in), so this folder is the newest whole copy. The phone server opens none of their routes, including `/ai/chatgpt/callback` |
+
+### 16.2 Results
+
+| What | Result |
+| --- | --- |
+| All Python automated tests, Python 3.13.18 | 856 passed (269 s), including the 13 phone gateway tests and the ChatGPT tests of section 15.6 |
+| All Python automated tests, Python 3.11.18 | 856 passed (270 s) |
+| PC unit tests for the judge chip rules and the fake device | passed (the firmware did not change) |
+| iPhone app build | Debug for the simulator and Release for `generic/platform=iOS` (unsigned) both build with Xcode 26.6 |
+| iPhone app tests | 32 passed, 0 failed, 0 skipped (commit ff80624): 28 unit tests, the live test against `demo --phone` on the runner (5 s), and three screenshot tours (English 1 min 23 s, Korean 1 min 8 s, first setup 42 s) |
+| Screenshots | 33 (12 screens plus the AI consent screen in each language, and 7 first-setup steps), 1206 × 2622, kept on the `ios-ci-output` branch |
+
+What the iPhone tests cover: the pairing proof against the same known vector as the Python tests, code typing forgiveness, the QR link and addresses,
+the live event stream parser (split chunks, comments, a stream captured from `demo --phone`), every server reply the app reads (captured from the demo),
+the AI status event, both languages having every word, Korean particles, the demo's lamp and plug commands in both languages and its refusals
+(audit settings, a cut camera), and, against the real Python demo on the runner, pairing over HTTPS with the pinned certificate, a wrong code,
+a wrong certificate, speaking by voice and reading the reply from the live stream, history search, and disconnecting.
+
+What the live test found on the way: the event stream (`/api/events`, read with `URLSession.bytes(for:)`) did not ask the pinning
+delegate about the self-signed certificate and failed with -1202, although every other request worked. The delegate now also answers
+task-level challenges and is passed to `bytes(for:delegate:)` (commit 5a4c872). The test itself first spoke before the stream was open
+and so missed its own message; it now waits for the first event (commit ff80624).
+
+### 16.3 Not checked (for the team, with a real iPhone)
+
+- The microphone, on-device recognition of Korean, the local network permission prompt and the camera scanning a real QR code.
+- Siri phrases in Korean ("CompAnIon에게 말하기").
+- The router's `phone-port` forward on the real GL.iNet router, and Tailscale for use away from home.
+- App Store review. The consent screen for messages that may reach a cloud AI (guideline 5.1.2(i)) and the demo for reviewers are in place, but no review has happened.
