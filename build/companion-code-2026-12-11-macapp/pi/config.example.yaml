@@ -128,9 +128,10 @@ executive:
   provider: anthropic               # anthropic = Anthropic 키 / openrouter = OpenRouter 를 거쳐 / scripted = 정해진 말만 아는 대역
   model: claude-haiku-5-5           # 저가 모델 기본값. 팀이 회사와 모델을 정하면 여기만 바꿉니다
   openrouter_model: anthropic/claude-haiku-5.5   # OpenRouter 에서의 같은 모델 이름
+  chatgpt_model: ""                 # 앱의 "ChatGPT 로 연결"로 쓸 모델. 비우면 그 계정의 첫 모델
   api_key_env: ANTHROPIC_API_KEY
   openrouter_key_env: OPENROUTER_API_KEY
-  key_file: data/exec/openrouter.key   # 앱의 "AI 연결"로 받은 키를 행정이 두는 파일 (행정만 읽음)
+  key_file: data/exec/openrouter.key   # 앱의 "AI 연결"로 받은 키를 행정이 두는 파일 (행정만 읽음). ChatGPT 로그인은 같은 폴더의 chatgpt.json
   effort: low
   max_tokens: 1024
   max_tool_rounds: 6
