@@ -493,3 +493,39 @@ Results:
 Not checked (needs a Mac): that Finder shows the background, window size and icon places on this image and opens the window by itself; that
 the icon names land on their plates; the Keychain prompt in `demo`; `set-key` with the real `sudo` and launchd; the remove flow on macOS
 (WebKit data removal, moving the running app to the Trash).
+
+### 15.5 Connect the AI by signing in, eject the installer disk, status in the menu bar (2026-12-12)
+
+The team asked for three things after trying the app: connecting the AI should be a button and a sign-in in the browser, as other apps do,
+not a key typed in a terminal; the installer disk should disappear by itself once the app is installed; and the menu bar should show the
+current state.
+
+Anthropic does not allow other companies' apps to offer a "sign in with Claude" login (checked 2026-12-11 in Claude Code's legal and
+compliance page: third parties should use API keys). OpenRouter does offer a browser sign-in for apps (OAuth with PKCE, localhost
+callbacks on any port, or a code shown on the page when there is no callback; the code works once and for 10 minutes; checked on
+openrouter.ai's OAuth guide the same day) and serves the same Claude model through an Anthropic-shaped Messages endpoint. The team chose
+that path.
+
+| | Change |
+| --- | --- |
+| Sign-in link and seal | New `pi/companion/aiconnect.py`: PKCE pair, the sign-in link (with `key_label=CompAnIon`), the code-for-key trade and the key check against OpenRouter, the seal (X25519 to the executive's public key, HKDF-SHA256, ChaCha20-Poly1305) and the key store (a 600 file, or the macOS Keychain in `demo`) |
+| Executive | `executive/service.py`: makes a key pair at start, announces the public half in `exec.health` (with which AI it uses and the key's last four characters), opens `user.ai_connect`, trades and checks the key, keeps it, swaps its brain to `OpenRouterBrain` (`executive/brain.py`, the official SDK pointed at `https://openrouter.ai/api` with a Bearer key) and reports `exec.ai`. Disconnect deletes the key and returns to the brain it started with. A connected key comes before `executive.provider` |
+| Bus | `bus.py`: the `app` role may also publish `user.ai_connect` and hear `exec.ai`; only `exec` may hear `user.ai_connect` |
+| App gateway | `appgate/server.py`: `POST /api/ai/connect` (session and app header; at most four sign-ins waiting, one per second), `GET /ai/callback/{state}` (the browser's return, one use, 10 minutes, a small page in English or Korean), `POST /api/ai/code` (paste mode when the app runs on another Mac), `POST /api/ai/forget`. The gateway never sees the key and asks nothing of the internet |
+| Page | `app.js`, `i18n.js`, `app.css`: Preferences > AI (now, model, key tail, Connect with OpenRouter, Connect again, Disconnect AI, the wait, the code box, the result), event log lines for the four results, one more line in "What this app can do" |
+| Config | `executive.openrouter_model` (`anthropic/claude-haiku-5.5`), `openrouter_key_env`, `key_file`, provider `openrouter`, `app.allow_ai_connect`. `make_mac_config.py` now changes ten lines (`key_file` to `/var/lib/companion/exec/openrouter.key`); `setup_mac.sh` makes that folder for `_companion_exec` (700); `check_install_mac.sh` section 4 checks that only the executive can use it |
+| `demo` | Uses a key connected from the app (Keychain) before asking for an Anthropic key; the prompt mentions the button; `--forget-key` removes both. The scenes' own lines still go to the stand-in after a connection |
+| Mac app | `macapp/src/main.c`: opens the sign-in page in the default browser (only `https://openrouter.ai/`); menu bar squares for the three powers and a red one while a device is cut, with a menu (the state in words, Open, Quit), drawn from what the page reports; closing the window keeps the app running (Window > Close, Dock click reopens); started from Applications it ejects the installer disk that holds the very same app (retries for about 16 s); started from the disk it asks to be moved to Applications first |
+
+Results:
+
+| What | Result |
+| --- | --- |
+| All Python automated tests, Python 3.13.18 | 821 passed (337 s): the 803 of 15.4 plus 18 in the new `test_aiconnect.py`. `test_appgate.py` and `test_macmini_code.py` now expect the second app message, the four new routes and ten config lines |
+| All Python automated tests, Python 3.11.18 | 821 passed (317 s) |
+| Page in headless Chrome | English and Korean: the button, the wait, the browser's return page (and the same link used twice), "connected" with the model and key tail, the event log line and the toast, Disconnect with its confirmation. OpenRouter's pages were replaced by a stand-in page and the code trade by a stand-in function (this computer cannot reach openrouter.ai). No console errors |
+| Native app | Both architectures compile with `-Wall -Wextra` and no warnings |
+| Disk image | 768,000 bytes, read back as in 15.4 (background, `.DS_Store`, icon places, executable mode 755) |
+
+Not checked: a real OpenRouter sign-in and Claude answering through OpenRouter with tools; the menu bar squares, the menu, the hidden
+window's page staying live, and the disk eject on a real Mac.

@@ -493,36 +493,60 @@ def cmd_demo(args) -> int:
     from .demo import Director, SceneAwareBrain, choose_key, demo_config, make_stack, prepare, real_brain, scene_lines
     from .executive.brain import ScriptedBrain
 
+    from .aiconnect import KEYCHAIN_ACCOUNT as OR_ACCOUNT
+    from .aiconnect import KeyStore
+
     if args.forget_key:
-        print("Removed the saved key from the Keychain." if apikey.keychain_forget()
+        gone = [name for name, account in (("Anthropic", apikey.KEYCHAIN_ACCOUNT), ("OpenRouter", OR_ACCOUNT))
+                if apikey.keychain_forget(account=account)]
+        print("Removed the saved %s key from the Keychain." % " and ".join(gone) if gone
               else "There was no saved key in the Keychain (or this is not a Mac).")
         return 0
     for name in ("httpx", "httpx2"):           # 모델 요청마다 찍히는 INFO 줄은 데모 화면에서는 군더더기
         logging.getLogger(name).setLevel(logging.WARNING)
-    key, source = choose_key(args.no_key, os.environ, sys.stdin.isatty(), getpass.getpass, _ask_yes, print)
+    # 앱의 "AI 연결"로 받은 OpenRouter 키: 맥이면 키체인, 아니면 이번 실행 동안만 (임시 폴더는 끝나면 지워짐)
+    ai_store = KeyStore(keychain=apikey.keychain_available())
+    or_key = "" if args.no_key else ai_store.load()
+    key, source = ("", "openrouter") if or_key else choose_key(args.no_key, os.environ, sys.stdin.isatty(),
+                                                               getpass.getpass, _ask_yes, print)
     with tempfile.TemporaryDirectory(prefix="companion-demo-") as tmp:
         cfg = demo_config(tmp, port=args.port, lang=args.lang, view=args.view)
         brain = None
-        if key:
+
+        def scene_aware(real):
+            return SceneAwareBrain(real, ScriptedBrain(cfg), scene_lines(cfg))
+
+        if or_key or key:
             try:
-                cfg.executive.provider = "anthropic"
-                brain = SceneAwareBrain(real_brain(cfg, key), ScriptedBrain(cfg), scene_lines(cfg))
+                if or_key:
+                    from .executive.brain import OpenRouterBrain
+                    brain = scene_aware(OpenRouterBrain(cfg, or_key))
+                else:
+                    cfg.executive.provider = "anthropic"
+                    brain = scene_aware(real_brain(cfg, key))
             except ImportError:
                 print(apikey.RESULTS["sdk_missing"] + " Using the stand-in.")
-                cfg.executive.provider, brain, key = "scripted", None, ""
+                cfg.executive.provider, brain, key, or_key = "scripted", None, "", ""
         stack = make_stack(cfg, brain=brain)
+        # 앱에서 연결하면 행정이 이 자리에 키를 두고, 데모 장면의 말은 계속 대역이 답하게 감쌉니다
+        stack.exec.keystore = ai_store
+        stack.exec.wrap_brain = scene_aware
         prepare(stack)
         stack.start()
         port = stack.start_screen(args.port)
         print(f"Demo screen: http://127.0.0.1:{port}   (Ctrl-C to stop)")
         print("These scenes are imitated without a board or a camera. SIM in the corner of the screen means the judge chip is a stand-in.")
-        if key:
+        if or_key:
+            print(f"Executive: Claude through OpenRouter ({cfg.executive.openrouter_model}), key from the Keychain "
+                  f"ending in {or_key[-4:]}. The scenes' own lines still use the stand-in; what you type goes to the model. "
+                  "To disconnect: the app's Preferences > AI > Disconnect AI.")
+        elif key:
             where = {"environment": "ANTHROPIC_API_KEY", "keychain": "the Keychain", "typed": "what you pasted"}.get(source, source)
             print(f"Executive: the real model ({cfg.executive.model}), key from {where} ending in {apikey.tail(key)}. "
                   "The scenes' own lines still use the stand-in; what you type goes to the model.")
         else:
             print("Executive: the stand-in (no API key). It understands set phrases only. "
-                  "To talk with the real model, start the demo again and paste a key when asked.")
+                  "To talk with the real model, open the app and press Preferences > AI > Connect with OpenRouter.")
         gate = None
         if not args.no_app:
             from .appgate.simulate import simulated_store

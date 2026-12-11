@@ -125,9 +125,12 @@ home_assistant:
     - light.mood_lamp
 
 executive:
-  provider: anthropic               # anthropic = 클라우드 모델 / scripted = 모델 없이 정해진 말만 알아듣는 대역
+  provider: anthropic               # anthropic = Anthropic 키 / openrouter = OpenRouter 를 거쳐 / scripted = 정해진 말만 아는 대역
   model: claude-haiku-5-5           # 저가 모델 기본값. 팀이 회사와 모델을 정하면 여기만 바꿉니다
+  openrouter_model: anthropic/claude-haiku-5.5   # OpenRouter 에서의 같은 모델 이름
   api_key_env: ANTHROPIC_API_KEY
+  openrouter_key_env: OPENROUTER_API_KEY
+  key_file: data/exec/openrouter.key   # 앱의 "AI 연결"로 받은 키를 행정이 두는 파일 (행정만 읽음)
   effort: low
   max_tokens: 1024
   max_tool_rounds: 6
@@ -221,3 +224,4 @@ app:
   data_dir: data/app                # 대화 기록, 사건 기록, 그래프용 숫자, 연결 코드 (앱 서비스만 씀)
   keep_days: 30                     # 기록을 남기는 날 수
   allow_text_input: true            # 앱에서 행정에게 글로 말 걸기 허용
+  allow_ai_connect: true            # 앱의 "AI 연결" 버튼 (OpenRouter 로그인. 앱 창구는 키를 보지 못함)

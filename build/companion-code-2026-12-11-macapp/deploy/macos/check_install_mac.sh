@@ -168,6 +168,10 @@ cannot_write _companion_app "$STATE/hub" "the hub's case log"
 for user in _companion_exec _companion_audit _companion_screen _companion_hub; do
   cannot_read "$user" "$STATE/app" "the app gateway's folder (connection code)"
 done
+can_write _companion_exec "$STATE/exec" "its own folder (the AI key from the app's AI connection)"
+for user in _companion_audit _companion_screen _companion_hub _companion_app; do
+  cannot_read "$user" "$STATE/exec" "the executive's folder (the AI key from the app)"
+done
 for f in "$STATE/audit"/*; do
   [ -e "$f" ] && cannot_write _companion_exec "$f" "the audit's file $(basename "$f")"
 done

@@ -30,7 +30,7 @@ from .config import Config
 from .executive.brain import ScriptedBrain, make_brain
 from .executive.home import make_home
 from .executive.inspect import make_neigh
-from .executive.service import ExecutiveService
+from .executive.service import ExecutiveService, exec_keystore
 from .hub import Hub
 from .judiciary.judge_link import FakeJudgeLink, JudgeLink, SerialJudgeLink, SimJudgeLink
 from .model import DeviceKind, JudgeState
@@ -176,8 +176,9 @@ class Stack:
 
         # 집과 행정
         self.home = home if home is not None else make_home(cfg)
+        keystore = exec_keystore(cfg)
         if brain is None:
-            brain, health = make_brain(cfg)
+            brain, health = make_brain(cfg, keystore.load() if keystore else "")
             brain_health = brain_health or health
         self.brain = brain
         self.views: list[tuple[str, bool]] = []
@@ -190,7 +191,7 @@ class Stack:
         self.exec = ExecutiveService(cfg, self.core.as_role("exec"), self.home, brain,
                                      brain_health=brain_health or ("scripted" if isinstance(brain, ScriptedBrain) else "ok"),
                                      now=now, on_view=note_view,
-                                     neigh=None if self.simulated else make_neigh(cfg))
+                                     neigh=None if self.simulated else make_neigh(cfg), keystore=keystore)
 
         # 통신 기록과 감사
         self.traffic = traffic

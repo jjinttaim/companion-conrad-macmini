@@ -279,6 +279,7 @@ run install -d -o _companion_hub -g "$GROUP" -m 750 "$STATE/hub"         # 사�
 run install -d -o _companion_audit -g "$GROUP" -m 750 "$STATE/audit"     # 모델, 평소 기준: 감사만 씀
 run install -d -o _companion_hub -g "$GROUP" -m 750 "$STATE/run"         # 버스 소켓: 허브가 만들고 그룹 companion 만 들어옴
 run install -d -o _companion_app -g "$GROUP" -m 700 "$STATE/app"         # 맥 앱 창구의 대화 기록, 연결 코드: 앱 창구만 읽고 씀
+run install -d -o _companion_exec -g "$GROUP" -m 700 "$STATE/exec"       # 앱의 "AI 연결"로 받은 OpenRouter 키: 행정만 읽고 씀
 run install -d -o root -g admin -m 755 "$LOGDIR"
 for role in $ROLES; do
   # launchd 는 기록 파일을 그 역할의 사용자로 엽니다. 그래서 역할마다 자기 파일을 미리 만들어 줍니다

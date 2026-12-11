@@ -38,7 +38,8 @@ def test_app_role_publishes_only_what_a_person_types(cfg):
     core.as_role("exec").subscribe("user.say", lambda t, p: heard.append(p))
     assert app.publish("user.say", {"text": "turn off the desk lamp"})
     assert heard == [{"text": "turn off the desk lamp", "_from": "app"}]      # 누가 냈는지는 버스가 적는다
-    assert PUBLISH["app"] == ("user.say",)
+    # 사람이 친 글, 그리고 행정만 열 수 있게 봉인한 AI 연결 상자. 그 밖에는 없다
+    assert PUBLISH["app"] == ("user.say", "user.ai_connect")
     for topic in ("judge.cmd", "audit.verdict", "audit.window", "audit.health", "exec.intent", "exec.say",
                   "home.cmd", "hub.notice", "hub.cmd", "state.snapshot", "case.open", "judge.event"):
         with pytest.raises(BusDenied):
@@ -365,7 +366,8 @@ def test_no_route_to_change_the_audit_or_command_the_judge(gate):
     gate.pair()
     routes = {getattr(r, "path", "") for r in gate.gate.app.app.routes}       # _Guard 안의 Starlette
     assert routes == {"/", "/api/hello", "/api/pair", "/api/unpair", "/api/state", "/api/history", "/api/log",
-                      "/api/stats", "/api/lines", "/api/events", "/api/say", "/static"}
+                      "/api/stats", "/api/lines", "/api/events", "/api/say", "/api/ai/connect",
+                      "/ai/callback/{state}", "/api/ai/code", "/api/ai/forget", "/static"}
     for path in ("/api/restore", "/api/cut", "/api/judge", "/api/audit", "/api/config", "/api/approve"):
         assert gate.post(path, {"device": "living"})[0] in (404, 405), path
     assert not [p for p in gate.core._subs if p[0] == "app" and p[1] in ("audit.window", "judge.cmd")]
