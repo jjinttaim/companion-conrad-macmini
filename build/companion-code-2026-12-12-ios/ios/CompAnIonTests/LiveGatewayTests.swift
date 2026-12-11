@@ -29,11 +29,14 @@ final class LiveGatewayTests: XCTestCase {
         let doc = try await gw.state()
         XCTAssertFalse(doc.config?.devices?.isEmpty ?? true)
 
-        let stream = gw.events()
+        // 실시간 줄이 열려 첫 사건(현재 상태)이 온 뒤에 말합니다. 먼저 말하면 줄이 열리기 전에 지나가 버립니다.
+        var events = gw.events().makeAsyncIterator()
+        let first = try await events.next()
+        XCTAssertNotNil(first)
         try await gw.say("turn on the desk lamp", voice: true)
         var sawSaid = false, sawReply = false
         let deadline = Date().addingTimeInterval(20)
-        for try await e in stream {
+        while let e = try await events.next() {
             if case .talk(let t) = e {
                 if t.kind == "said" && t.text == "turn on the desk lamp" { sawSaid = true; XCTAssertEqual(t.via, "voice") }
                 if t.kind == "reply" && sawSaid { sawReply = true; break }
