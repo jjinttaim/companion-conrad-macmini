@@ -28,6 +28,7 @@ from typing import Callable, Optional
 
 from ..bus import Bus
 from ..config import Config
+from ..enrolled import JudgeDevices
 from ..model import DeviceKind, ExecAction, JudgeState, Verdict
 from .audit_input import AuditInput
 from .cascade import Cascade
@@ -96,6 +97,7 @@ class AuditService:
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self.last_results: dict[str, dict] = {}
+        self._judge_devices = JudgeDevices(cfg)          # 판사 칩 버튼으로 등록한 기기 (enrolled.py)
 
     # ---- 구성 ----
     @classmethod
@@ -114,7 +116,22 @@ class AuditService:
     def start(self) -> None:
         self.bus.subscribe("judge.stat", self._on_stat)
         self.bus.subscribe("judge.event", self._on_event)
+        self.bus.subscribe("judge.devices", self._on_devices)
         self.bus.subscribe("exec.intent", self._on_intent)
+
+    def _on_devices(self, topic: str, p: dict) -> None:
+        if self._judge_devices.apply(p):
+            self.refresh_devices()
+
+    def refresh_devices(self) -> None:
+        """기기 목록이 바뀌었다 (판사 칩 버튼 등록): 판정할 기기 표를 다시 만듭니다. 쌓아 둔 숫자는 그대로."""
+        devices = [d for d in self.cfg.devices if d.mac and d.kind != DeviceKind.ROUTER]
+        with self._lock:
+            self._devices = devices
+            self._names = {d.name for d in devices}
+            self._bps = {d.name: self._bps.get(d.name) or deque(maxlen=600) for d in devices}
+            self._judge_state = {d.name: self._judge_state.get(d.name, JudgeState.NORMAL) for d in devices}
+            self.collector.devices = list(self.cfg.devices)
 
     # ---- 듣기 ----
     def _on_stat(self, topic: str, p: dict) -> None:
@@ -177,6 +194,7 @@ class AuditService:
         now = self.now()
         interval = self.cfg.audit.poll_interval_sec
         with self._lock:
+            devices = list(self._devices)
             states = dict(self._judge_state)
             bps = {n: list(q) for n, q in self._bps.items()}
             for q in self._bps.values():
@@ -212,7 +230,7 @@ class AuditService:
         results: dict[str, dict] = {}
         ask: list[tuple[float, object]] = []       # 사람에게 물어볼 후보 (점수, 기기)
         if self._polls >= 2:                       # 첫 번째는 기준 잡기라 판정하지 않는다
-            for d in self._devices:
+            for d in devices:
                 w = windows.get(d.name)
                 if w is None or d.name not in self.collector.seen_devices:
                     continue                       # 망에 없는 기기는 판정할 숫자가 없다

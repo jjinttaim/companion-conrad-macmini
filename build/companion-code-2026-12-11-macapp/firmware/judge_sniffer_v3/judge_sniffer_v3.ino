@@ -1,5 +1,5 @@
 /*
-  CompAnIon 판사 칩 v0.3 (Arduino IDE 용)
+  CompAnIon 판사 칩 v0.4 (Arduino IDE 용)
   보드: ESP32-S3 (ESP32 일반 보드에서도 동작). 1주차 측정 시험은 이 스케치로 합니다.
   잠금(Secure Boot, Flash Encryption)은 Arduino IDE 로는 켤 수 없어서 ../judge_idf 빌드를 씁니다.
 
@@ -82,6 +82,21 @@ static void halPersistSave(void*, const jc_persist_t* in) {
   prefs.begin("judge", false);
   prefs.putBytes("state", in, sizeof(*in));
   prefs.end();
+}
+
+// 버튼으로 등록한 기기 목록 (v0.4)
+static bool halTableLoad(void*, jc_table_t* out) {
+  prefs.begin("judge", true);
+  const size_t n = prefs.getBytes("table", out, sizeof(*out));
+  prefs.end();
+  return n == sizeof(*out);
+}
+
+static bool halTableSave(void*, const jc_table_t* in) {
+  prefs.begin("judge", false);
+  const size_t n = prefs.putBytes("table", in, sizeof(*in));
+  prefs.end();
+  return n == sizeof(*in);
 }
 
 static void halLock(void*) { portENTER_CRITICAL(&coreMux); }
@@ -239,6 +254,8 @@ void setup() {
   hal.set_channel = halSetChannel;
   hal.persist_load = halPersistLoad;
   hal.persist_save = halPersistSave;
+  hal.table_load = halTableLoad;
+  hal.table_save = halTableSave;
   hal.lock = halLock;
   hal.unlock = halUnlock;
 #if JUDGE_SIGN_EVENTS

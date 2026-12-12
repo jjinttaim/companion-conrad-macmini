@@ -26,6 +26,8 @@ from .runtime import Stack, judged_devices
 OUTSIDE = "203.0.113.77"            # 문서용 주소 대역(RFC 5737). 실제 서버가 아닙니다
 CLOUD = "198.51.100.10"
 USUAL = {"camera": (5_800, 2_000), "fake_plug": (40, 30), "plug": (40, 30), "sensor": (40, 30)}
+NEW_DEVICE_MAC = "02:00:00:00:3f:a2"   # 장면 5 의 새 기기 (판사 칩이 dev_3fa2 라고 부름)
+NEW_DEVICE_PORT = 3                    # 판사 상자 출력 4 (칸 3). 데모 집에서 비어 있는 칸
 
 
 def demo_config(base_dir: str, port: int = 8080, lang: str = "en", view: str = "auto") -> Config:
@@ -150,6 +152,9 @@ class Director:
         stack.tool.subscribe("judge.event", lambda t, p: self.heard.append((t, p)))
         stack.tool.subscribe("home.view", lambda t, p: self.heard.append((t, p)))
         stack.tool.subscribe("audit.health", self._on_audit_round)
+        self._snap: dict = {}
+        stack.tool.subscribe("state.snapshot", lambda t, p: setattr(self, "_snap", p))
+        self._unplugged_at: Optional[float] = None    # 장면 5 의 새 기기를 뽑아 둔 때 (다음 바퀴에 빼기를 보여 줌)
 
     def _on_audit_round(self, topic: str, payload: dict) -> None:
         self._audit_rounds += 1
@@ -258,7 +263,54 @@ class Director:
         self.settle(dev)
         self.wait(5)
 
-    SCENES = ("scene_calm", "scene_view", "scene_judge_cut", "scene_audit_cut")
+    def wait_enroll(self, phase: str = "", result: str = "", timeout: float = 30.0) -> bool:
+        """판사 칩의 등록 단계(phase)나 결과(result)가 그렇게 될 때까지 기다립니다 (실제 초)."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline and not self.stop.is_set():
+            e = self._snap.get("enroll") or {}
+            if (phase and e.get("phase") == phase) or (result and e.get("result") == result):
+                return True
+            time.sleep(0.05)
+        return False
+
+    def scene_enroll(self) -> None:
+        link, port = self.stack.link, NEW_DEVICE_PORT
+        if not hasattr(link, "hold_button") or any(d.relay_channel == port for d in self.stack.cfg.devices
+                                                     if d.can_cut and not d.enrolled):
+            return                           # 빈 칸이 없는 집 설정이면 건너뛴다
+        self.out("Scene 5. A new device. Plug it into a free output and hold the judge box button for 5 seconds. "
+                 "The judge chip finds it from the air, finds its output, and waits for one short press.")
+        old = next((d for d in self.stack.cfg.devices if d.enrolled and d.mac == NEW_DEVICE_MAC), None)
+        if old is not None:
+            # 지난 바퀴에 등록한 기기는 뽑혀 있다. 판사 칩은 1분 넘게 조용한 기기만 빼 준다
+            left = 62 - (time.monotonic() - (self._unplugged_at or 0))
+            if left > 0 and self.stop.wait(left):
+                return
+            self.out("        First, last round's device is unplugged, so a 10-second hold removes it.")
+            self.stack.hold_button(10_000)
+            if not self.wait_enroll(phase="remove_confirm", timeout=5):
+                return
+            if self.wait(4):
+                return
+            self.stack.press_button()
+            if not self.wait_enroll(result="removed", timeout=5) or self.wait(4):
+                return
+        link.add_station(NEW_DEVICE_MAC, 2_000, relay=port, boot_ms=2_000)
+        link.set_station(NEW_DEVICE_MAC, True)
+        if self.wait(2):
+            return
+        self.stack.hold_button(5_000)
+        if not self.wait_enroll(phase="confirm", timeout=40):
+            return
+        if self.wait(5):
+            return
+        self.stack.press_button()            # 사람이 확정한다
+        self.wait_enroll(result="saved", timeout=5)
+        self.wait(10)
+        link.set_station(NEW_DEVICE_MAC, False)   # 다음 바퀴에 "빼기"를 보여 주려고 뽑아 둔다
+        self._unplugged_at = time.monotonic()
+
+    SCENES = ("scene_calm", "scene_view", "scene_judge_cut", "scene_audit_cut", "scene_enroll")
 
     def run(self, loops: Optional[int] = None) -> None:
         """장면들을 loops 번 되풀이합니다 (None 이면 멈출 때까지)."""

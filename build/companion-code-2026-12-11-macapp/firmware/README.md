@@ -1,4 +1,4 @@
-# CompAnIon judge chip firmware v0.3
+# CompAnIon judge chip firmware v0.4
 
 The judge chip (ESP32-S3) is CompAnIon's judicial power. It never joins the Wi-Fi; it only listens to the signals in the air and
 measures for itself how much each guarded device sends. If a device sends a lot without approval, it cuts that device's power with a relay.
@@ -43,6 +43,9 @@ python3 firmware/tools/sync_core.py --check  # only check that the copies match 
 4. **Rule 3.** If a device that usually sends goes quiet, or the router's signal disappears, it scans other channels to find it.
 5. The cut state is saved inside the chip. Even if the chip reboots, **it is not lifted until the button is pressed.**
 6. The only lines the Pi can send are `CUT <device>`, `REQ <device>` and `STATUS`. There is no approve or restore command. Only the button can do that.
+7. **New devices are added with the button (v0.4).** Hold it for 5 seconds and the chip finds the new device in the air by itself, finds which
+   output it is plugged into, and waits for one short press. The Mac mini then follows the chip's list on its own
+   (see "Adding a device with the button" below). There is still no command for it: the Mac mini cannot add, remove or rename a device.
 
 ## What changed from v0.2
 
@@ -56,6 +59,17 @@ python3 firmware/tools/sync_core.py --check  # only check that the copies match 
 - Event records can be signed (optional).
 - Devices without a relay (220V plugs, bulbs) are not cut, only reported (`alert_...`).
 - There is an ESP-IDF build, because the Arduino IDE cannot turn on Secure Boot and Flash Encryption.
+
+## What changed in v0.4 (adding devices with the button)
+
+- A new device no longer needs a reflash and a config edit. Hold the button for 5 seconds, plug the device in, press once to confirm.
+- The chip keeps the devices added this way in its own storage (NVS, encrypted on a locked board), after the devices written in the firmware.
+  The two lists together hold at most 8 devices.
+- New lines: `DEV` (one per device, at boot and on `STATUS`), `ENROLL` (each step of adding or removing) and `NEWDEV` (a device that is not on
+  the list talks to our router). `HELLO` already carried the number of devices; the `DEV` lines follow it.
+- Free outputs (relay slots with no device) stay off at boot and are switched on only while a device is being added.
+- If the list changed since the last boot (a different firmware list, a corrupt or wiped table) while some device was cut, every device
+  with a relay starts cut (`cut_list_changed_at_boot`). Before, a cut could be lost when the list was rewritten.
 
 ## Try it first without a board
 
@@ -82,14 +96,14 @@ Simulator-only commands: `!t <ms>`, `!air <device> <B/s> [channel] [bssid]`, `!a
 `!leak 0|1`, `!stuck 0|1`, `!btn short|long`, `!level 0|1`, `!raw <hex>`, `!reboot`, `!wipe`, `!quit`.
 The options (`--guard`, `--channel`, `--scope`, `--move`, `--silence`, `--dev name:kind:MAC:relay:threshold:sustain:silence` and so on) are at the top of `host/judge_sim.c`.
 
-The version the simulator reports ends in `-sim` (`0.3.0-sim`), so that the screen and the records can tell it apart from a real board.
+The version the simulator reports ends in `-sim` (`0.4.0-sim`), so that the screen and the records can tell it apart from a real board.
 
 ## Settings (`judge_config/judge_config.h`)
 
 | Value | Meaning | Starting value |
 | --- | --- | --- |
 | `JUDGE_WIFI_CHANNEL` | Channel of the IoT-only Wi-Fi (the Pi's hotspot, or the IoT router in the Mac mini edition). Must equal the number that Wi-Fi is fixed to | 6 |
-| `JUDGE_AP_WATCH`, `JUDGE_AP_BSSID` | Watching the router's signal. Set it to 1 and put in the MAC of the Pi's wlan0 (`ip link show wlan0`) | 0 (off) |
+| `JUDGE_AP_WATCH`, `JUDGE_AP_BSSID` | Watching the router's signal. Set it to 1 and put in the MAC of the Pi's wlan0 (`ip link show wlan0`). Adding devices with the button uses `JUDGE_AP_BSSID` even when the watch is off: only devices that talk to this address count as new. Left at zero, the chip learns it from the listed devices' traffic (`home_network_learned`) | 0 (off) |
 | `JUDGE_DEVICES` | List of guarded devices (up to 8): name, kind, MAC, relay slot, threshold (B/s), seconds in a row, silence seconds | example MACs |
 | `JUDGE_RELAY_PINS` | GPIOs of relay slots 0 to 3 | 5, 6, 7, 15 |
 | `JUDGE_RELAY_ACTIVE_LOW` | 1 if the relay module switches on at LOW | 1 |
@@ -104,6 +118,10 @@ The version the simulator reports ends in `-sim` (`0.3.0-sim`), so that the scre
 | `JUDGE_HUNT_ENABLED` | Whether to scan other channels when a device goes quiet or the router disappears | 1 |
 | `JUDGE_FAIL_CLOSED_ON_BLANK` | Start with everything cut when there is no saved state (recommended on a locked board) | 0 |
 | `JUDGE_SIGN_EVENTS` | Signing the event records (Arduino + ATECC608) | 0 |
+| `JUDGE_ENROLL_ENABLED` | Adding and removing devices with the button (5 and 10 second holds) | 1 |
+| `JUDGE_ENROLL_BPS`, `JUDGE_ENROLL_SUSTAIN_SEC` | The threshold and seconds in a row a device added with the button starts with | 50000, 3 |
+| `JUDGE_ENROLL_LEARN_SEC` | After adding, the chip measures the device this long and lowers its threshold to 3 times the highest second it saw (never below 2000 B/s, never higher than before). 0 = keep the starting value | 86400 (a day) |
+| `JUDGE_ENROLL_SCAN_SEC` | How long the chip waits for the new device after the 5 second hold | 300 |
 
 Device names use only lowercase letters, digits and underscores, 15 characters at most. A single-digit name is not allowed (it would be confused with calling by number).
 They **must match** the names, relay slots and thresholds written in the Pi's `config.yaml`. So that you do not make mistakes writing them twice by hand, the table can be printed from the Pi config.
@@ -125,7 +143,7 @@ If the settings are wrong, the chip does not start and keeps reporting `EVENT,0,
 5. After uploading, open the Serial Monitor at 115200. Lines like these mean it works.
 
 ```
-HELLO,1532,judge,0.3.0,6,off,2,1
+HELLO,1532,judge,0.4.0,6,off,2,1
 EVENT,1532,-,boot_channel_6_guard_off
 STAT,2532,living,5210,41,-48,normal,camera,0,0,0
 RADIO,2532,6,0,off,0,1000
@@ -200,15 +218,58 @@ Good to know: what the judge chip measures is the length of the Wi-Fi frames sen
 | Short, when an approval request is showing | Approves that one device. Ignored if the request appeared less than 1 second ago (`press_too_early`, against pressing by accident) |
 | Short, when nothing is going on | Nothing happens (`button_no_target`) |
 | More than 2 seconds | Cancels the request showing and withdraws every approval (`approval_revoked_by_button`). Cut devices stay cut |
+| 5 seconds, then release | Starts adding a new device (below). Refused while a device is cut: then the button means "restore" only |
+| 10 seconds, then release | Starts removing a device that was added with the button and has been gone from the air for at least a minute |
+| 30 seconds or more | Nothing (`button_held_too_long`): a stuck button or something lying on it |
+| Short, while adding or removing | Confirms when the button LED blinks fast; cancels while the chip is still looking |
 
 | LED | Off | On | Slow blink (0.5 s) | Fast blink (0.15 s) |
 | --- | --- | --- | --- | --- |
-| Button LED | Normal | A device is approved | Waiting for approval | A device is cut |
+| Button LED | Normal | A device is approved | Waiting for approval, or adding a device (looking for it, finding its output) | A device is cut, or adding or removing waits for the confirming press |
 | Per-device LED | Normal | This device is approved | Asking to approve this device | This device is cut |
 | Alert LED | Normal | Router signal lost, channel changed recently, a device went quiet | | |
 
+While the button is held, its LED tells how long: slow blink from 5 seconds (add), fast from 10 seconds (remove), off from 30 seconds (nothing).
+
 The per-device LEDs let the judge chip itself show "which device it is asking about now". If the Pi's screen is taken over it can lie, but only the judge chip lights these LEDs.
 If pins are left over, adding them is recommended.
+
+## Adding a device with the button
+
+What the person does:
+
+1. Join the new device to the IoT Wi-Fi with its own app, as usual.
+2. Plug it into a **free output** of the judge box (an output with no device on it). A device that gets its power elsewhere can be added too,
+   but then the judge chip can only watch it, not cut it.
+3. Hold the button for 5 seconds and let go. The button LED blinks slowly.
+4. Switch the device on, or just wait: the free outputs are now powered, so a device plugged into one starts by itself.
+5. When the button LED blinks fast, press once. The device is added. The Mac mini app shows each step, and the device appears in its list.
+
+The serial lines give the relay number, which counts from 0 like `relay` in `judge_config.h`. The app counts the box's outputs from 1,
+so relay 3 is shown as output 4.
+
+What the judge chip does, and why each step is there:
+
+| Step | What happens | Why |
+| --- | --- | --- |
+| Look (`scan`) | Powers the free outputs and listens for a MAC that is not on the list and joins **our** router (authentication, association, key exchange to `JUDGE_AP_BSSID`) after the hold | The chip trusts only what it hears itself. It never takes a MAC from the Mac mini, so a taken-over Mac mini cannot slip a device in. A neighbour's device talks to another router and does not count |
+| Wait 5 s | If two new devices join, it gives up (`failed,ambiguous`) | One at a time, so the press always means one known device |
+| Find the output (`probe`) | Switches the free outputs off one at a time for 3 seconds. If the device keeps talking, it is not that output. If it goes quiet and then joins again from the start when the power comes back, it is | Proves which relay really cuts this device. A device on its own power is never "found" on an output, so it is added as watch only (`-1`) |
+| Confirm (`confirm`) | Waits up to 60 seconds for one short press | A person standing at the box decides. Nothing is saved before that |
+| Save (`saved`) | Writes it to the chip's storage, names it `dev_` and the last four hex digits of its MAC, measures it for a day (`learning`) and lowers its threshold | The name is made by the chip, so no free text reaches the chip or the audit |
+
+Removing: unplug the device, wait a minute, hold the button for 10 seconds, and press once when it blinks fast. Only a device that was added with
+the button and has been silent for at least a minute can be removed, and only when exactly one such device exists (`remove_failed,ambiguous`
+otherwise). Devices written in the firmware are removed only by flashing a new list.
+
+Limits (not checked on a real board):
+
+- A device with a battery, or one that keeps a second power supply, does not go quiet when its output is cut. It is added as watch only.
+- A device that takes longer than 2 minutes to join again after power comes back is added as watch only.
+- If the router's address (`JUDGE_AP_BSSID`) is not set and the chip has not learned it yet (it needs to hear a listed device first), adding
+  is refused (`refused,network_unknown`).
+- Someone who can join our Wi-Fi could join at the same moment a real new device does. The chip then sees two new devices and adds neither.
+  If they manage it alone, the person still has to press the button, and the app shows the MAC before the press.
 
 ## Serial lines (115200bps, one line at a time)
 
@@ -223,6 +284,9 @@ Lines the judge chip sends:
 | `SIG` | `SIG,<boot count>,<sequence>,<128-character signature>` (when signing is on, right after the EVENT line) |
 | `SIGERR` | `SIGERR,<boot count>,<sequence>` (an event that failed to be signed) |
 | `PUBKEY` | `PUBKEY,<128-character public key>` (when signing is on, once at boot) |
+| `DEV` | `DEV,<ms>,<number>,<device>,<kind>,<MAC>,<relay slot or -1>,<threshold B/s>,<factory, enrolled or learning>` (v0.4: one per device after `HELLO`, and once more right after a device is added) |
+| `ENROLL` | `ENROLL,<ms>,<step>,...` (v0.4, table below) |
+| `NEWDEV` | `NEWDEV,<ms>,<MAC>,<seen or gone>`: a device that is not on the list talks to our router (repeated every minute, `gone` after 10 minutes of silence) |
 
 The state is one of `normal`, `approved`, `cut`.
 
@@ -232,8 +296,27 @@ Lines the judge chip accepts (sent by the Pi):
 | --- | --- |
 | `CUT <device>` | Please cut this device. Obeyed in learning mode too. For a device with no relay: `cut_not_possible_no_relay` |
 | `REQ <device>` | Please ask the person to approve this device (the button LED blinks) |
-| `STATUS` | Please report the current state once more (`HELLO`, an `EVENT` per device, `RADIO`) |
+| `STATUS` | Please report the current state once more (`HELLO`, a `DEV` per device, an `EVENT` per device, `RADIO`, `NEWDEV`, and the `ENROLL` state) |
 | Any other line | Ignored, with `ignored_command` (reported at most 3 times a second) |
+
+`ENROLL` steps (adding and removing with the button):
+
+| Step | Fields after the step |
+| --- | --- |
+| `scan` | `<free outputs as a bit mask>,<seconds it will wait>` |
+| `found` | `<MAC>,<probing, already_connected or no_free_port>` |
+| `probe` | `<relay slot being switched off>` |
+| `confirm` | `<MAC>,<relay slot or -1>`: waiting for the short press |
+| `saved` | `<device>,<MAC>,<relay slot>,<threshold>` |
+| `learned` | `<device>,<new threshold>` (after `JUDGE_ENROLL_LEARN_SEC`) |
+| `failed` | `ambiguous`, `no_new_device`, `device_lost`, `confirm_timeout`, `save_failed`, `full` or `no_device` |
+| `refused` | `off`, `no_storage`, `busy`, `device_cut`, `full` or `network_unknown` |
+| `cancelled`, `aborted` | (none). `aborted` = a device was cut meanwhile |
+| `remove_confirm` | `<device>,<MAC>,<relay slot>`: waiting for the short press |
+| `removed` | `<device>,<MAC>,<relay slot>` |
+| `remove_failed` | `none_enrolled`, `none_absent`, `ambiguous`, `came_back`, `timeout` or `save_failed` |
+| `remove_refused` | `off`, `no_storage`, `busy` or `device_cut` |
+| `state` | `<idle, scan, probe, confirm or remove_confirm>,<MAC or ->,<relay slot>` (answer to `STATUS`) |
 
 Event names:
 
@@ -261,11 +344,18 @@ Event names:
 | `relay_fault_still_transmitting` | A signal is still seen after the cut (relay fault) |
 | `ignored_command` | Received something other than the three fixed lines |
 | `sign_chip_not_ready`, `config_error_<number>` | The secure element is not ready, a settings error |
+| `enrolled_by_button`, `removed_by_button` | A device was added or removed with the button (v0.4) |
+| `button_held_too_long` | The button was held 30 seconds or more, so nothing was done |
+| `hunt_paused_for_enroll` | Channel scanning stopped because a device is being added |
+| `home_network_learned` | The chip learned the router's address from the listed devices (when `JUDGE_AP_BSSID` is zero) |
+| `enrolled_table_bad`, `enrolled_device_dropped` | The stored list of added devices was damaged (ignored, their outputs stay off), or one of them clashes with the firmware list (dropped) |
+| `cut_list_changed_at_boot` | The list changed while a device was cut, so every device with a relay starts cut |
+| `learn_save_failed` | The learned threshold could not be saved (it learns again) |
 
 ## Handling channel changes
 
 The judge chip can listen to only one channel at a time. Because the Pi is the IoT hotspot, a compromised Pi could move the hotspot to another channel and block the judge chip's ears.
-v0.3 responds like this.
+The firmware responds like this.
 
 1. **Noticing.** It treats it as abnormal when a device stays quiet for its silence seconds (`device_silent`), or the router's signal is not seen for 3 seconds (`ap_lost`, when router watching is on).
    It also reads the router's advance notice that it "will move channel soon" (CSA).
@@ -370,15 +460,20 @@ Tests also confirm that the command lines the experiment runner writes into the 
 
 Checked (without a board):
 
-- Rules (`judge_core.c`): 125 PC unit-test checks passed, run with memory-error checking (ASan, UBSan) on.
+- Rules (`judge_core.c`): 257 PC unit-test checks passed, run with memory-error checking (ASan, UBSan) on. They include adding a device
+  with the button (finding the right output among several, watch only, refusals, two new devices at once, removing, a damaged stored list,
+  learning the threshold, the button LED while holding) and a fuzz run with random frames, button holds and time jumps.
 - The fake infected device's calculation part (`fake_core.h`): 79 PC unit-test checks passed (with the same memory-error checking). The command lines of the 25 experiment scenarios were fed in, and the amounts sent were checked against the scenarios.
-- Run together with the Pi-side code through the simulator (approval, cut, restore, keeping the state after a reboot, channel moves, ignoring forged commands).
+- Run together with the Pi-side code through the simulator (approval, cut, restore, keeping the state after a reboot, channel moves, ignoring forged commands,
+  and from v0.4 adding and removing a device with the button, with the Mac mini following the list).
 - With ESP-IDF v5.5.6 the four builds (unlocked, signing, locked development, locked release) compile without warnings.
 - The two Arduino sketches only passed a syntax check against the Arduino-ESP32 3.3.13 headers (no linking or upload).
 
 Not checked:
 
 - **Everything on a real board.** How accurately it measures real radio, whether the relay really opens, the button and LEDs.
+- Adding a device with real devices: whether a real camera or plug joins again within 2 minutes after its output comes back, whether the
+  association and key exchange frames are heard reliably at the box, and the v0.4 sketch and ESP-IDF build on a board (only compiled on a PC).
 - Building and uploading in the Arduino IDE. Flashing the ESP-IDF build onto a board.
 - The whole locking process that burns eFuses (`docs/LOCKING.md` was written by following the official documentation, but it has not been done).
 - Talking to the ATECC608 secure element, signing.

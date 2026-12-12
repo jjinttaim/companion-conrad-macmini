@@ -35,7 +35,9 @@ class JudgeEvent:
     """판사 칩이 보낸 한 줄.
 
     kind: "stat"(1초 측정값), "event"(사건), "radio"(전파 상태), "hello"(부팅 인사),
-          "sig"(서명), "pubkey"(서명 공개키), "link"(연결 상태, Pi 쪽에서 만든 것)
+          "sig"(서명), "pubkey"(서명 공개키), "link"(연결 상태, Pi 쪽에서 만든 것),
+          "dev"(판사 칩이 아는 기기 한 대, v0.4), "enroll"(버튼 등록 진행, v0.4),
+          "newdev"(우리 와이파이에 붙은 목록 밖 기기, v0.4)
     """
 
     kind: str
@@ -54,6 +56,12 @@ class JudgeEvent:
     beacons: int = 0          # radio
     ap_state: str = ""        # radio: ok, lost, off
     hunting: bool = False     # radio
+    count: int = 0            # hello: 판사 칩 목록의 기기 수
+    mac: str = ""             # dev, enroll, newdev
+    relay: int = -1           # dev, enroll: 판사 상자의 칸 (0부터, -1 = 감시만)
+    thresh: int = 0           # dev, enroll(saved, learned): 기준 B/s
+    index: int = -1           # dev: 판사 칩 목록에서의 번호
+    args: tuple = ()          # enroll: 단계 이름 뒤의 나머지 칸
     raw: str = ""
 
 
@@ -103,7 +111,22 @@ def parse_line(raw: str) -> Optional[JudgeEvent]:
                               hunting=parts[5] == "1", raw=raw)
         if tag == "HELLO" and len(parts) >= 7:
             return JudgeEvent(kind="hello", ms=int(parts[1]), what=parts[3],
-                              channel=int(parts[4]), state=parts[5], raw=raw)
+                              channel=int(parts[4]), state=parts[5],
+                              count=int(parts[6]) if len(parts) >= 8 else 0, raw=raw)
+        if tag == "DEV" and len(parts) >= 9:
+            # DEV,<ms>,<번호>,<이름>,<종류>,<MAC>,<칸>,<기준>,<factory|enrolled|learning>
+            if not _NAME_RE.fullmatch(parts[3]) or not _MAC_RE.fullmatch(parts[5]) or \
+                    parts[8] not in ("factory", "enrolled", "learning"):
+                return None
+            return JudgeEvent(kind="dev", ms=int(parts[1]), index=int(parts[2]), device=parts[3],
+                              device_kind=parts[4][:16], mac=parts[5], relay=int(parts[6]),
+                              thresh=int(parts[7]), what=parts[8], raw=raw)
+        if tag == "ENROLL" and len(parts) >= 3:
+            return _parse_enroll(parts, raw)
+        if tag == "NEWDEV" and len(parts) >= 4:
+            if not _MAC_RE.fullmatch(parts[2]) or parts[3] not in ("seen", "gone"):
+                return None
+            return JudgeEvent(kind="newdev", ms=int(parts[1]), mac=parts[2], what=parts[3], raw=raw)
         if tag in ("SIG", "SIGERR") and len(parts) >= 3:
             return JudgeEvent(kind="sig", what=tag, raw=raw)
         if tag == "PUBKEY" and len(parts) == 2 and len(parts[1]) == 128:
@@ -112,6 +135,50 @@ def parse_line(raw: str) -> Optional[JudgeEvent]:
     except ValueError:
         return None
     return None
+
+
+_MAC_RE = re.compile(r"([0-9a-f]{2}:){5}[0-9a-f]{2}")
+ENROLL_STEPS = ("scan", "found", "probe", "confirm", "saved", "failed", "cancelled", "aborted", "refused",
+                "learned", "remove_confirm", "removed", "remove_failed", "remove_refused", "state")
+
+
+def _parse_enroll(parts: list[str], raw: str) -> Optional[JudgeEvent]:
+    """ENROLL,<ms>,<단계>,... 한 줄. 단계마다 뒤의 칸이 다릅니다 (firmware/README.md 의 표)."""
+    step, rest = parts[2], tuple(parts[3:])
+    if step not in ENROLL_STEPS:
+        return None
+    ev = JudgeEvent(kind="enroll", ms=int(parts[1]), what=step, args=rest, raw=raw)
+
+    def mac_at(i: int) -> None:
+        if len(rest) > i and _MAC_RE.fullmatch(rest[i]):
+            ev.mac = rest[i]
+
+    def int_at(i: int) -> int:
+        return int(rest[i]) if len(rest) > i and re.fullmatch(r"-?\d{1,10}", rest[i]) else -1
+
+    if step in ("found", "confirm"):                   # found,<MAC>,<probing|...> / confirm,<MAC>,<칸>
+        mac_at(0)
+        if step == "confirm":
+            ev.relay = int_at(1)
+    elif step == "probe":                              # probe,<칸>
+        ev.relay = int_at(0)
+    elif step in ("saved", "remove_confirm", "removed"):   # <이름>,<MAC>,<칸>[,<기준>]
+        if rest and _NAME_RE.fullmatch(rest[0]):
+            ev.device = rest[0]
+        mac_at(1)
+        ev.relay = int_at(2)
+        if step == "saved":
+            ev.thresh = max(int_at(3), 0)
+    elif step == "learned":                            # learned,<이름>,<기준>
+        if rest and _NAME_RE.fullmatch(rest[0]):
+            ev.device = rest[0]
+        ev.thresh = max(int_at(1), 0)
+    elif step == "scan":                               # scan,<빈 칸 비트>,<초>
+        ev.index = int_at(0)
+    elif step == "state":                              # state,<단계>,<MAC|->,<칸>
+        mac_at(1)
+        ev.relay = int_at(2)
+    return ev
 
 
 class JudgeLink:
@@ -186,6 +253,12 @@ def _check_name(device: str) -> str:
     if not isinstance(device, str) or not _NAME_RE.fullmatch(device):
         raise ValueError(f"not a valid device name: {device!r}")
     return device
+
+
+def _check_mac(mac: str) -> str:
+    if not isinstance(mac, str) or not _MAC_RE.fullmatch(mac.lower()):
+        raise ValueError(f"not a MAC address: {mac!r}")
+    return mac.lower()
 
 
 # ---------------------------------------------------------------------------
@@ -500,6 +573,19 @@ class SimJudgeLink(JudgeLink):
         """사람이 판사 박스의 승인 버튼을 누릅니다."""
         self._cmd("!btn long" if long else "!btn short")
 
+    def hold_button(self, ms: int) -> None:
+        """사람이 버튼을 ms 동안 누르고 있다가 뗍니다 (5000 = 새 기기 등록, 10000 = 없어진 기기 빼기)."""
+        self._cmd(f"!hold {int(ms)}")
+
+    def add_station(self, mac: str, bytes_per_sec: int, relay: int = -1, boot_ms: int = 3000) -> None:
+        """목록에 없는 기기를 공중에 둡니다. relay(0~7)에 꽂으면 그 칸의 전원을 따르고, 켜진 뒤 boot_ms 가
+        지나면 우리 공유기에 접속합니다. relay -1 이면 따로 전원을 받고 이미 접속해 있습니다."""
+        self._cmd(f"!sta {_check_mac(mac)} {int(bytes_per_sec)} {int(relay)} {int(boot_ms)}")
+
+    def set_station(self, mac: str, plugged: bool) -> None:
+        """그 기기를 뽑거나(False) 다시 꽂습니다(True)."""
+        self._cmd(f"!sta {_check_mac(mac)} {'on' if plugged else 'off'}")
+
     def reboot(self) -> None:
         self._air.clear()                   # 시뮬레이터도 재부팅 때 전파 상태를 비운다
         self._cmd("!reboot")
@@ -546,80 +632,158 @@ class SimJudgeLink(JudgeLink):
 class FakeJudgeLink(JudgeLink):
     """판사 칩의 핵심 규칙을 파이썬으로 따라 한 것. 전파 기능(채널 훑기 등)은 없습니다.
 
-    devices: {이름: (기준 B/s, 연속 초, 릴레이 있음 여부)}
+    devices: {이름: (기준 B/s, 연속 초, 릴레이 있음 여부[, 릴레이 번호[, MAC]])}
     시간은 SimJudgeLink 처럼 advance() 로 흘려보냅니다.
+
+    v0.4 의 버튼 등록도 줄여서 따라 합니다 (hold_button, add_station, set_station). 펌웨어처럼 빈 칸을
+    하나씩 꺼 보며 그 기기가 다시 접속하는지로 칸을 찾고, 같은 ENROLL, DEV, NEWDEV 줄을 냅니다. 다만 1초
+    단위로만 보고, 공유기 주소 배우기와 평소 송신량 배우기는 없습니다.
     """
 
     MIN_REQ_SHOW_MS = 1000
+    LONG_PRESS_MS = 2000
+    HOLD_ENROLL_MS = 5000
+    HOLD_REMOVE_MS = 10_000
+    HOLD_MAX_MS = 30_000
+    MAX_DEVICES = 8
+    SETTLE_MS = 5000
+    OLD_PICK_MS = 30_000
+    CONFIRM_MS = 60_000
+    PROBE_CUT_MS = 3000
+    PROBE_JOIN_MS = 120_000
+    REMOVE_ABSENT_MS = 60_000
+    STRANGER_FORGET_MS = 600_000
+    NEWDEV_REFRESH_MS = 60_000
 
     def __init__(self, devices: dict[str, tuple], guard_enabled: bool = True,
                  approve_sec: int = 300, request_timeout_sec: int = 30,
                  req_limit: int = 4, req_window_sec: int = 600, scope: str = "scoped",
-                 kinds: Optional[dict[str, str]] = None) -> None:
+                 kinds: Optional[dict[str, str]] = None, enroll: bool = True, relay_mask: int = 0x0F,
+                 enroll_bps: int = 50_000, learn_sec: int = 86_400, scan_sec: int = 300) -> None:
         super().__init__()
         self._cfg: dict[str, tuple[int, int, bool]] = {}
+        self._meta: dict[str, dict] = {}                # 이름 → 칸, MAC, 어디서 왔나(factory, enrolled, learning)
+        self.kinds = dict(kinds or {})
+        self.relay_mask = int(relay_mask) & 0xFF
+        self.enroll_enabled, self.enroll_bps = bool(enroll), int(enroll_bps)
+        self.learn_sec, self.scan_sec = int(learn_sec), int(scan_sec)
+        self.lines: list[str] = []
+        self.relay_power: dict[str, bool] = {}
+        self._relay_on: dict[int, bool] = {}
+        self._air: dict[str, int] = {}
+        self._acc: dict[str, float] = {}              # 이번 1초 동안 쌓인 바이트
+        self._over: dict[str, int] = {}
+        self._req_count: dict[str, int] = {}
+        self._heard: dict[str, int] = {}               # 기기를 마지막으로 들은 시각 (빼기에서 "없어진 기기")
+        self.now_ms = 1000
+        next_relay = 0
         for name, v in devices.items():
             _check_name(name)
             thr, sustain = int(v[0]), int(v[1])
             has_relay = bool(v[2]) if len(v) > 2 else True
-            self._cfg[name] = (thr, sustain, has_relay)
-            self.states[name] = JudgeState.NORMAL
-            self.measured_bps[name] = 0
+            relay = int(v[3]) if len(v) > 3 and v[3] is not None else -1
+            if has_relay and relay < 0:
+                relay = next_relay                    # 번호를 안 줬으면 앞에서부터 차례로
+            if has_relay:
+                next_relay = max(next_relay, relay + 1)
+            mac = str(v[4]).lower() if len(v) > 4 and v[4] else "00:00:00:00:00:00"
+            self._add(name, thr, sustain, relay if has_relay else -1, mac, "factory")
+        self.n_factory = len(self._cfg)
         self.guard_on = guard_enabled
-        self.firmware = "fake-0.3"
+        self.firmware = "fake-0.4"
         self.approve_ms = approve_sec * 1000
         self.request_timeout_ms = request_timeout_sec * 1000
         self.req_limit, self.req_window_ms = req_limit, req_window_sec * 1000
         self.scope = scope
-        self.kinds = kinds or {}
-        self.now_ms = 1000
         self._sec_start = self.now_ms
-        self._air: dict[str, int] = {n: 0 for n in self._cfg}
-        self._acc: dict[str, float] = {n: 0.0 for n in self._cfg}   # 이번 1초 동안 쌓인 바이트
-        self._over: dict[str, int] = {n: 0 for n in self._cfg}
         self._approved_until: dict[str, int] = {}
-        self._req_count: dict[str, int] = {n: 0 for n in self._cfg}
         self._req_start: dict[str, int] = {}
         self._pending: Optional[str] = None
         self._pending_since = 0
         self._latched: set[str] = set()
         self._ignored = 0
-        self.relay_power: dict[str, bool] = {n: True for n, c in self._cfg.items() if c[2]}
-        self.lines: list[str] = []
         self.channel = 6
         self.boot_count = 1
+        self._stations: dict[str, dict] = {}           # 공중의 기기 (시험 손잡이)
+        self._strangers: dict[str, dict] = {}          # 우리 공유기에 붙은 목록 밖 기기
+        self._en: Optional[dict] = None                # 진행 중인 등록이나 빼기
+        self._newdev_refresh = self.now_ms
         self._hello()
         self._event("-", f"boot_channel_6_guard_{'on' if guard_enabled else 'off'}")
+        self._print_devs()
 
     # ---- 내부 ----
-    def _hello(self) -> None:
-        line = (f"HELLO,{self.now_ms},judge,{self.firmware},{self.channel},"
-                f"{'on' if self.guard_on else 'off'},{len(self._cfg)},{self.boot_count}")
+    def _add(self, name: str, thr: int, sustain: int, relay: int, mac: str, origin: str) -> None:
+        self._cfg[name] = (thr, sustain, relay >= 0)
+        self._meta[name] = {"relay": relay, "mac": mac, "origin": origin}
+        self.states[name] = JudgeState.NORMAL
+        self.measured_bps[name] = 0
+        self._air[name], self._acc[name], self._over[name], self._req_count[name] = 0, 0.0, 0, 0
+        self._heard[name] = self.now_ms
+        if relay >= 0:
+            self.relay_power[name] = True
+            self._relay_on[relay] = True
+
+    def _drop(self, name: str) -> None:
+        relay = self._meta[name]["relay"]
+        for table in (self._cfg, self._meta, self.states, self.measured_bps, self._air, self._acc, self._over,
+                      self._req_count, self._heard, self.relay_power, self._approved_until, self._req_start):
+            table.pop(name, None)
+        self._latched.discard(name)
+        if relay >= 0:
+            self._relay_on[relay] = False
+
+    def _out(self, line: str) -> None:
         self.lines.append(line)
         ev = parse_line(line)
         if ev is not None:
             self._emit(ev)
+
+    def _hello(self) -> None:
+        self._out(f"HELLO,{self.now_ms},judge,{self.firmware},{self.channel},"
+                  f"{'on' if self.guard_on else 'off'},{len(self._cfg)},{self.boot_count}")
+
+    def _print_dev(self, i: int, name: str) -> None:
+        m = self._meta[name]
+        kind = self.kinds.get(name, "device") if m["origin"] == "factory" else "enrolled"
+        self._out(f"DEV,{self.now_ms},{i},{name},{kind},{m['mac']},{m['relay']},{self._cfg[name][0]},{m['origin']}")
+
+    def _print_devs(self) -> None:
+        for i, name in enumerate(self._cfg):
+            self._print_dev(i, name)
+
+    def _enrollf(self, text: str) -> None:
+        self._out(f"ENROLL,{self.now_ms},{text}")
 
     def _event(self, device: str, what: str) -> None:
         line = f"EVENT,{self.now_ms},{device},{what}"
         self.lines.append(line)
         self._emit(JudgeEvent("event", self.now_ms, device, what, raw=line))
 
+    def _set_relay(self, name: str, on: bool) -> None:
+        self.relay_power[name] = on
+        relay = self._meta[name]["relay"]
+        if relay >= 0:
+            self._relay_on[relay] = on
+
     def _do_cut(self, name: str, why: str) -> None:
         if self.states[name] == JudgeState.CUT:
             return
         self.states[name] = JudgeState.CUT
         self._over[name] = 0
-        self.relay_power[name] = False
+        self._set_relay(name, False)
         self._latched.add(name)
         self._event(name, why)
         if self.scope == "scoped" and self._pending is not None:
             p, self._pending = self._pending, None
             self._event(p, "approval_cancelled")
+        if self._en is not None:
+            self._enrollf("aborted,device_cut")
+            self._en_finish(-1)
 
     def _approve(self, name: str) -> None:
         if self.states[name] == JudgeState.CUT:
-            self.relay_power[name] = True
+            self._set_relay(name, True)
             self._latched.discard(name)
             self._event(name, "restored_by_button")
         self.states[name] = JudgeState.APPROVED
@@ -629,10 +793,12 @@ class FakeJudgeLink(JudgeLink):
 
     def _second(self) -> None:
         self._ignored = 0
-        for name, (thr, sustain, has_relay) in self._cfg.items():
+        for name, (thr, sustain, has_relay) in list(self._cfg.items()):
             bps = int(self._acc[name])
             self._acc[name] = 0.0
             self.measured_bps[name] = bps
+            if bps > 0:
+                self._heard[name] = self.now_ms
             if self.states[name] == JudgeState.APPROVED and self.now_ms >= self._approved_until[name]:
                 self.states[name] = JudgeState.NORMAL
                 self._over[name] = 0
@@ -647,14 +813,230 @@ class FakeJudgeLink(JudgeLink):
                         self._do_cut(name, "cut_unapproved_upload")
                     elif self._over[name] == sustain:
                         self._event(name, "would_cut_learn_mode")
+            kind = self.kinds.get(name, "device") if self._meta[name]["origin"] == "factory" else "enrolled"
             line = (f"STAT,{self.now_ms},{name},{bps},{bps // 1000},-48,"
-                    f"{self.states[name].value},{self.kinds.get(name, 'device')},0,0,0")
+                    f"{self.states[name].value},{kind},0,0,0")
             self._emit(JudgeEvent("stat", self.now_ms, name, bytes_per_sec=bps, frames=bps // 1000,
-                                  rssi=-48, state=self.states[name].value,
-                                  device_kind=self.kinds.get(name, "device"), raw=line))
+                                  rssi=-48, state=self.states[name].value, device_kind=kind, raw=line))
         if self._pending and self.now_ms - self._pending_since >= self.request_timeout_ms:
             p, self._pending = self._pending, None
             self._event(p, "approval_timeout")
+        self._enroll_second()
+        self._strangers_second()
+
+    # ---- 공중의 기기 (v0.4 등록 흉내) ----
+    def _name_of_mac(self, mac: str) -> Optional[str]:
+        for name, m in self._meta.items():
+            if m["mac"] == mac:
+                return name
+        return None
+
+    def _stations_update(self) -> None:
+        """전원과 접속 상태를 지금 시각에 맞춥니다 (전원이 들어오고 boot_ms 가 지나면 접속)."""
+        for mac, st in self._stations.items():
+            powered = st["plugged"] and (st["relay"] < 0 or self._relay_on.get(st["relay"], False))
+            if not powered:
+                st["on_since"], st["joined"] = None, False
+                continue
+            if st["on_since"] is None:
+                st["on_since"] = self.now_ms
+            if not st["joined"] and self.now_ms - st["on_since"] >= st["boot_ms"]:
+                st["joined"] = True
+                if self._name_of_mac(mac) is None:
+                    rec = self._strangers.setdefault(mac, {"join_ms": None, "last_ms": self.now_ms, "reported": False})
+                    rec["join_ms"] = self.now_ms                  # 인증, 연결, 열쇠 교환을 들었다
+                if self._en is not None and self._en.get("cand") == mac:
+                    self._en["joins"] += 1
+            if st["joined"] and self._name_of_mac(mac) is None:
+                rec = self._strangers.setdefault(mac, {"join_ms": None, "last_ms": self.now_ms, "reported": False})
+                rec["last_ms"] = self.now_ms
+                if self._en is not None and self._en.get("cand") == mac and st["bps"] > 0:
+                    self._en["frames"] += 1
+
+    def _strangers_second(self) -> None:
+        refresh = self.now_ms - self._newdev_refresh >= self.NEWDEV_REFRESH_MS
+        if refresh:
+            self._newdev_refresh = self.now_ms
+        for mac in list(self._strangers):
+            rec = self._strangers[mac]
+            quiet = self.now_ms - rec["last_ms"]
+            is_cand = self._en is not None and self._en.get("cand") == mac
+            if not is_cand and quiet >= self.STRANGER_FORGET_MS:
+                if rec["reported"]:
+                    self._out(f"NEWDEV,{self.now_ms},{mac},gone")
+                del self._strangers[mac]
+            elif not rec["reported"] or (refresh and quiet < self.NEWDEV_REFRESH_MS):
+                rec["reported"] = True
+                self._out(f"NEWDEV,{self.now_ms},{mac},seen")
+
+    def _used_relays(self) -> int:
+        mask = 0
+        for m in self._meta.values():
+            if m["relay"] >= 0:
+                mask |= 1 << m["relay"]
+        return mask
+
+    def _en_finish(self, keep: int) -> None:
+        e, self._en = self._en, None
+        if e is None:
+            return
+        used = self._used_relays()
+        for r in range(8):
+            if e["free"] & (1 << r) and r != keep and not used & (1 << r):
+                self._relay_on[r] = False
+
+    def _en_fail(self, why: str) -> None:
+        self._enrollf(f"failed,{why}")
+        self._en_finish(-1)
+
+    def _enroll_begin(self) -> None:
+        if not self.enroll_enabled:
+            return self._enrollf("refused,off")
+        if self._en is not None:
+            return self._enrollf("refused,busy")
+        if JudgeState.CUT in self.states.values():
+            return self._enrollf("refused,device_cut")
+        if len(self._cfg) >= self.MAX_DEVICES:
+            return self._enrollf("refused,full")
+        free = self.relay_mask & ~self._used_relays() & 0xFF
+        self._en = {"phase": "scan", "start": self.now_ms, "scan_end": self.now_ms + self.scan_sec * 1000,
+                    "free": free, "todo": 0, "cand": None, "relay": -1, "probe": -1, "step": 0, "mark": 0,
+                    "first_new": None, "until": 0, "frames": 0, "joins": 0, "remove": None}
+        for r in range(8):
+            if free & (1 << r):
+                self._relay_on[r] = True
+        self._enrollf(f"scan,{free},{self.scan_sec}")
+
+    def _en_confirm(self, relay: int) -> None:
+        e = self._en
+        e["phase"], e["relay"], e["probe"] = "confirm", relay, -1
+        e["until"] = self.now_ms + self.CONFIRM_MS
+        self._enrollf(f"confirm,{e['cand']},{relay}")
+
+    def _probe_next(self) -> None:
+        e = self._en
+        for r in range(8):
+            if e["todo"] & (1 << r):
+                e["todo"] &= ~(1 << r)
+                e["probe"], e["step"], e["mark"] = r, 0, self.now_ms
+                e["frames"] = e["joins"] = 0
+                self._relay_on[r] = False
+                self._enrollf(f"probe,{r}")
+                return
+        self._en_confirm(-1)
+
+    def _en_pick(self, mac: str, from_old: bool) -> None:
+        e = self._en
+        e["cand"] = mac
+        if not from_old and e["free"]:
+            e["phase"], e["todo"] = "probe", e["free"]
+            self._enrollf(f"found,{mac},probing")
+            self._probe_next()
+            return
+        self._enrollf(f"found,{mac},{'already_connected' if from_old else 'no_free_port'}")
+        self._en_confirm(-1)
+
+    def _enroll_second(self) -> None:
+        e = self._en
+        if e is None:
+            return
+        if e["phase"] == "scan":
+            new = [m for m, r in self._strangers.items() if r["join_ms"] is not None and r["join_ms"] >= e["start"]]
+            old = [m for m, r in self._strangers.items() if m not in new and r["last_ms"] >= e["start"]]
+            if new:
+                if e["first_new"] is None:
+                    e["first_new"] = self.now_ms
+                if self.now_ms - e["first_new"] < self.SETTLE_MS:
+                    return
+                return self._en_fail("ambiguous") if len(new) > 1 else self._en_pick(new[0], False)
+            if len(old) == 1 and self.now_ms - e["start"] >= self.OLD_PICK_MS:
+                return self._en_pick(old[0], True)
+            if self.now_ms >= e["scan_end"]:
+                self._en_fail("ambiguous" if len(old) > 1 else "no_new_device")
+        elif e["phase"] == "probe":
+            if e["step"] == 0:
+                if e["frames"] or e["joins"]:
+                    self._relay_on[e["probe"]] = True       # 끊었는데도 말한다: 이 칸이 아니다
+                    return self._probe_next()
+                if self.now_ms - e["mark"] >= self.PROBE_CUT_MS:
+                    self._relay_on[e["probe"]] = True       # 조용했다. 다시 켜고 새로 접속하는지 본다
+                    e["step"], e["mark"], e["frames"], e["joins"] = 1, self.now_ms, 0, 0
+                return
+            if e["joins"]:
+                return self._en_confirm(e["probe"])
+            if e["frames"] or self.now_ms - e["mark"] >= self.PROBE_JOIN_MS:
+                self._probe_next()
+        elif e["phase"] == "confirm":
+            if self.now_ms >= e["until"]:
+                self._en_fail("confirm_timeout")
+        elif e["phase"] == "remove_confirm":
+            if self._heard.get(e["remove"], 0) > e["start"]:
+                self._enrollf("remove_failed,came_back")
+                self._en_finish(-1)
+            elif self.now_ms >= e["until"]:
+                self._enrollf("remove_failed,timeout")
+                self._en_finish(-1)
+
+    def _make_name(self, mac: str) -> str:
+        b = mac.split(":")
+        for cand in [f"dev_{b[4]}{b[5]}", f"dev_{b[3]}{b[4]}{b[5]}"] + [f"dev_{b[4]}{b[5]}_{k}" for k in range(2, 10)]:
+            if cand not in self._cfg:
+                return cand
+        return f"dev_{b[4]}{b[5]}_9"
+
+    def _enroll_commit(self) -> None:
+        e = self._en
+        mac, relay = e["cand"], e["relay"]
+        if len(self._cfg) >= self.MAX_DEVICES:
+            return self._en_fail("full")
+        name = self._make_name(mac)
+        self._strangers.pop(mac, None)
+        self._add(name, self.enroll_bps, 3, relay, mac, "learning" if self.learn_sec > 0 else "enrolled")
+        self._enrollf(f"saved,{name},{mac},{relay},{self.enroll_bps}")
+        self._event(name, "enrolled_by_button")
+        self._print_dev(list(self._cfg).index(name), name)
+        self._en_finish(relay)
+
+    def _remove_begin(self) -> None:
+        if not self.enroll_enabled:
+            return self._enrollf("remove_refused,off")
+        if self._en is not None:
+            return self._enrollf("remove_refused,busy")
+        if JudgeState.CUT in self.states.values():
+            return self._enrollf("remove_refused,device_cut")
+        enrolled = [n for n, m in self._meta.items() if m["origin"] != "factory"]
+        if not enrolled:
+            return self._enrollf("remove_failed,none_enrolled")
+        absent = [n for n in enrolled if self.states[n] == JudgeState.NORMAL
+                  and self.now_ms - self._heard.get(n, 0) >= self.REMOVE_ABSENT_MS]
+        if not absent:
+            return self._enrollf("remove_failed,none_absent")
+        if len(absent) > 1:
+            return self._enrollf("remove_failed,ambiguous")
+        name = absent[0]
+        self._en = {"phase": "remove_confirm", "start": self.now_ms, "until": self.now_ms + self.CONFIRM_MS,
+                    "free": 0, "cand": None, "remove": name}
+        m = self._meta[name]
+        self._enrollf(f"remove_confirm,{name},{m['mac']},{m['relay']}")
+
+    def _remove_commit(self) -> None:
+        name = self._en["remove"]
+        m = dict(self._meta[name])
+        self._event(name, "removed_by_button")
+        self._drop(name)
+        self._enrollf(f"removed,{name},{m['mac']},{m['relay']}")
+        self._en_finish(-1)
+
+    def _enroll_state_line(self) -> None:
+        e = self._en
+        phase, mac, relay = "idle", "-", -1
+        if e is not None:
+            phase = e["phase"]
+            if phase == "remove_confirm" and e["remove"] in self._meta:
+                mac, relay = self._meta[e["remove"]]["mac"], self._meta[e["remove"]]["relay"]
+            elif phase in ("probe", "confirm") and e["cand"]:
+                mac, relay = e["cand"], e["probe"] if phase == "probe" else e["relay"]
+        self._enrollf(f"state,{phase},{mac},{relay}")
 
     # ---- Pi 명령 ----
     def cut(self, device: str) -> None:
@@ -667,6 +1049,8 @@ class FakeJudgeLink(JudgeLink):
     def request(self, device: str) -> None:
         if device not in self._cfg:
             return self._ignored_command()
+        if self._en is not None:
+            return self._event(device, "req_busy")
         if self.scope == "scoped" and (self._pending is not None or
                                        JudgeState.CUT in self.states.values()):
             return self._event(device, "req_busy")
@@ -683,8 +1067,13 @@ class FakeJudgeLink(JudgeLink):
 
     def status(self) -> None:
         self._hello()
+        self._print_devs()
         for name, st in list(self.states.items()):
             self._event(name, st.value)
+        for mac, rec in self._strangers.items():
+            if rec["reported"]:
+                self._out(f"NEWDEV,{self.now_ms},{mac},seen")
+        self._enroll_state_line()
 
     def _ignored_command(self) -> None:
         if self._ignored < 3:
@@ -701,37 +1090,73 @@ class FakeJudgeLink(JudgeLink):
         elif parts == ["STATUS"]:
             self.status()
         elif parts:
-            self._ignored_command()   # APPROVE, RESTORE 같은 명령은 없다
+            self._ignored_command()   # APPROVE, RESTORE, ENROLL 같은 명령은 없다
 
     # ---- 시험 손잡이 ----
     def set_air(self, device: str, bytes_per_sec: int, channel: Optional[int] = None,
                 bssid: Optional[str] = None) -> None:
-        self._air[device] = int(bytes_per_sec)
+        if device in self._air:
+            self._air[device] = int(bytes_per_sec)
+
+    def add_station(self, mac: str, bytes_per_sec: int, relay: int = -1, boot_ms: int = 3000) -> None:
+        mac = _check_mac(mac)
+        relay = int(relay) if -1 <= int(relay) <= 7 else -1
+        st = self._stations.get(mac)
+        if st is not None:
+            st["bps"] = int(bytes_per_sec)
+            return
+        # 칸 -1 = 따로 전원을 받고 이미 접속해 있음 (접속하는 소리는 못 들었다)
+        self._stations[mac] = {"bps": int(bytes_per_sec), "relay": relay, "boot_ms": int(boot_ms), "plugged": True,
+                               "on_since": self.now_ms - int(boot_ms) if relay < 0 else None,
+                               "joined": relay < 0}
+
+    def set_station(self, mac: str, plugged: bool) -> None:
+        st = self._stations.get(_check_mac(mac))
+        if st is not None:
+            st["plugged"] = bool(plugged)
 
     def advance(self, ms: int) -> None:
         end = self.now_ms + int(ms)
         while self.now_ms < end:
             nxt = min(end, self._sec_start + 1000)
+            self._stations_update()
             for name, bps in self._air.items():
                 if self.states[name] == JudgeState.CUT and self._cfg[name][2]:
                     continue          # 전원이 끊긴 기기는 조용하다
                 self._acc[name] += bps * (nxt - self.now_ms) / 1000.0
+            for mac, st in self._stations.items():
+                name = self._name_of_mac(mac)
+                if name is not None and st["joined"]:
+                    self._acc[name] += st["bps"] * (nxt - self.now_ms) / 1000.0
             self.now_ms = nxt
             if self.now_ms - self._sec_start >= 1000:
                 self._sec_start += 1000
                 self._second()
 
+    def _long_press(self) -> None:
+        if self._en is not None:
+            self._enrollf("cancelled")
+            self._en_finish(-1)
+        if self._pending is not None:
+            p, self._pending = self._pending, None
+            self._event(p, "approval_cancelled")
+        for name, st in self.states.items():
+            if st == JudgeState.APPROVED:
+                self.states[name] = JudgeState.NORMAL
+                self._over[name] = 0
+                self._event(name, "approval_revoked_by_button")
+
     def press_button(self, long: bool = False) -> None:
         if long:
-            if self._pending is not None:
-                p, self._pending = self._pending, None
-                self._event(p, "approval_cancelled")
-            for name, st in self.states.items():
-                if st == JudgeState.APPROVED:
-                    self.states[name] = JudgeState.NORMAL
-                    self._over[name] = 0
-                    self._event(name, "approval_revoked_by_button")
-            return
+            return self._long_press()
+        if self._en is not None:
+            phase = self._en["phase"]
+            if phase == "confirm":
+                return self._enroll_commit()
+            if phase == "remove_confirm":
+                return self._remove_commit()
+            self._enrollf("cancelled")
+            return self._en_finish(-1)
         if self.scope == "all":
             self._pending = None
             for name in self._cfg:
@@ -749,16 +1174,38 @@ class FakeJudgeLink(JudgeLink):
         else:
             self._event("-", "button_no_target")
 
+    def hold_button(self, ms: int) -> None:
+        """사람이 버튼을 ms 동안 누르고 있다가 뗍니다 (5000 = 새 기기 등록, 10000 = 없어진 기기 빼기)."""
+        ms = int(ms)
+        if ms < self.LONG_PRESS_MS:
+            self.advance(ms)
+            self.press_button()
+        else:
+            self.advance(self.LONG_PRESS_MS)
+            self._long_press()                     # 2초가 되면 길게 누름 (승인 거두기)
+            self.advance(ms - self.LONG_PRESS_MS)
+            if ms >= self.HOLD_MAX_MS:
+                self._event("-", "button_held_too_long")
+            elif ms >= self.HOLD_REMOVE_MS:
+                self._remove_begin()
+            elif ms >= self.HOLD_ENROLL_MS:
+                self._enroll_begin()
+        self.advance(100)
+
     def reboot(self) -> None:
-        """재부팅. 끊긴 기기는 계속 끊겨 있습니다."""
+        """재부팅. 끊긴 기기는 계속 끊겨 있고, 등록한 기기는 칩에 저장돼 있습니다."""
         self._pending = None
+        if self._en is not None:
+            self._en_finish(-1)
         self._air = {n: 0 for n in self._cfg}
         self._acc = {n: 0.0 for n in self._cfg}
         self._sec_start = self.now_ms
         self._req_count = {n: 0 for n in self._cfg}
+        self._strangers.clear()
         self.boot_count += 1
         self._hello()
         self._event("-", f"boot_channel_6_guard_{'on' if self.guard_on else 'off'}")
+        self._print_devs()
         for name in self._cfg:
             self._over[name] = 0
             if name in self._latched:
