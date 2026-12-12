@@ -202,6 +202,17 @@ def chunks(text: str, max_len: int) -> list[str]:
     return out
 
 
+def louder(samples, peak: float = 0.8, most: float = 4.0):
+    """모델이 내는 소리는 작은 편(가장 큰 값 0.25 안팎)이라, 폰 스피커에서 잘 들리게 가장 큰 값을 0.8 로 맞춤 (최대 4배)"""
+    import numpy as np
+
+    x = np.asarray(samples, dtype=np.float32).reshape(-1)
+    top = float(np.abs(x).max()) if x.size else 0.0
+    if top <= 1e-6:
+        return x
+    return x * min(most, peak / top)
+
+
 def wav_bytes(samples, rate: int) -> bytes:
     """float(-1..1) 소리를 16비트 모노 WAV 로."""
     import numpy as np
@@ -218,6 +229,15 @@ def wav_bytes(samples, rate: int) -> bytes:
 
 # ---------------------------------------------------------------------------
 # 엔진 (Supertonic 3 의 ONNX 네 개)
+def speech_threads() -> int:
+    """소리 만들기에 쓸 CPU 스레드 수. COMPANION_SPEECH_THREADS 로 바꿀 수 있음 (기본: 코어 수, 많아야 4)"""
+    try:
+        n = int(os.environ.get("COMPANION_SPEECH_THREADS", "0"))
+    except ValueError:
+        n = 0
+    return n if 1 <= n <= 64 else max(1, min(4, os.cpu_count() or 1))
+
+
 class Engine:
     def __init__(self, folder: str):
         import numpy as np
@@ -234,6 +254,13 @@ class Engine:
         self.ldim = int(cfg["ttl"]["latent_dim"])
         opts = ort.SessionOptions()
         opts.log_severity_level = 3
+        # 맥미니에는 다른 서비스도 돕니다. 스레드를 몇 개로 두고, 기다리는 스레드가 CPU 를 돌며 쥐고 있지 않게(spinning 끔).
+        # (CI 의 맥 러너에서 시뮬레이터와 함께 돌 때 짧은 문장 하나가 4분 걸렸음)
+        opts.intra_op_num_threads = speech_threads()
+        opts.inter_op_num_threads = 1
+        opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        opts.add_session_config_entry("session.inter_op.allow_spinning", "0")
 
         def load(name):
             return ort.InferenceSession(os.path.join(folder, "onnx", name), sess_options=opts,
@@ -365,8 +392,16 @@ class Speech:
             except Exception as e:                 # 망가진 파일 등: 알리고 아이폰 목소리로 넘어가게
                 self._state, self._why = "broken", str(e)[:200]
             else:
-                self._state = "ready"
-                log.info("voice model ready in %.1fs", time.monotonic() - t0)
+                loaded = time.monotonic() - t0
+                t1 = time.monotonic()
+                try:                                   # 한 번 짧게 읽어 봄: 첫 대답이 늦지 않게, 그리고 이 컴퓨터의 속도를 기록
+                    self._engine.synth("Hi.", "en", self.default_style, 2, self.speed, 0)
+                except Exception as e:                 # noqa: BLE001  읽기가 안 되면 쓰지 않음
+                    self._engine, self._state, self._why = None, "broken", f"test read failed: {str(e)[:180]}"
+                else:
+                    self._state = "ready"
+                    log.info("voice model ready in %.1fs (test read %.2fs, %d threads)", loaded,
+                             time.monotonic() - t1, speech_threads())
             if self._state == "broken":
                 log.warning("voice model not usable: %s", self._why)
             return self._engine
@@ -396,7 +431,7 @@ class Speech:
                 return hit
             t0 = time.monotonic()
             samples, rate = engine.synth(clean, language_of(clean), style, self.steps, self.speed, seed)
-            data = wav_bytes(samples, rate)
+            data = wav_bytes(louder(samples), rate)
             log.info("voice: %d chars in %.2fs", len(clean), time.monotonic() - t0)
             self._cache[key] = data
             while len(self._cache) > CACHE_MAX:

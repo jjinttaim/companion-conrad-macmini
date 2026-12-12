@@ -14,6 +14,8 @@ struct RootView: View {
                     .transition(.opacity)
             } else {
                 OnboardingView()
+                    .modifier(ReadableColumn(width: 600))
+                    .modifier(MeasureWidth())
                     .transition(.opacity)
             }
         }
@@ -66,6 +68,8 @@ struct MainView: View {
     /// 탭 하나: 내용, 바탕, 고를 때의 전환, 탭 막대의 아이콘과 이름. 끊긴 기기가 있으면 개요 탭에 빨간 숫자.
     private func page<Content: View>(_ t: Tab, @ViewBuilder _ content: () -> Content) -> some View {
         content()
+            .modifier(ReadableColumn(width: t == .home || t == .stats ? .infinity : WideLayout.column))
+            .modifier(MeasureWidth())
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.surface.ignoresSafeArea())
             .modifier(TabEntrance(selected: model.tab == t))

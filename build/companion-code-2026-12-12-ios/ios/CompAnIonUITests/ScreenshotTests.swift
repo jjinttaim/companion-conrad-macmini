@@ -16,18 +16,46 @@ final class ScreenshotTests: XCTestCase {
     }
 
     private static let tabOrder = ["home", "talk", "records", "stats", "settings"]
+    private static let tabTitles: [String: [String]] = [
+        "home": ["Overview", "개요"], "talk": ["Talk", "대화"], "records": ["Records", "기록"],
+        "stats": ["Statistics", "통계"], "settings": ["Settings", "설정"],
+    ]
 
-    /// 아래 탭 막대의 단추. iOS 기본 탭 막대라 이름(언어마다 다름) 대신 순서로 찾습니다.
+    /// 탭 단추. 보통은 아래 탭 막대에서 순서로 찾고, iPhone Duo 처럼 탭 막대가 옆 세로 줄로 가서
+    /// tabBars 로 잡히지 않으면 탭 이름(두 언어)으로 찾습니다.
     private func tabButton(_ app: XCUIApplication, _ id: String, timeout: TimeInterval = 10) -> XCUIElement {
         let bar = app.tabBars.firstMatch
-        _ = bar.waitForExistence(timeout: timeout)
-        if bar.exists, let i = Self.tabOrder.firstIndex(of: id) { return bar.buttons.element(boundBy: i) }
-        return app.buttons["tab-" + id]
+        if bar.waitForExistence(timeout: min(timeout, 4)), let i = Self.tabOrder.firstIndex(of: id) {
+            return bar.buttons.element(boundBy: i)
+        }
+        let kinds = [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.tab.rawValue]
+        return app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label IN %@ AND elementType IN %@", Self.tabTitles[id] ?? [], kinds))
+            .firstMatch
+    }
+
+    /// 앱이 뜨고 탭이 보이는지. 안 보이면 요소 목록을 남김
+    private func expectTabs(_ app: XCUIApplication) {
+        let home = tabButton(app, "home")
+        if !home.waitForExistence(timeout: 10) {
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "tree-no-tabs"
+            tree.lifetime = .keepAlways
+            add(tree)
+        }
+        XCTAssertTrue(home.exists, "tabs")
     }
 
     private func tab(_ app: XCUIApplication, _ id: String) {
         let b = tabButton(app, id, timeout: 5)
-        XCTAssertTrue(b.waitForExistence(timeout: 5), "tab \(id)")
+        if !b.waitForExistence(timeout: 5) {
+            // 못 찾으면 화면의 요소 목록을 남김 (다음에 고칠 수 있게)
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "tree-missing-tab-\(id)"
+            tree.lifetime = .keepAlways
+            add(tree)
+        }
+        XCTAssertTrue(b.exists, "tab \(id)")
         b.tap()
         sleep(1)
     }
@@ -36,7 +64,7 @@ final class ScreenshotTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiDemo", lang]
         app.launch()
-        XCTAssertTrue(tabButton(app, "home").waitForExistence(timeout: 10))
+        expectTabs(app)
         sleep(3)
         shot(app, "\(lang)-01-overview")
         app.swipeUp()
@@ -131,7 +159,7 @@ final class ScreenshotTests: XCTestCase {
         sleep(1)
         shot(app, "setup-6-rights")
         app.buttons["setup-start"].tap()
-        XCTAssertTrue(tabButton(app, "home").waitForExistence(timeout: 10))
+        expectTabs(app)
         sleep(2)
         shot(app, "setup-7-home")
     }

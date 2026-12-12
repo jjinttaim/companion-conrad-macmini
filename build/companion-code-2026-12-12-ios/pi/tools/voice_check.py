@@ -54,6 +54,21 @@ def cer(ref: str, hyp: str) -> float:
     return distance(r, h) / max(1, len(r))
 
 
+def to_16k(samples, rate: int):
+    """Whisper 가 받는 16 kHz 로 (파일을 PyAV 로 읽지 않고 바로 넘김). 낮은 통과 거르개 뒤 선형 보간"""
+    import numpy as np
+
+    x = np.asarray(samples, dtype=np.float32).reshape(-1)
+    if rate == 16000:
+        return x
+    cut = 7600 / rate
+    n = np.arange(-48, 49)
+    taps = (2 * cut * np.sinc(2 * cut * n) * np.hamming(len(n))).astype(np.float32)
+    x = np.convolve(x, taps / taps.sum(), mode="same")
+    t = np.arange(0, len(x) / rate, 1 / 16000)
+    return np.interp(t, np.arange(len(x)) / rate, x).astype(np.float32)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dir", required=True, help="the Supertonic 3 folder (python -m companion voice-model fetch --dir ...)")
@@ -61,6 +76,7 @@ def main(argv=None) -> int:
     ap.add_argument("--whisper", default="large-v3-turbo", help="faster-whisper model name (default large-v3-turbo)")
     ap.add_argument("--max-cer", type=float, default=0.25, help="fail when a sentence's CER is above this")
     ap.add_argument("--steps", type=int, default=8)
+    ap.add_argument("--no-whisper", action="store_true", help="only read aloud and time it (no hearing back)")
     args = ap.parse_args(argv)
 
     bad = speech.check_model(args.dir)
@@ -72,7 +88,7 @@ def main(argv=None) -> int:
     t0 = time.monotonic()
     engine = speech.Engine(args.dir)
     load_s = time.monotonic() - t0
-    print(f"Loaded {speech.MODEL_NAME} in {load_s:.1f} s")
+    print(f"Loaded {speech.MODEL_NAME} in {load_s:.1f} s ({speech.speech_threads()} threads, {os.cpu_count()} CPUs)", flush=True)
 
     # 앱이 실제로 받는 길: Speech.wav (WAV 바이트, 캐시)
     sp = speech.Speech(enabled=True, folder=args.dir, style="F1", steps=args.steps)
@@ -81,8 +97,10 @@ def main(argv=None) -> int:
         print(f"Speech.wav gave no WAV (state {sp.info()['state']})")
         return 3
 
-    from faster_whisper import WhisperModel
-    asr = WhisperModel(args.whisper, device="cpu", compute_type="int8")
+    asr = None
+    if not args.no_whisper:
+        from faster_whisper import WhisperModel
+        asr = WhisperModel(args.whisper, device="cpu", compute_type="int8")
 
     rows, failed = [], 0
     for i, (lang, style, text) in enumerate(CASES, 1):
@@ -92,19 +110,22 @@ def main(argv=None) -> int:
         audio_s = len(samples) / rate
         name = f"{i:02d}-{lang}-{style}.wav"
         with open(os.path.join(args.out, name), "wb") as f:
-            f.write(speech.wav_bytes(samples, rate))
-        segs, _ = asr.transcribe(os.path.join(args.out, name), language=lang, beam_size=5, vad_filter=False)
-        heard = " ".join(s.text.strip() for s in segs).strip()
-        score = cer(text, heard)
+            f.write(speech.wav_bytes(speech.louder(samples), rate))
+        if asr is not None:
+            segs, _ = asr.transcribe(to_16k(samples, rate), language=lang, beam_size=5, vad_filter=False)
+            heard = " ".join(s.text.strip() for s in segs).strip()
+            score = cer(text, heard)
+        else:
+            heard, score = "(not heard back)", 0.0
         ok = score <= args.max_cer and audio_s > 0.5
         failed += not ok
         rows.append({"file": name, "lang": lang, "style": style, "text": text, "heard": heard,
                      "cer": round(score, 4), "audio_s": round(audio_s, 2), "synth_s": round(synth_s, 2),
                      "rtf": round(synth_s / max(audio_s, 1e-6), 3), "ok": ok})
         print(f"{'ok  ' if ok else 'FAIL'} {name} CER {score:.3f}  {audio_s:.1f} s audio in {synth_s:.1f} s")
-        print(f"     said:  {text}\n     heard: {heard}")
+        print(f"     said:  {text}\n     heard: {heard}", flush=True)
 
-    report = {"engine": speech.MODEL_NAME, "repo": speech.MODEL_REPO, "rev": speech.MODEL_REV,
+    report = {"engine": speech.MODEL_NAME, "threads": speech.speech_threads(), "cpus": os.cpu_count(), "repo": speech.MODEL_REPO, "rev": speech.MODEL_REV,
               "whisper": args.whisper, "max_cer": args.max_cer, "steps": args.steps,
               "load_s": round(load_s, 2), "cases": rows, "failed": failed}
     with open(os.path.join(args.out, "report.json"), "w", encoding="utf-8") as f:

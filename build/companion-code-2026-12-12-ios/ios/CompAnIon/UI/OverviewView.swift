@@ -5,6 +5,7 @@ import SwiftUI
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.wideLayout) private var wide
 
     var body: some View {
         ScrollView {
@@ -12,13 +13,27 @@ struct OverviewView: View {
                 header
                 if model.snap == nil {
                     NoConnection()
+                } else if wide {
+                    // 넓은 화면(iPhone Duo 안쪽): 왼쪽은 지금 상황, 오른쪽은 회로와 기기
+                    HStack(alignment: .top, spacing: 32) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            banners
+                            nowBand
+                            powersBand
+                            recentBand
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 0) {
+                            circuitBand
+                            devicesBand
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 } else {
                     banners
                     nowBand
                     powersBand
-                    BandHeader(title: L10n.t("circuit_title"))
-                    CircuitView()
-                    InfoText(text: L10n.t("circuit_info_phone")).padding(.top, 8)
+                    circuitBand
                     devicesBand
                     recentBand
                 }
@@ -28,6 +43,13 @@ struct OverviewView: View {
         }
         .scrollIndicators(.hidden)
         .refreshable { model.connect() }
+    }
+
+    @ViewBuilder
+    private var circuitBand: some View {
+        BandHeader(title: L10n.t("circuit_title"))
+        CircuitView()
+        InfoText(text: L10n.t("circuit_info_phone")).padding(.top, 8)
     }
 
     // ------------------------------------------------------------------ 머리

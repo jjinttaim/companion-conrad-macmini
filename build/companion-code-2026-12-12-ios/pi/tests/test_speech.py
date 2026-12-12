@@ -200,10 +200,11 @@ def test_speech_loads_once_caches_and_survives_a_broken_model(tmp_path):
     assert s.info()["ready"] is True and s.info()["style"] == "M2"
     a = s.wav("Desk lamp is on.")
     b = s.wav("Desk lamp is on.")
-    assert a == b and len(made) == 1 and len(s._engine.calls) == 1        # 두 번째는 기억해 둔 것
+    # 처음 읽을 때 짧게 한 번 읽어 봄("Hi."), 두 번째는 기억해 둔 것
+    assert a == b and len(made) == 1 and s._engine.calls == [("Hi.", "en", "M2"), ("Desk lamp is on.", "en", "M2")]
     s.wav("책상 조명을 켰어요.", "F3")
     s.wav("x", "nope")
-    assert s._engine.calls[1:] == [("책상 조명을 켰어요.", "ko", "F3"), ("x", "en", "M2")]
+    assert s._engine.calls[2:] == [("책상 조명을 켰어요.", "ko", "F3"), ("x", "en", "M2")]
     for i in range(speech.CACHE_MAX + 5):
         s.wav(f"line {i}")
     assert len(s._cache) == speech.CACHE_MAX
@@ -214,6 +215,22 @@ def test_speech_loads_once_caches_and_survives_a_broken_model(tmp_path):
     t = Speech(folder=str(tmp_path), engine_factory=broken)
     t._present = lambda: True
     assert t.wav("hello") is None and t.info()["state"] == "broken" and t.info()["ready"] is False
+
+    class Mute(FakeEngine):                    # 읽히기는 하는데 소리를 못 만듦 → 쓰지 않음
+        def synth(self, *a):
+            raise ValueError("bad shape")
+
+    u = Speech(folder=str(tmp_path), engine_factory=Mute)
+    u._present = lambda: True
+    assert u.wav("hello") is None and u.info()["state"] == "broken" and u._engine is None
+
+
+def test_speech_threads(monkeypatch):
+    monkeypatch.setenv("COMPANION_SPEECH_THREADS", "2")
+    assert speech.speech_threads() == 2
+    for bad in ("0", "x", "999"):
+        monkeypatch.setenv("COMPANION_SPEECH_THREADS", bad)
+        assert 1 <= speech.speech_threads() <= 4
 
 
 # ---------------------------------------------------------------------------
@@ -254,7 +271,7 @@ def test_phone_reads_only_the_executives_replies(pgate):  # noqa: F811
     assert status == 200 and data[:4] == b"RIFF"
     with wave.open(io.BytesIO(data)) as w:
         assert w.getframerate() == 16000 and w.getnframes() == 400
-    assert sp._engine.read == [("Desk lamp is on.", "M3")]
+    assert sp._engine.read == [("Hi.", "F1"), ("Desk lamp is on.", "M3")]       # 처음 읽을 때 짧은 시험 읽기 하나
     # 사람의 말, 없는 번호, 아무 글은 읽지 않음
     assert pgate.request("GET", f"/api/speech?n={said['n']}")[0] == 404
     assert pgate.request("GET", "/api/speech?n=999999")[0] == 404
@@ -281,3 +298,14 @@ def test_voice_check_scores_characters_not_spacing():
     assert all(lang in ("ko", "en") and style in speech.STYLES for lang, style, _ in vc.CASES)
     assert any(len(text) > 120 for lang, _, text in vc.CASES if lang == "ko"), "one Korean case must be chunked"
     assert vc.main(["--dir", os.path.join(os.path.dirname(__file__), "no-such-model"), "--out", "/tmp/x"]) == 2
+
+
+def test_louder_brings_quiet_speech_up_but_not_noise():
+    import numpy as np
+
+    quiet = np.array([0.0, 0.1, -0.2, 0.05], dtype=np.float32)
+    up = speech.louder(quiet)
+    assert abs(float(np.abs(up).max()) - 0.8) < 1e-6
+    assert float(np.abs(speech.louder(np.array([0.01, -0.01]))).max()) <= 0.04 + 1e-6     # 4배까지만
+    assert not speech.louder(np.zeros(5)).any()
+    assert speech.louder([]).size == 0

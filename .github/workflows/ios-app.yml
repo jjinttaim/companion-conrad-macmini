@@ -73,6 +73,9 @@ jobs:
           # 기본 자리(~/.companion/voice/supertonic-3)에 받으면 데모가 그대로 씀
           venv/bin/python -m companion voice-model fetch > "$RUNNER_TEMP/voice-fetch.log" 2>&1 || echo "VOICE_FETCH=failed" >> "$GITHUB_ENV"
           tail -3 "$RUNNER_TEMP/voice-fetch.log"
+          # 이 맥에서 소리 만들기 속도 (받아 적기 없이, 시뮬레이터가 돌기 전에)
+          PYTHONUNBUFFERED=1 venv/bin/python tools/voice_check.py --dir ~/.companion/voice/supertonic-3 \
+            --out "$RUNNER_TEMP/report/speech-mac" --no-whisper 2>&1 | tail -14 || true
           PYTHONUNBUFFERED=1 nohup venv/bin/python -u -m companion demo --no-key --phone --app-port 18090 --port 18091 > "$RUNNER_TEMP/demo.log" 2>&1 &
           for i in $(seq 1 60); do grep -q "Code:" "$RUNNER_TEMP/demo.log" && break; sleep 1; done
           CODE=$(sed -n 's/.*Code: \([A-Z0-9-]*\).*/\1/p' "$RUNNER_TEMP/demo.log" | head -1)
@@ -212,7 +215,7 @@ jobs:
             -only-testing:CompAnIonUITests/ScreenshotTests/testTourKorean test > "$RUNNER_TEMP/duo/tour.log" 2>&1
           echo "tour exit $?"
           grep -E "error:|Test Case .*(passed|failed)|\*\* " "$RUNNER_TEMP/duo/tour.log" | head -40
-          python3 "$CODE_DIR/ios/ci/export_results.py" "$RUNNER_TEMP/duo/Tour.xcresult" "$RUNNER_TEMP/duo/tour.log" "$RUNNER_TEMP/duo/report/tour"
+          python3 "$GITHUB_WORKSPACE/$CODE_DIR/ios/ci/export_results.py" "$RUNNER_TEMP/duo/Tour.xcresult" "$RUNNER_TEMP/duo/tour.log" "$RUNNER_TEMP/duo/report/tour"
           rm -rf "$RUNNER_TEMP/duo/report/tour/_raw"
           exit 0
       - name: Collect Duo results

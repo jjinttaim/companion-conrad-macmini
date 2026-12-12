@@ -190,9 +190,9 @@ def test_mac_setup_and_check_options_in_docs_exist():
 def test_companionctl_lines_in_docs_are_accepted():
     """문서의 `companionctl.sh ...` 줄: 명령 하나, 그 뒤에 역할 이름 하나까지 (logs 는 역할이 꼭 있어야 합니다).
     app-code 뒤에는 --new 만 올 수 있고, set-key 는 뒤에 아무것도 없습니다(열쇠는 숨겨서 따로 받음).
-    phone-qr 뒤에는 아무것도 없거나 주소 하나(ADDRESS 또는 IPv4)."""
+    phone-qr 뒤에는 아무것도 없거나 주소 하나(ADDRESS 또는 IPv4). voice-model 뒤에도 아무것도 없습니다."""
     script = (MAC / "companionctl.sh").read_text(encoding="utf-8")
-    actions = {"start", "stop", "restart", "status", "logs", "app-code", "set-key", "phone-qr"}
+    actions = {"start", "stop", "restart", "status", "logs", "app-code", "set-key", "phone-qr", "voice-model"}
     for action in actions:
         assert re.search(rf"(?m)^  {action}\)$", script), action
     lines = doc_commands("companionctl.sh")
@@ -203,7 +203,7 @@ def test_companionctl_lines_in_docs_are_accepted():
         where = f"{doc}: {line}"
         assert rest and rest[0] in actions, where
         seen.add(rest[0])
-        if rest[0] in ("status", "set-key"):
+        if rest[0] in ("status", "set-key", "voice-model"):
             assert rest[1:] == [], where
         elif rest[0] == "app-code":
             assert rest[1:] in ([], ["--new"]), where

@@ -52,14 +52,20 @@ final class LiveGatewayTests: XCTestCase {
         XCTAssertEqual(doc.speech?.ready, voiceExpected)
         let n = try XCTUnwrap(replyN)
         if voiceExpected {
-            let wav = try await gw.speech(reply: n, style: "F1")
-            XCTAssertGreaterThan(wav.count, 44_100)                 // 16비트 44.1 kHz 로 0.5초 넘게
-            let sample = try await gw.speechSample(lang: "ko", style: "M1")
-            XCTAssertEqual(sample.prefix(4), Data("RIFF".utf8))
-            let attachment = XCTAttachment(data: sample, uniformTypeIdentifier: "com.microsoft.waveform-audio")
-            attachment.name = "voice-sample-ko-M1.wav"
-            attachment.lifetime = .keepAlways
-            add(attachment)
+            do {
+                let started = Date()
+                let wav = try await gw.speech(reply: n, style: "F1")
+                XCTAssertGreaterThan(wav.count, 44_100)             // 16비트 44.1 kHz 로 0.5초 넘게
+                let sample = try await gw.speechSample(lang: "ko", style: "M1")
+                XCTAssertEqual(sample.prefix(4), Data("RIFF".utf8))
+                let attachment = XCTAttachment(data: sample, uniformTypeIdentifier: "com.microsoft.waveform-audio")
+                attachment.name = "voice-sample-ko-M1.wav"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+                print("hub voice: reply and sample in \(Date().timeIntervalSince(started)) s")
+            } catch {
+                XCTFail("hub voice: \(error)")
+            }
         } else {
             do {
                 _ = try await gw.speech(reply: n, style: "F1")

@@ -12,6 +12,7 @@ struct StatsView: View {
     @State private var stats: Stats?
     @State private var failed: String?
     @State private var grown = false
+    @Environment(\.wideLayout) private var wide
 
     var body: some View {
         ScrollView {
@@ -145,7 +146,7 @@ struct StatsView: View {
         let ups = ["exec", "audit", "judge"].compactMap { up[$0] ?? nil }
         let upMin = ups.min() ?? 0
         func pct(_ v: Double??) -> String { (v ?? nil).map { Fmt.num($0, digits: 1) + "%" } ?? "-" }
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: wide ? 4 : 2), spacing: 10) {
             kpi("kpi_cut", "block", tot["cut"] ?? 0, prev?["cut"])
             kpi("kpi_req", "judge", tot["req"] ?? 0, prev?["req"])
             kpi("kpi_flag", "audit", tot["flag"] ?? 0, prev?["flag"])
