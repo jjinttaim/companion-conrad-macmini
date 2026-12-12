@@ -674,6 +674,25 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 
 /* ------------------------------------------------------------------ 좁은 창 */
 /* 권력 회로는 넓어야 읽히므로, "지금" 칸은 아주 넓은 창에서만 옆에 둔다 */
+/* 새 기기 (판사 버튼 등록). 앱은 단계만 보여 주고, 넣고 빼는 것은 판사 상자 버튼으로만 */
+.enroll p { margin: 0 0 10px; }
+.enroll-steps { display: flex; gap: 0; margin: 0 0 14px; padding: 0; list-style: none; flex-wrap: wrap; }
+.enroll-steps li { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 0; margin-right: 14px; color: var(--muted);
+  border-bottom: 2px solid var(--line-soft); font-size: .93rem; }
+.enroll-steps li i { display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line);
+  border-radius: 50%; font-style: normal; font-size: .79rem; font-family: var(--mono); }
+.enroll-steps li.done { color: var(--ink); border-bottom-color: var(--line); }
+.enroll-steps li.done i { background: var(--raised); }
+.enroll-steps li.now { color: var(--ink); border-bottom-color: var(--judge); font-weight: 600; }
+.enroll-steps li.now i { background: var(--judge); color: var(--surface); border-color: var(--judge); }
+.enroll-now { font-size: 1rem; }
+.enroll-now.asking::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--ink);
+  animation: blink 1.2s steps(2, jump-none) infinite; }
+.enroll-now.warn { color: var(--block); }
+.enroll-strangers code, .enroll .kv code { font-family: var(--mono); font-size: .86rem; margin-right: 8px; }
+.enroll-hint { font-size: .86rem; }
+#ov-enroll-band.enroll-live { background: linear-gradient(90deg, var(--judge-soft), transparent 70%); padding-left: 12px; padding-right: 12px; }
+
 @media (max-width: 1499px) {
   .ov-top { grid-template-columns: minmax(0, 1fr); }
   .ov-circuit { padding-right: 0; }

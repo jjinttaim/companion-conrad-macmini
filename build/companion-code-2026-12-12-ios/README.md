@@ -17,7 +17,7 @@ The Raspberry Pi edition's files work as before. Wherever this file and the othe
 [`deploy/macos/README.md`](deploy/macos/README.md) lists what differs.
 
 This folder is a copy of the 2026-12-09 folder (`companion-code-2026-12-09-en` in the team's shared folder, which was left unchanged) with the Mac mini edition added.
-The old judge chip firmware v0.2 was left unchanged too, and the `firmware/` folder here is v0.3, which succeeds it.
+The old judge chip firmware v0.2 was left unchanged too, and the `firmware/` folder here is v0.4 (v0.3 plus adding devices with the box button), which succeeds it.
 
 **Added on 2026-12-11: the Mac app.** A Mac app installed from a disk image (`macapp/`, [`macapp/README.md`](macapp/README.md)) opens CompAnIon in its own window:
 talk to the executive AI by text, the history of earlier commands, the three powers right now, the event log (audit flags, judge chip cuts) and graphs.
@@ -72,7 +72,7 @@ Raspberry Pi's systemd is listed in [`deploy/macos/README.md`](deploy/macos/READ
 | Folder | What |
 | --- | --- |
 | `pi/` | The Raspberry Pi main brain (Python). `companion/` the program, `tests/` automated tests, `tools/` measuring and experiment tools, `config.example.yaml` |
-| `firmware/` | Judge chip firmware v0.3 (Arduino sketch, ESP-IDF locking build), fake infected device v2, PC tests and simulator. [`firmware/README.md`](firmware/README.md) |
+| `firmware/` | Judge chip firmware v0.4 (adds devices with the box button; Arduino sketch, ESP-IDF locking build), fake infected device v2, PC tests and simulator. [`firmware/README.md`](firmware/README.md) |
 | `deploy/` | Raspberry Pi install scripts, systemd, Home Assistant, Ollama, kiosk. [`deploy/README.md`](deploy/README.md) |
 | `deploy/macos/` | Mac mini edition: install script, launchd job files, service control, install check. [`deploy/macos/README.md`](deploy/macos/README.md) |
 | `deploy/router/` | Mac mini edition: setup and control of the IoT router. [`deploy/router/README.md`](deploy/router/README.md) |

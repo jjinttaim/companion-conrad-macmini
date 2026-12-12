@@ -21,8 +21,9 @@ Pictures from the headless Chrome check, with simulated data: `macapp/previews/`
 `ai_connect_ko.png`: Preferences > AI before, while waiting for the sign-in, connected, and after Disconnect, `chatgpt_connect_ko.png`:
 the same with ChatGPT, including the paste box an app on another Mac shows, `ai_model_ko.png`: the model list and the page the browser
 shows after signing in, `menubar_map.png`: the picture in the menu bar's menu in three states, `ion_talk_ko.png`: the talk page
-with the character's name, and `talk_devices_ko.png`: Ion's small face beside each reply and a card for each device the executive
-switched, with the device's picture and on or off).
+with the character's name, `talk_devices_ko.png`: Ion's small face beside each reply and a card for each device the executive
+switched, with the device's picture and on or off, and `enroll_confirm_ko.png`, `enroll_saved_ko.png`: the New devices card while the
+judge box waits for the confirming press and after the device was added).
 
 ## Installing
 

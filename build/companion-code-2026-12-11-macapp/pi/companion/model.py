@@ -104,6 +104,7 @@ class Device:
     thresh_bps: int = 50_000  # 판사 칩 기준 송신량(B/s). 기기마다 측정해서 정함
     sustain_sec: int = 3      # 기준을 몇 초 연속 넘기면 대량 송신으로 볼지
     silent_sec: int = 20      # 이만큼 조용하면 판사 칩이 채널을 훑어 찾는다 (0 이면 안 함)
+    enrolled: bool = False    # 판사 칩 버튼으로 등록한 기기 (config.yaml 이 아니라 판사 칩 목록에서 옴, enrolled.py)
 
     @property
     def can_cut(self) -> bool:

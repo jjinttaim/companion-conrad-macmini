@@ -15,7 +15,9 @@
 #define JUDGE_WIFI_CHANNEL 6
 
 /* 공유기(핫스팟) 감시. 1 로 바꾸고 BSSID 에 Pi 의 wlan0 MAC 을 넣는다 (Pi 에서 `ip link show wlan0`).
-   켜 두면 공유기 신호가 사라지거나 채널을 옮겼을 때, 기기가 남의 공유기에 붙었을 때를 알아챈다 */
+   켜 두면 공유기 신호가 사라지거나 채널을 옮겼을 때, 기기가 남의 공유기에 붙었을 때를 알아챈다.
+   BSSID 는 감시를 꺼 두어도 버튼 등록(5번)이 "우리 와이파이에 붙은 기기"를 이웃집 기기와 가르는 데 쓴다.
+   비워 두면 아래 목록 기기들이 보내는 곳에서 배운다 (목록 기기가 하나도 안 켜져 있으면 등록이 거절된다) */
 #define JUDGE_AP_WATCH 0
 #define JUDGE_AP_BSSID {0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
 
@@ -36,7 +38,9 @@ static const jc_device_cfg_t JUDGE_DEVICES[] = {
 #define JUDGE_NUM_DEVICES (sizeof(JUDGE_DEVICES) / sizeof(JUDGE_DEVICES[0]))
 
 /* ---------- 3. 핀 ---------- */
-/* 릴레이 칸 0~3 이 연결된 GPIO. v0.2 와 같은 핀이다 (5, 6, 7, 15). 안 쓰는 칸은 -1 */
+/* 릴레이 칸 0~3 이 연결된 GPIO. v0.2 와 같은 핀이다 (5, 6, 7, 15). 안 쓰는 칸은 -1.
+   판사 상자의 출력 잭 1~4 = 칸 0~3 (1, 3 은 9V 길, 2, 4 는 5V 길). 위 목록이 쓰지 않는 칸은
+   "빈 칸"이라 평소 꺼져 있고, 버튼으로 새 기기를 등록할 때만 잠깐 켠다 */
 #define JUDGE_RELAY_PINS {5, 6, 7, 15}
 #define JUDGE_RELAY_ACTIVE_LOW 1      /* 대부분의 릴레이 모듈은 LOW 에서 켜짐. 반대면 0 */
 #define JUDGE_BUTTON_PIN 0            /* 승인 버튼 (다른 쪽은 GND). 0번은 보드의 BOOT 버튼 */
@@ -69,9 +73,20 @@ static const jc_device_cfg_t JUDGE_DEVICES[] = {
                            ESP-IDF: menuconfig 의 "CompAnIon judge" 메뉴에서 켠다 */
 #define JUDGE_SIGN_EVENTS 0
 
+/* ---------- 5. 버튼으로 새 기기 등록 (v0.4) ---------- */
+/* 1 = 버튼 5초 누르고 떼기 → 새 기기 등록, 10초 → 지금 없는 등록 기기 빼기 (둘 다 짧게 한 번 더 눌러 확인).
+   등록한 기기는 칩 안 저장소(NVS)에 남고, 위 2번 목록 뒤에 붙는다 (합쳐서 최대 8개).
+   Pi 가 보내는 명령은 그대로 CUT, REQ, STATUS 뿐이라 Pi 는 목록을 바꿀 수 없다 */
+#define JUDGE_ENROLL_ENABLED 1
+#define JUDGE_ENROLL_BPS 50000        /* 새로 등록한 기기의 처음 기준 (B/s). 배우기가 끝나면 낮아질 수만 있다 */
+#define JUDGE_ENROLL_SUSTAIN_SEC 3
+#define JUDGE_ENROLL_LEARN_SEC 86400  /* 등록 뒤 이 시간 동안 평소 송신량을 재서 기준을 낮춘다 (하루). 0 = 안 배움 */
+#define JUDGE_ENROLL_SCAN_SEC 300     /* 버튼을 뗀 뒤 새 기기가 켜지기를 기다리는 최대 시간 */
+
 /* 위 값으로 jc_config_t 를 채운다 */
 static inline void judge_fill_config(jc_config_t *cfg) {
   static const uint8_t bssid[6] = JUDGE_AP_BSSID;
+  static const int relay_pins[] = JUDGE_RELAY_PINS;
   int i;
   jc_config_defaults(cfg);
   cfg->home_channel = JUDGE_WIFI_CHANNEL;
@@ -86,6 +101,15 @@ static inline void judge_fill_config(jc_config_t *cfg) {
   cfg->hunt_enabled = JUDGE_HUNT_ENABLED != 0;
   cfg->fail_closed_on_blank = JUDGE_FAIL_CLOSED_ON_BLANK != 0;
   cfg->sign_events = JUDGE_SIGN_EVENTS != 0;
+  cfg->enroll_enabled = JUDGE_ENROLL_ENABLED != 0;
+  cfg->enroll_thresh_bps = JUDGE_ENROLL_BPS;
+  cfg->enroll_sustain_sec = JUDGE_ENROLL_SUSTAIN_SEC;
+  cfg->enroll_learn_sec = JUDGE_ENROLL_LEARN_SEC;
+  cfg->enroll_scan_sec = JUDGE_ENROLL_SCAN_SEC;
+  cfg->relay_mask = 0; /* 핀이 정해진 칸만 "빈 칸"으로 쓸 수 있다 */
+  for (i = 0; i < (int)(sizeof relay_pins / sizeof relay_pins[0]) && i < JC_RELAY_MAX; i++) {
+    if (relay_pins[i] >= 0) cfg->relay_mask = (uint8_t)(cfg->relay_mask | (1u << i));
+  }
 }
 
 #endif /* JUDGE_CONFIG_H */

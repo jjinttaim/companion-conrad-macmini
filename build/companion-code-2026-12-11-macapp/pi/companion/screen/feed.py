@@ -22,6 +22,7 @@ from typing import Callable, Optional
 
 from ..bus import Bus
 from ..config import Config
+from ..enrolled import JudgeDevices
 
 RESYNC = "__resync__"
 _QUEUE_MAX = 64
@@ -66,6 +67,7 @@ class ScreenFeed:
         self._views: dict[str, bool] = {}
         self._clients: list[Client] = []
         self.states_seen = 0
+        self._judge_devices = JudgeDevices(cfg)          # 판사 칩 버튼으로 등록한 기기 (enrolled.py)
 
     # ------------------------------------------------------------------
     def start(self) -> None:
@@ -75,6 +77,15 @@ class ScreenFeed:
         self.bus.subscribe("exec.health", lambda t, p: self._on_health("exec", p))
         self.bus.subscribe("exec.findings", self._on_findings)
         self.bus.subscribe("home.view", self._on_view)
+        self.bus.subscribe("judge.devices", self._on_devices)
+
+    def _on_devices(self, topic: str, p: dict) -> None:
+        """판사 칩의 기기 목록이 바뀌었다: 이름 검사에 쓰는 내 설정을 맞추고, 화면 설정 조각을 다시 보낸다."""
+        if self._judge_devices.apply(p):
+            self.devices_changed()
+
+    def devices_changed(self) -> None:
+        self._emit("config", self.config_part())
 
     def config_part(self) -> dict:
         s = self.cfg.screen

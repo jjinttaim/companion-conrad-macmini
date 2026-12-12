@@ -26,6 +26,7 @@ from typing import Callable, Optional
 
 from ..bus import Bus
 from ..config import Config
+from ..enrolled import JudgeDevices
 from .brain import BrainUnavailable, ScriptedBrain, brain_info, line
 from .home import Home, HomeError
 from .inspect import inspect_setup, make_neigh
@@ -91,12 +92,14 @@ class ExecutiveService:
         self.toolbox = Toolbox(cfg, home, bus, snapshot=lambda: self._snapshot,
                                request_view=self.request_view, inspect=self.run_inspection,
                                close_view=self.close_view)
+        self._judge_devices = JudgeDevices(cfg)          # 판사 칩 버튼으로 등록한 기기 (enrolled.py)
 
     # ------------------------------------------------------------------
     def start(self) -> None:
         self.bus.subscribe("user.say", self._on_user_say)
         self.bus.subscribe("state.snapshot", self._on_snapshot)
         self.bus.subscribe("judge.event", self._on_judge_event)
+        self.bus.subscribe("judge.devices", self._on_judge_devices)
         self.bus.subscribe("hub.cmd", self._on_hub_cmd)
         if self.keybox is not None:
             self.bus.subscribe("user.ai_connect", self._on_ai_connect)
@@ -132,6 +135,10 @@ class ExecutiveService:
         self._publish_health()
 
     # ---- 듣기 ----
+    def _on_judge_devices(self, topic: str, p: dict) -> None:
+        if self._judge_devices.apply(p):
+            self.toolbox.refresh()
+
     def _on_snapshot(self, topic: str, p: dict) -> None:
         self._snapshot = p
 

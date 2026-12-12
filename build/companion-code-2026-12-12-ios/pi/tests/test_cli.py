@@ -344,11 +344,14 @@ def test_demo_director_plays_every_scene(sim_binary, tmp_path):
         worker = threading.Thread(target=lambda: (director.run(1), done.set()), daemon=True)
         t0 = time.monotonic()
         worker.start()
-        assert done.wait(90), "the demo did not finish"
+        assert done.wait(120), "the demo did not finish"
         took = time.monotonic() - t0
+        enrolled = cfg.device_by_name("dev_3fa2")
     finally:
         stack.stop()
     whats = [(p.get("device"), p.get("what")) for t, p in director.heard if t == "judge.event"]
+    assert ("dev_3fa2", "enrolled_by_button") in whats         # 장면 5: 버튼으로 새 기기 등록
+    assert enrolled is not None and enrolled.relay_channel == 3
     assert ("living", "approval_requested") in whats and ("living", "approved_by_button") in whats
     assert ("living", "approval_revoked_by_button") in whats
     assert ("living", "press_too_early") not in whats
@@ -357,7 +360,7 @@ def test_demo_director_plays_every_scene(sim_binary, tmp_path):
     assert whats.count(("door", "restored_by_button")) == 1 and whats.count(("fakeplug", "restored_by_button")) == 1
     assert len(lines) >= 4 and lines[0].startswith("Scene 1")
     assert len(said) >= 3                           # 상태 대답, 조명, 카메라 요청
-    assert took < 80
+    assert took < 110
 
 
 def test_demo_falls_back_to_the_python_stand_in_without_a_compiler(tmp_path, monkeypatch):
@@ -379,10 +382,11 @@ def test_demo_falls_back_to_the_python_stand_in_without_a_compiler(tmp_path, mon
         director = Director(stack, out=lambda s: None, pace=0.12)
         done = threading.Event()
         threading.Thread(target=lambda: (director.run(1), done.set()), daemon=True).start()
-        assert done.wait(90), "the demo did not finish"
+        assert done.wait(120), "the demo did not finish"
     finally:
         stack.stop()
     whats = [(p.get("device"), p.get("what")) for t, p in director.heard if t == "judge.event"]
+    assert ("dev_3fa2", "enrolled_by_button") in whats
     assert ("living", "approved_by_button") in whats
     assert ("door", "cut_unapproved_upload") in whats and ("fakeplug", "cut_by_pi_request") in whats
     assert ("door", "restored_by_button") in whats and ("fakeplug", "restored_by_button") in whats

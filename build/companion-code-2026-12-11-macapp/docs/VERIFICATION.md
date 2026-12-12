@@ -611,3 +611,37 @@ second step says "I'm Ion. What should I call you?", and the sign-in return page
 Not checked: the menu on a real Mac (the picture inside a menu item, the dark menu, the colored squares), the real model lists from
 OpenAI and OpenRouter (names, order, which ones a plan allows), and how each model answers in Korean or keeps to the rules in a long
 conversation.
+
+### 15.8 Adding a device with the judge button (2026-12-12)
+
+The team asked for a simpler way to add a new device that stays just as safe. Before this, a new device meant finding its MAC, writing it
+into `config.yaml`, writing it into `judge_config.h`, flashing the judge chip again and restarting. The team chose to add it with the judge
+box button: the chip finds the device in the air by itself, and a person presses the button to confirm. The Mac mini and the app only
+show what the chip reports.
+
+| | Change |
+| --- | --- |
+| Judge chip rules (v0.4) | `firmware/judge_core/judge_core.c`, `.h`: a 5 second hold starts adding (look for a MAC that is not on the list and joins our router after the hold, switch each free output off for 3 seconds to find the one it hangs on, then wait 60 seconds for a short press); a 10 second hold removes the one added device that has been silent for 60 seconds or more; 30 seconds or more does nothing. Refused while any device is cut, when the list is full (8), when two new devices joined at once, or when the chip has no storage. The added devices are kept in a sealed table in the chip's storage (NVS, encrypted on a locked board) and survive restarts; a damaged table is ignored. New serial lines `DEV`, `ENROLL`, `NEWDEV` and new events. The commands from the Mac mini are still only `CUT`, `REQ` and `STATUS` |
+| Board code | `judge_idf/main/judge_main.c` and `judge_sniffer_v3.ino`: save and load the table in NVS. `judge_config.h` section 5 (`JUDGE_ENROLL_*`) and an optional `JUDGE_AP_BSSID` |
+| Simulator | `firmware/host/judge_sim.c`: `!hold <ms>`, `!sta <mac> <B/s> <output> <boot ms>`, `!sta <mac> on|off`, `--table-file` (a file in place of NVS) |
+| Hub | `pi/companion/hub.py`: reads the `DEV` list after `HELLO`, follows `ENROLL` lines, publishes the list as `judge.devices` when it changes and every 5 seconds, and no longer warns about a mismatch for devices the chip added |
+| Every service | `pi/companion/enrolled.py` (new): checks the list's shape and adds the chip's devices to each service's own device list. The executive, the audit, the screen and the app gateway take `judge.devices` and rebuild their tables without a restart. The audit gets only the checked fields. A `devices:` entry in `config.yaml` with the same name wins; a MAC that config gives another name is skipped |
+| App | `appgate/static/app.js`, `i18n.js`, `app.css`: a "New devices" card on the Overview page with the steps (look, find the output, press to confirm, saved), the MAC and output found, the devices the chip has heard but does not know, and a hint when nothing is happening. The app has no button for any of it. `state.py` adds `enroll` and `strangers` to the snapshot, and each device row gets `enrolled` and `relay` |
+| Stand-in and demo | `FakeJudgeLink` in `judge_link.py` behaves like the simulator for all of this. The demo gained scene 5: a new device is plugged into relay 3 (output 4 on the box), the button is held, the chip finds it, the button is pressed, and the next round removes it again |
+
+Results:
+
+| What | Result |
+| --- | --- |
+| PC unit tests (`make -C firmware/host all test`) | Judge chip rules: 257 items passed (125 before). The new ones cover finding the output, watch only, every refusal, learning the router's address, removing, a damaged or clashing table, learning thresholds, button timing, and `NEWDEV` lines. Fake device: 79 passed. Memory error checking on |
+| `firmware/tools/sync_core.py --check` | The Arduino copies match |
+| New `pi/tests/test_enroll.py` | 12 passed: the new serial lines, the rules for adding to the device list, the config name winning, odd lists refused, a whole adding round through the simulator and through the stand-in (the app snapshot asks for the press, the executive can cut the new device, the button restores it, it survives a judge restart, removing it), refusal while a device is cut, a second process following the hub, and the stand-in and the simulator printing the same `ENROLL` lines |
+| Changed tests | `test_hub.py`, `test_serial_link.py` (version 0.4); `test_cli.py` (the demo now waits for scene 5 and checks that `dev_3fa2` was added on relay 3) |
+| All Python automated tests, Python 3.13.18 | 865 passed (about 5 minutes). The 36 router script tests ran after `dash` and `ssh-keygen` were installed in this container; the first full run skipped them for lack of those tools |
+| All Python automated tests, Python 3.11.18 | 865 passed (about 6 minutes), with the final code and documents |
+| ESP-IDF v5.5.6 builds | All four builds (unlocked, case log signing, locked, release) finish with no `warning:` line. `companion_judge.bin`: 675,920 bytes unlocked (666,912 before), 697,888 with signing, 724,992 locked and release (the same as before). Run in the Docker image `espressif/idf:v5.5.6` with a throwaway signing key that was deleted afterwards |
+| Page in headless Chrome | The card in every step (idle, finding the output, waiting for the press, saved, removing, removed), in Korean, while the demo ran scene 5. No console errors apart from the missing favicon. `macapp/previews/enroll_confirm_ko.png`, `macapp/previews/enroll_saved_ko.png` |
+
+Not checked (needs the real judge box): whether the chip really hears a new device's authentication, association and key exchange frames on
+our router's channel, whether a real camera or plug goes quiet within 3 seconds of losing power and joins again within 2 minutes, the
+button timing by hand, NVS on a locked board, and the Arduino IDE build. The judge chip has to be flashed once with v0.4.

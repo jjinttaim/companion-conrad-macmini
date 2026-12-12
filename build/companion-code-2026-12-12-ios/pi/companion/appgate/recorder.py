@@ -24,7 +24,8 @@ TICK_SEC = 2.5
 
 def device_rows(cfg: Config) -> list[dict]:
     return [{"name": d.name, "label": d.display, "kind": d.kind.value, "can_cut": d.can_cut,
-             "thresh_bps": int(d.thresh_bps)} for d in cfg.devices]
+             "thresh_bps": int(d.thresh_bps), "enrolled": bool(d.enrolled),
+             "relay": d.relay_channel if d.can_cut else -1} for d in list(cfg.devices)]
 
 
 class AppFeed(ScreenFeed):
@@ -61,6 +62,7 @@ class AppFeed(ScreenFeed):
         self.bus.subscribe("exec.findings", self._on_findings)
         self.bus.subscribe("exec.ai", self._on_ai_result)
         self.bus.subscribe("home.view", self._on_view)
+        self.bus.subscribe("judge.devices", self._on_devices)
         for topic, fn in (("user.say", s.on_user_say), ("exec.say", s.on_exec_say),
                           ("exec.intent", s.on_exec_intent), ("judge.stat", s.on_judge_stat),
                           ("judge.event", s.on_judge_event), ("judge.link", s.on_judge_link),
@@ -68,6 +70,11 @@ class AppFeed(ScreenFeed):
             self.bus.subscribe(topic, lambda t, p, fn=fn: fn(p))
         self._thread = threading.Thread(target=self._tick_loop, name="appgate-tick", daemon=True)
         self._thread.start()
+
+    def devices_changed(self) -> None:
+        """판사 칩 버튼으로 기기가 붙거나 빠졌다: 기록의 기기 표를 맞추고 앱에 설정 조각을 다시 보낸다."""
+        self.store.set_devices(device_rows(self.cfg))
+        super().devices_changed()
 
     # ---- AI 연결 ----
     @staticmethod

@@ -22,6 +22,7 @@ from typing import Callable, Optional
 from .bus import Bus, LocalBus
 from .caselog import CaseLog
 from .config import Config
+from .enrolled import apply_judge_devices
 from .judiciary.judge_link import JudgeEvent, JudgeLink
 from .judiciary.verify import HAVE_CRYPTO, ChainVerifier
 from .model import DeviceKind
@@ -32,6 +33,7 @@ _REASON = re.compile(r"[a-z0-9_]{1,32}")
 MIN_CMD_GAP_SEC = 1.0          # 같은 명령을 이보다 자주 보내면 버린다
 SNAPSHOT_MIN_GAP_SEC = 0.2
 SNAPSHOT_HEARTBEAT_SEC = 2.0
+DEVICES_HEARTBEAT_SEC = 5.0    # 늦게 켜진 서비스도 판사 칩의 기기 목록을 받게 이만큼마다 다시 내보낸다
 
 
 class Hub:
@@ -53,6 +55,10 @@ class Hub:
         self._mismatch_checked = False
         self._verifier: Optional[ChainVerifier] = None
         self._outbox: collections.deque = collections.deque(maxlen=64)   # 판사 칩에 보낼 명령 대기줄
+        # 판사 칩이 알려 준 기기 목록 (v0.4 의 DEV 줄). None 이면 아직 모름 (v0.3 판사 칩은 알려 주지 않는다)
+        self.judge_list: Optional[list[dict]] = None
+        self._dev_batch: Optional[dict] = None      # HELLO 뒤에 따라오는 DEV 줄 모으기 {"expect": n, "items": {}}
+        self._devices_pub_t = 0.0
         self._stop = threading.Event()
 
     # ------------------------------------------------------------------
@@ -111,6 +117,17 @@ class Hub:
                 self.bus.publish("judge.hello", p)
                 if ev.channel and ev.channel != self.cfg.network.wifi_channel:
                     self.state.warn("judge_channel_mismatch")
+                # 바로 뒤에 기기 수만큼 DEV 줄이 온다 (v0.4). 기기가 0 대면 빈 목록이 곧 답이다.
+                self._dev_batch = {"expect": ev.count, "items": {}} if ev.count > 0 else None
+                if ev.count == 0 and self._is_v04(ev.what):
+                    self._set_judge_list([])
+            elif ev.kind == "dev":
+                self._on_dev(ev)
+            elif ev.kind == "enroll":
+                self.caselog.judge_line(ev.raw)
+                self._on_enroll(ev)
+            elif ev.kind == "newdev":
+                self.state.on_judge_newdev({"mac": ev.mac, "what": ev.what})
             elif ev.kind == "sig":
                 self.caselog.judge_line(ev.raw)
                 self.state.judge["signed"] = True
@@ -127,6 +144,71 @@ class Hub:
                 self.state.on_judge_link(connected)
                 self.bus.publish("judge.link", {"connected": connected})
                 self.caselog.case("judge", "link", connected=connected)
+
+    # ---- 판사 칩의 기기 목록 (v0.4: 버튼으로 등록한 기기) ----
+    @staticmethod
+    def _is_v04(firmware: str) -> bool:
+        m = re.search(r"(\d+)\.(\d+)", firmware or "")
+        return bool(m) and (int(m.group(1)), int(m.group(2))) >= (0, 4)
+
+    @staticmethod
+    def _item(ev: JudgeEvent, origin: str) -> dict:
+        return {"name": ev.device, "kind": ev.device_kind, "mac": ev.mac, "relay": ev.relay,
+                "thresh": max(int(ev.thresh), 0), "origin": origin}
+
+    def _on_dev(self, ev: JudgeEvent) -> None:
+        item = self._item(ev, ev.what)
+        batch = self._dev_batch
+        if batch is not None and 0 <= ev.index < batch["expect"]:
+            batch["items"][ev.index] = item
+            if len(batch["items"]) >= batch["expect"]:
+                self._dev_batch = None
+                self._set_judge_list([batch["items"][i] for i in sorted(batch["items"])])
+            return
+        self._upsert(item)                  # 등록 직후 한 줄로 오는 DEV
+
+    def _upsert(self, item: dict) -> None:
+        items = [x for x in (self.judge_list or []) if x["name"] != item["name"] and x["mac"] != item["mac"]]
+        self._set_judge_list(items + [item])
+
+    def _on_enroll(self, ev: JudgeEvent) -> None:
+        if ev.what == "saved" and ev.device and ev.mac:
+            # 판사 칩은 saved, EVENT enrolled_by_button, DEV 순서로 알린다. 화면이 새 이름을 바로 부를 수 있게
+            # saved 에서 먼저 붙이고, 뒤따르는 DEV 줄이 칸과 기준을 그대로 다시 적는다.
+            self._upsert({"name": ev.device, "kind": "enrolled", "mac": ev.mac, "relay": ev.relay,
+                          "thresh": ev.thresh, "origin": "enrolled"})
+        elif ev.what == "removed" and ev.device and self.judge_list is not None:
+            self._set_judge_list([x for x in self.judge_list if x["name"] != ev.device])
+        elif ev.what == "learned" and ev.device and self.judge_list is not None:
+            self._set_judge_list([dict(x, thresh=ev.thresh, origin="enrolled") if x["name"] == ev.device else x
+                                  for x in self.judge_list])
+        if ev.what not in ("state",):
+            self.caselog.case("judge", "enroll", step=ev.what, device=ev.device or "-", mac=ev.mac or "-",
+                              relay=ev.relay, why=ev.args[0] if ev.what in ("failed", "refused", "remove_failed",
+                                                                             "remove_refused") and ev.args else "")
+        self.state.on_judge_enroll({"step": ev.what, "name": ev.device, "mac": ev.mac, "relay": ev.relay,
+                                    "args": list(ev.args)})
+
+    def _set_judge_list(self, items: list[dict]) -> None:
+        """판사 칩의 목록을 받았다: 내 설정에 붙이고, 상태와 버스의 이름표를 맞추고, 다른 서비스에 알린다."""
+        first = self.judge_list is None
+        self.judge_list = items
+        added, removed, changed = apply_judge_devices(self.cfg, items)
+        if added or removed or changed:
+            self.core.device_names = self.cfg.device_names     # 감사에게 갈 메시지의 이름 검사도 새 목록으로
+            self.state.sync_devices()
+            self.caselog.case("judge", "devices", added=",".join(added), removed=",".join(removed),
+                              changed=",".join(changed))
+            log.info("judge chip devices: added %s, removed %s, changed %s", added, removed, changed)
+            self._mismatch_checked = False                     # 목록이 바뀌었으니 한 번 더 맞춰 본다
+        if first or added or removed or changed:
+            self._publish_devices()
+
+    def _publish_devices(self) -> None:
+        if self.judge_list is None:
+            return
+        self._devices_pub_t = self.now()
+        self.bus.publish("judge.devices", {"devices": [dict(x) for x in self.judge_list]})
 
     def _on_pubkey(self, hex_xy: str) -> None:
         """처음 본 공개키를 적어 두고, 그 뒤로 다른 키가 오면 알립니다."""
@@ -230,12 +312,17 @@ class Hub:
     def _check_devices(self) -> None:
         """판사 칩이 아는 기기와 설정의 기기가 같은지 한 번 확인합니다 (이름 오타를 일찍 찾기 위해)."""
         expected = {d.name for d in self.cfg.devices if d.mac and d.kind != DeviceKind.ROUTER}
+        if self.judge_list is not None:
+            # v0.4: 판사 칩이 목록을 직접 알려 준다. 측정값(STAT)을 기다리지 않고 그 목록으로 맞춰 본다
+            self._seen_devices = {x["name"] for x in self.judge_list}
         if self._seen_devices and self._seen_devices != expected:
             self.state.warn("judge_device_mismatch")
             self.bus.publish("hub.notice", {
                 "code": "judge_device_mismatch",
                 "only_in_config": sorted(expected - self._seen_devices),
                 "only_on_judge": sorted(self._seen_devices - expected)})
+        elif self._seen_devices:
+            self.state.warn("judge_device_mismatch", False)
         self._mismatch_checked = True
 
     def tick(self) -> None:
@@ -245,6 +332,8 @@ class Hub:
             self.state.tick()
             if not self._mismatch_checked and self._seen_devices and now - self._started_at > 3.0:
                 self._check_devices()
+            if self.judge_list is not None and now - self._devices_pub_t >= DEVICES_HEARTBEAT_SEC:
+                self._publish_devices()
             changed = self.state.version != self._last_snapshot_v
             if (changed and now - self._last_snapshot_t >= SNAPSHOT_MIN_GAP_SEC) or \
                     now - self._last_snapshot_t >= SNAPSHOT_HEARTBEAT_SEC:

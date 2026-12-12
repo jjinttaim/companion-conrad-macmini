@@ -1,5 +1,5 @@
 /*
-  CompAnIon 판사 칩 핵심 로직 v0.3. 설명은 judge_core.h 맨 위에 있습니다.
+  CompAnIon 판사 칩 핵심 로직 v0.4. 설명은 judge_core.h 맨 위에 있습니다.
 
   읽는 순서 추천:
     eval_second()  1초마다 하는 판정 (가장 중요한 규칙)
@@ -7,6 +7,7 @@
     jc_on_serial_line()  Pi 가 보낼 수 있는 명령 (CUT, REQ, STATUS 뿐)
     jc_button_short()  사람의 승인과 복구
     hunt_*()  채널 바꾸기 공격 대응
+    enroll_*(), probe_*()  버튼으로 새 기기 등록하기 (v0.4)
 */
 #include "judge_core.h"
 
@@ -24,11 +25,24 @@
 #define JC_FOUND_MIN 3u           /* 다른 채널에서 이만큼 프레임이 보여야 "찾았다"고 봄 */
 #define JC_AWAY_QUIET_MS 2000u    /* 집 채널에서 이만큼 안 들린 기기만 다른 채널에서 찾는다 */
 #define JC_MIN_REQ_SHOW_MS 1000u  /* 승인 요청이 이만큼은 보인 뒤에야 버튼을 받음 */
-#define JC_LONG_PRESS_MS 2000u
 #define JC_DEBOUNCE_MS 50u
 #define JC_RELAY_FAULT_SEC 10     /* 끊은 뒤에도 이 시간 넘게 송신이 보이면 릴레이 고장 알림 */
 #define JC_MOVED_SHOW_SEC 60      /* 채널이 바뀐 뒤 경고 LED 를 켜 두는 시간 */
 #define JC_IGNORED_PER_SEC 3      /* 1초에 ignored_command 를 이만큼만 기록 */
+
+/* 버튼으로 새 기기 등록하기 (v0.4) */
+#define JC_STRANGER_FORGET_MS 600000u /* 10분 동안 안 들린 "모르는 기기"는 잊는다 */
+#define JC_NEWDEV_REFRESH_SEC 60      /* 아직 들리는 모르는 기기는 1분마다 다시 알린다 (Mac 쪽 카드 유지용) */
+#define JC_ENROLL_OLD_PICK_MS 30000u  /* 등록 모드 전부터 붙어 있던 기기 하나만 보이면, 이만큼 기다린 뒤 "감시만"으로 고른다 */
+#define JC_ENROLL_SETTLE_MS 5000u     /* 새로 접속한 기기를 본 뒤, 다른 기기도 함께 붙는지 기다리는 시간 */
+#define JC_ENROLL_CONFIRM_MS 60000u   /* 찾은 뒤 확인 버튼을 기다리는 시간 */
+#define JC_PROBE_CUT_MS 3000u         /* 칸 찾기: 빈 칸 하나를 끊어 두는 시간 */
+#define JC_PROBE_GRACE_MS 500u        /* 끊은 직후 이 시간 안에 들린 프레임은 세지 않는다 (릴레이가 떨어지는 시간) */
+#define JC_PROBE_JOIN_MS 120000u      /* 다시 켠 뒤 그 기기가 재접속하기를 기다리는 시간 */
+#define JC_REMOVE_ABSENT_MS 60000u    /* 이만큼 안 들린 등록 기기만 버튼으로 뺄 수 있다 */
+#define JC_LEARN_MIN_BPS 2000u        /* 배운 기준의 하한 */
+#define JC_LEARN_FACTOR 3u            /* 배운 기준 = 배우는 동안의 최댓값 x 3 (원래 기준보다 커지지는 않음) */
+#define JC_BSSID_VOTES 5u             /* 목록 기기가 같은 공유기로 이만큼 이어 보내면 그것을 우리 공유기로 삼는다 */
 
 static const char *const STATE_NAME[] = {"normal", "approved", "cut"};
 
@@ -48,6 +62,24 @@ static void unlock(jc_core_t *c) {
 }
 
 static bool mac_eq(const uint8_t *a, const uint8_t *b) { return memcmp(a, b, 6) == 0; }
+static bool mac_zero(const uint8_t *m) { return (m[0] | m[1] | m[2] | m[3] | m[4] | m[5]) == 0; }
+static bool mac_group(const uint8_t *m) { return (m[0] & 0x01u) != 0; } /* 여러 곳으로 가는 주소 (방송 등) */
+
+static void mac_str(char out[18], const uint8_t *m) {
+  snprintf(out, 18, "%02x:%02x:%02x:%02x:%02x:%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
+}
+
+static bool enroll_active(const jc_core_t *c) { return c->enroll.phase != JC_EN_IDLE; }
+
+/* 뒤쪽에 정의된 것들 */
+static uint32_t fnv1a(uint32_t h, const void *data, size_t len);
+static bool name_ok(const char *s);
+static void enroll_finish(jc_core_t *c, int keep_relay);
+static void enroll_commit(jc_core_t *c);
+static void remove_commit(jc_core_t *c);
+static void print_dev(jc_core_t *c, int i);
+static void print_strangers(jc_core_t *c);
+static void print_enroll_state(jc_core_t *c);
 
 static void out(jc_core_t *c, const char *line) {
   if (c->hal.write_line) c->hal.write_line(c->hal.ctx, line);
@@ -61,6 +93,7 @@ static void out(jc_core_t *c, const char *line) {
 
 static void outf(jc_core_t *c, const char *fmt, ...) JC_PRINTF(2, 3);
 static void eventf(jc_core_t *c, int dev, const char *fmt, ...) JC_PRINTF(3, 4);
+static void enrollf(jc_core_t *c, const char *fmt, ...) JC_PRINTF(2, 3);
 
 static void outf(jc_core_t *c, const char *fmt, ...) {
   char buf[JC_LINE_MAX];
@@ -109,12 +142,28 @@ static void sign_line(jc_core_t *c, const char *line) {
   out(c, buf);
 }
 
+/* 기록으로 남길 줄 (EVENT, ENROLL). 서명을 켜 두었으면 서명 사슬에 넣는다 */
+static void record(jc_core_t *c, const char *line) {
+  out(c, line);
+  if (c->cfg.sign_events && c->hal.sign) sign_line(c, line);
+}
+
 static void event(jc_core_t *c, int dev, const char *what) {
   char buf[JC_LINE_MAX];
   snprintf(buf, sizeof buf, "EVENT,%lu,%s,%s", (unsigned long)c->now_ms,
            dev >= 0 ? c->dev[dev].name : "-", what);
-  out(c, buf);
-  if (c->cfg.sign_events && c->hal.sign) sign_line(c, buf);
+  record(c, buf);
+}
+
+/* 등록과 빼기의 진행 상황: ENROLL,<ms>,<what>,... (Mac 화면이 이 줄로 카드를 그린다) */
+static void enrollf(jc_core_t *c, const char *fmt, ...) {
+  char what[JC_LINE_MAX - 24], buf[JC_LINE_MAX];
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(what, sizeof what, fmt, ap);
+  va_end(ap);
+  snprintf(buf, sizeof buf, "ENROLL,%lu,%s", (unsigned long)c->now_ms, what);
+  record(c, buf);
 }
 
 static void eventf(jc_core_t *c, int dev, const char *fmt, ...) {
@@ -140,6 +189,21 @@ static void save_persist(jc_core_t *c) {
 
 static void set_power(jc_core_t *c, int i, bool on) {
   if (c->dev[i].relay >= 0 && c->hal.relay_set) c->hal.relay_set(c->hal.ctx, c->dev[i].relay, on);
+}
+
+/* 기기 목록과 상관없이 칸 번호로 릴레이를 켜고 끈다 (빈 칸을 다룰 때) */
+static void relay_raw(jc_core_t *c, int r, bool on) {
+  if (r >= 0 && r < JC_RELAY_MAX && c->hal.relay_set) c->hal.relay_set(c->hal.ctx, r, on);
+}
+
+/* 목록 기기들이 쓰는 칸 */
+static uint8_t used_relays(const jc_core_t *c) {
+  uint8_t m = 0;
+  int i;
+  for (i = 0; i < c->n; i++) {
+    if (c->dev[i].relay >= 0) m = (uint8_t)(m | (1u << c->dev[i].relay));
+  }
+  return m;
 }
 
 static void set_radio(jc_core_t *c, uint8_t ch) {
@@ -183,6 +247,11 @@ static void do_cut(jc_core_t *c, int i, const char *why) {
   event(c, i, why);
   /* 끊긴 기기가 있는 동안 버튼은 "복구" 한 가지 뜻만 갖는다. 다른 기기의 승인 요청은 취소. */
   if (c->cfg.approve_scope == JC_SCOPE_SCOPED) cancel_pending(c, "approval_cancelled");
+  /* 등록이나 빼기도 그만둔다. 빈 칸은 다시 꺼진다 */
+  if (enroll_active(c)) {
+    enrollf(c, "aborted,device_cut");
+    enroll_finish(c, -1);
+  }
 }
 
 /* 규칙 위반을 처리한다. 릴레이가 없는 기기는 알리기만, 학습 모드에서는 기록만 한다. */
@@ -226,6 +295,17 @@ static void approve_one(jc_core_t *c, int i) {
 
 void jc_button_short(jc_core_t *c) {
   int i;
+  /* 등록 중이면 버튼은 등록의 "확인" 또는 "그만두기"다 */
+  switch (c->enroll.phase) {
+    case JC_EN_CONFIRM: enroll_commit(c); return;
+    case JC_EN_REMOVE_CONFIRM: remove_commit(c); return;
+    case JC_EN_SCAN:
+    case JC_EN_PROBE:
+      enrollf(c, "cancelled");
+      enroll_finish(c, -1);
+      return;
+    default: break;
+  }
   if (c->cfg.approve_scope == JC_SCOPE_ALL) {
     /* v0.2 방식: 전부 승인 */
     c->pending = -1;
@@ -255,6 +335,10 @@ void jc_button_short(jc_core_t *c) {
 /* 길게 누르면 모든 승인을 거둔다 (더 안전한 쪽). 끊긴 기기는 그대로 둔다. */
 void jc_button_long(jc_core_t *c) {
   int i;
+  if (enroll_active(c)) {
+    enrollf(c, "cancelled");
+    enroll_finish(c, -1);
+  }
   cancel_pending(c, "approval_cancelled");
   for (i = 0; i < c->n; i++) {
     if (c->rt[i].state == JC_ST_APPROVED) {
@@ -278,6 +362,8 @@ void jc_on_button_level(jc_core_t *c, bool pressed, uint32_t now_ms) {
       c->btn_long_fired = false;
     } else if (!c->btn_long_fired) {
       jc_button_short(c); /* 짧게 눌렀다 떼면 승인 */
+    } else {
+      jc_button_hold(c, (uint32_t)DT(now_ms, c->btn_down_ms)); /* 5초, 10초 누른 뒤 뗐다 */
     }
   }
   if (c->btn_stable && !c->btn_long_fired &&
@@ -308,6 +394,11 @@ int jc_find_device(const jc_core_t *c, const char *name) {
 
 static void handle_req(jc_core_t *c, int i) {
   jc_dev_rt_t *rt = &c->rt[i];
+  if (enroll_active(c)) {
+    /* 등록하는 동안 버튼은 등록 확인용이다. 승인 요청과 섞이지 않게 받지 않는다 */
+    event(c, i, "req_busy");
+    return;
+  }
   if (c->cfg.approve_scope == JC_SCOPE_SCOPED) {
     /* 버튼의 뜻이 하나로 정해지도록, 다른 요청이 떠 있거나 끊긴 기기가 있으면 받지 않는다.
        같은 기기의 재요청도 대기 시간을 늘리지 않는다 (LED 를 계속 깜빡이게 해서
@@ -389,8 +480,11 @@ void jc_on_serial_line(jc_core_t *c, const char *line, uint32_t now_ms) {
   }
   if (strcmp(buf, "STATUS") == 0 && arg == NULL) {
     print_hello(c);
+    for (i = 0; i < c->n; i++) print_dev(c, i);
     for (i = 0; i < c->n; i++) event(c, i, STATE_NAME[c->rt[i].state]);
     print_radio(c);
+    print_strangers(c);
+    print_enroll_state(c);
     return;
   }
 
@@ -414,6 +508,82 @@ static int find_mac(const jc_core_t *c, const uint8_t *mac) {
   return -1;
 }
 
+/* 우리 공유기 주소. 설정(ap_bssid)이 우선이고, 비어 있으면 배운 주소. 모르면 false.
+   와이파이 콜백 안이나 잠금 안에서 부른다. */
+static bool home_bssid(const jc_core_t *c, uint8_t out_mac[6]) {
+  if (!mac_zero(c->cfg.ap_bssid)) {
+    memcpy(out_mac, c->cfg.ap_bssid, 6);
+    return true;
+  }
+  if (c->bssid_learned) {
+    memcpy(out_mac, c->learned_bssid, 6);
+    return true;
+  }
+  return false;
+}
+
+/* 목록 기기가 공유기로 보내는 프레임(To DS)의 받는 쪽 주소를 세어, 같은 주소가 5번 이어지면
+   그것을 우리 공유기로 삼는다. 설정에 ap_bssid 가 있으면 그것만 믿는다. 잠금 안에서 부른다. */
+static void learn_bssid(jc_core_t *c, const uint8_t *a1) {
+  if (c->bssid_learned || !mac_zero(c->cfg.ap_bssid) || mac_group(a1)) return;
+  if (c->bssid_votes > 0 && mac_eq(a1, c->bssid_vote)) {
+    if (++c->bssid_votes >= JC_BSSID_VOTES) {
+      memcpy(c->learned_bssid, a1, 6);
+      c->bssid_learned = true;
+    }
+  } else {
+    memcpy(c->bssid_vote, a1, 6);
+    c->bssid_votes = 1;
+  }
+}
+
+/* 와이파이에 막 접속하는 중의 열쇠 교환(EAPOL) 프레임인가. 접속 과정의 프레임은 아직 암호화되지 않는다 */
+static bool is_eapol(const uint8_t *f, uint16_t cap_len, uint8_t subtype, uint8_t fc1) {
+  static const uint8_t LLC_EAPOL[8] = {0xAA, 0xAA, 0x03, 0x00, 0x00, 0x00, 0x88, 0x8E};
+  uint32_t h = (subtype & 0x08u) ? 26u : 24u; /* QoS 데이터는 2바이트 더 */
+  if ((fc1 & 0x40u) != 0) return false;       /* 암호화된 프레임 */
+  if ((subtype & 0x08u) && (fc1 & 0x80u)) h += 4u; /* HT Control */
+  if (h + 8u > cap_len) return false;
+  return memcmp(f + h, LLC_EAPOL, sizeof LLC_EAPOL) == 0;
+}
+
+/* 우리 공유기와 통신하는, 목록에 없는 기기를 기억한다. join = 접속하는 순간의 프레임. 잠금 안에서 부른다. */
+static void stranger_note(jc_core_t *c, const uint8_t *mac, bool join) {
+  jc_stranger_t *s = NULL, *oldest = NULL;
+  int k;
+  for (k = 0; k < JC_MAX_STRANGERS; k++) {
+    if (c->strangers[k].used && mac_eq(c->strangers[k].mac, mac)) {
+      s = &c->strangers[k];
+      break;
+    }
+  }
+  if (s == NULL) {
+    for (k = 0; k < JC_MAX_STRANGERS; k++) {
+      jc_stranger_t *t = &c->strangers[k];
+      if (!t->used) {
+        s = t;
+        break;
+      }
+      if (enroll_active(c) && c->enroll.cand == k) continue; /* 지금 등록하려는 기기는 밀어내지 않는다 */
+      if (oldest == NULL || DT(oldest->last_ms, t->last_ms) > 0) oldest = t;
+    }
+    if (s == NULL) s = oldest;
+    if (s == NULL) return;
+    memset(s, 0, sizeof *s);
+    memcpy(s->mac, mac, 6);
+    s->used = true;
+    s->first_ms = c->now_ms;
+  }
+  s->last_ms = c->now_ms;
+  if (join) {
+    s->joined = true;
+    s->join_ms = c->now_ms;
+    if (s->win_joins < 0xFF) s->win_joins++;
+  } else if (s->win_frames < 0xFFFF) {
+    s->win_frames++;
+  }
+}
+
 void jc_on_raw_frame(jc_core_t *c, const uint8_t *f, uint16_t cap_len, uint16_t sig_len,
                      int8_t rssi, bool aggregated, bool wide40, uint8_t rx_channel) {
   uint8_t tuned, fc0, fc1, type, subtype;
@@ -434,15 +604,26 @@ void jc_on_raw_frame(jc_core_t *c, const uint8_t *f, uint16_t cap_len, uint16_t 
        그래야 기기가 공유기를 거치지 않고 직접 내보내는 길도 같이 잡힌다. */
     const uint8_t *a1 = f + 4, *a2 = f + 10;
     const bool to_ds = (fc1 & 0x01) != 0, from_ds = (fc1 & 0x02) != 0;
-    const int i = find_mac(c, a2);
+    const bool uplink = to_ds && !from_ds && tuned == c->home_ch;
     bool foreign = false, to_home = false;
-    if (i < 0) return;
+    int i;
     if (c->cfg.ap_watch && to_ds && !from_ds) {
       /* To DS 프레임의 addr1 은 상대 공유기(BSSID). 우리 공유기가 아니면 "남의 공유기" */
       to_home = mac_eq(a1, c->cfg.ap_bssid);
       foreign = !to_home;
     }
     lock(c);
+    i = find_mac(c, a2); /* 등록과 빼기로 목록이 바뀔 수 있어서 잠금 안에서 찾는다 */
+    if (i < 0) {
+      /* 목록에 없는 기기. 우리 공유기로 보내는 것만 기억한다 (이웃집 공유기의 기기는 무시) */
+      uint8_t bssid[6];
+      if (uplink && !mac_group(a2) && home_bssid(c, bssid) && mac_eq(a1, bssid) && !mac_eq(a2, bssid)) {
+        stranger_note(c, a2, is_eapol(f, cap_len, subtype, fc1));
+      }
+      unlock(c);
+      return;
+    }
+    if (uplink) learn_bssid(c, a1);
     if (tuned == c->home_ch) {
       c->rt[i].acc_bytes += sig_len;
       c->rt[i].acc_frames += 1;
@@ -456,6 +637,20 @@ void jc_on_raw_frame(jc_core_t *c, const uint8_t *f, uint16_t cap_len, uint16_t 
       if (c->hunt.dev_frames[i] < 0xFFFF) c->hunt.dev_frames[i]++;
       if (foreign && c->hunt.dev_foreign[i] < 0xFFFF) c->hunt.dev_foreign[i]++;
       if (to_home && c->hunt.home_bssid_frames < 0xFFFF) c->hunt.home_bssid_frames++;
+    }
+    unlock(c);
+    return;
+  }
+
+  if (type == 0 && (subtype == 0 || subtype == 2 || subtype == 11)) {
+    /* 연결 요청(0), 재연결 요청(2), 인증(11): 기기가 우리 와이파이에 막 붙으려는 순간.
+       addr1 = 받는 쪽(공유기), addr2 = 보낸 기기 */
+    const uint8_t *a1 = f + 4, *a2 = f + 10;
+    uint8_t bssid[6];
+    if (tuned != c->home_ch || mac_group(a2)) return;
+    lock(c);
+    if (home_bssid(c, bssid) && mac_eq(a1, bssid) && !mac_eq(a2, bssid) && find_mac(c, a2) < 0) {
+      stranger_note(c, a2, true);
     }
     unlock(c);
     return;
@@ -509,6 +704,7 @@ void jc_on_raw_frame(jc_core_t *c, const uint8_t *f, uint16_t cap_len, uint16_t 
 static bool need_hunt(const jc_core_t *c) {
   int i;
   if (!c->cfg.hunt_enabled) return false;
+  if (enroll_active(c)) return false; /* 등록하는 동안은 집 채널에 머문다 (새 기기는 집 채널에서 붙는다) */
   if (c->cfg.ap_watch && c->ap_lost) return true;
   for (i = 0; i < c->n; i++) {
     if (c->rt[i].silent && !c->rt[i].hunt_done) return true;
@@ -764,8 +960,19 @@ static void update_leds(jc_core_t *c) {
     if (st == JC_ST_APPROVED) approved = true;
     set_led(c, JC_LED_DEVICE(i), m);
   }
-  /* 버튼 LED: 빠르게 = 차단됨(누르면 복구), 느리게 = 승인 대기, 켜짐 = 승인 중 */
-  if (cut) set_led(c, JC_LED_BUTTON, JC_LED_FAST);
+  /* 버튼 LED: 빠르게 = 차단됨(누르면 복구), 느리게 = 승인 대기, 켜짐 = 승인 중.
+     누르고 있는 동안: 5초가 넘으면 느리게(떼면 등록), 10초가 넘으면 빠르게(떼면 빼기), 30초가 넘으면 꺼짐.
+     등록 중: 느리게 = 찾는 중, 빠르게 = 찾았다(짧게 누르면 저장) */
+  if (c->btn_stable && DT(c->now_ms, c->btn_down_ms) >= (int32_t)JC_HOLD_ENROLL_MS) {
+    const int32_t held = DT(c->now_ms, c->btn_down_ms);
+    set_led(c, JC_LED_BUTTON, held >= (int32_t)JC_HOLD_MAX_MS     ? JC_LED_OFF
+                              : held >= (int32_t)JC_HOLD_REMOVE_MS ? JC_LED_FAST
+                                                                   : JC_LED_SLOW);
+  } else if (c->enroll.phase == JC_EN_SCAN || c->enroll.phase == JC_EN_PROBE) {
+    set_led(c, JC_LED_BUTTON, JC_LED_SLOW);
+  } else if (c->enroll.phase == JC_EN_CONFIRM || c->enroll.phase == JC_EN_REMOVE_CONFIRM) {
+    set_led(c, JC_LED_BUTTON, JC_LED_FAST);
+  } else if (cut) set_led(c, JC_LED_BUTTON, JC_LED_FAST);
   else if (c->pending >= 0) set_led(c, JC_LED_BUTTON, JC_LED_SLOW);
   else set_led(c, JC_LED_BUTTON, approved ? JC_LED_ON : JC_LED_OFF);
 
@@ -775,6 +982,560 @@ static void update_leds(jc_core_t *c) {
   }
   set_led(c, JC_LED_ALERT, alert ? JC_LED_ON : JC_LED_OFF);
   c->led_valid = true;
+}
+
+/* ------------------------------------------------------------------ */
+/* 버튼으로 새 기기 등록하기 (v0.4)                                    */
+/*                                                                    */
+/* 판사는 Mac 이 알려 주는 MAC 주소를 믿지 않는다. 버튼을 5초 누르면:    */
+/*   1. 빈 릴레이 칸(목록 기기가 쓰지 않는 칸)의 전원을 켠다.            */
+/*      빈 칸은 평소 꺼져 있으므로, 거기 꽂힌 기기는 지금 처음 켜진다.   */
+/*   2. 우리 공유기로 "새로 접속하는"(인증, 연결 요청, 열쇠 교환) 목록 밖  */
+/*      기기를 전파에서 직접 찾는다. 두 대 이상이면 헷갈리니 그만둔다.   */
+/*   3. 빈 칸을 하나씩 3초 끊어 본다. 끊긴 동안 조용하고, 다시 켜자 새로  */
+/*      접속하면 그 칸이다. 어느 칸도 아니면 "감시만" (전원은 못 끊음).   */
+/*   4. 버튼 LED 가 빠르게 깜빡이면 짧게 한 번 더 눌러 확인 → 칩 안       */
+/*      저장소에 적는다. 확인하지 않으면 아무것도 바뀌지 않는다.          */
+/* 10초 누르면: 지금 전파에 없는(1분 넘게 안 들린) 등록 기기가 딱 하나일  */
+/* 때만 그 기기를 고르고, 짧게 한 번 더 눌러야 뺀다. 펌웨어에 적은 기기는  */
+/* 버튼으로 뺄 수 없다. Pi 의 명령은 그대로 CUT, REQ, STATUS 뿐이다.      */
+/* ------------------------------------------------------------------ */
+
+const char *jc_enroll_phase_name(jc_en_phase_t p) {
+  static const char *const N[] = {"idle", "scan", "probe", "confirm", "remove_confirm"};
+  return ((unsigned)p <= (unsigned)JC_EN_REMOVE_CONFIRM) ? N[p] : "?";
+}
+
+static uint32_t table_sum(const jc_table_t *t) {
+  return fnv1a(2166136261u, t, offsetof(jc_table_t, check));
+}
+
+/* 목록이 바뀌었는지 알아보는 값 (이름, MAC, 칸). 펌웨어 목록만 있으면 v0.3 과 같은 값이 나온다 */
+static uint32_t list_hash(const jc_core_t *c) {
+  uint32_t h = 2166136261u;
+  int i;
+  for (i = 0; i < c->n; i++) {
+    const jc_device_cfg_t *d = &c->dev[i];
+    h = fnv1a(h, d->name, strlen(d->name));
+    h = fnv1a(h, d->mac, 6);
+    h = fnv1a(h, &d->relay, 1);
+  }
+  return h;
+}
+
+/* 등록 목록(table)을 기기 목록(devtab)의 펌웨어 목록 뒤에 펼친다. 잠금 안에서 부른다 */
+static void table_to_devtab(jc_core_t *c) {
+  int k;
+  for (k = 0; k < c->table.count; k++) {
+    const jc_enrolled_t *e = &c->table.dev[k];
+    jc_device_cfg_t *d = &c->devtab[c->n_factory + k];
+    d->name = e->name;
+    d->kind = "enrolled";
+    memcpy(d->mac, e->mac, 6);
+    d->relay = e->relay;
+    d->thresh_bps = e->thresh_bps;
+    d->sustain_sec = e->sustain_sec;
+    d->silent_sec = e->silent_sec;
+  }
+  c->n = (uint8_t)(c->n_factory + c->table.count);
+}
+
+/* 봉인해서 칩 안 저장소에 적는다. 성공하면 true */
+static bool table_store(jc_core_t *c, jc_table_t *t) {
+  t->magic = JC_TABLE_MAGIC;
+  t->check = table_sum(t);
+  return c->hal.table_save != NULL && c->hal.table_save(c->hal.ctx, t);
+}
+
+/* DEV,<ms>,<번호>,<이름>,<종류>,<MAC>,<칸>,<기준>,<factory|enrolled|learning> */
+static void print_dev(jc_core_t *c, int i) {
+  const jc_device_cfg_t *d = &c->dev[i];
+  const char *origin = "factory";
+  char m[18];
+  if (i >= c->n_factory) origin = c->table.dev[i - c->n_factory].learning ? "learning" : "enrolled";
+  mac_str(m, d->mac);
+  outf(c, "DEV,%lu,%d,%s,%s,%s,%d,%lu,%s", (unsigned long)c->now_ms, i, d->name, d->kind, m,
+       (int)d->relay, (unsigned long)d->thresh_bps, origin);
+}
+
+/* NEWDEV,<ms>,<MAC>,seen: 우리 와이파이에 붙은 목록 밖 기기 (Mac 앱의 "새 기기를 찾았어요" 카드) */
+static void print_strangers(jc_core_t *c) {
+  uint8_t macs[JC_MAX_STRANGERS][6];
+  char m[18];
+  int k, cnt = 0;
+  lock(c);
+  for (k = 0; k < JC_MAX_STRANGERS; k++) {
+    if (c->strangers[k].used && c->strangers[k].reported) memcpy(macs[cnt++], c->strangers[k].mac, 6);
+  }
+  unlock(c);
+  for (k = 0; k < cnt; k++) {
+    mac_str(m, macs[k]);
+    outf(c, "NEWDEV,%lu,%s,seen", (unsigned long)c->now_ms, m);
+  }
+}
+
+/* ENROLL,<ms>,state,<단계>,<MAC|->,<칸>. STATUS 에 대한 답 (기록이 아니라 서명하지 않는다) */
+static void print_enroll_state(jc_core_t *c) {
+  const jc_enroll_t *e = &c->enroll;
+  char m[18] = "-";
+  int relay = -1;
+  if (e->phase == JC_EN_REMOVE_CONFIRM && e->remove_dev >= 0 && e->remove_dev < c->n) {
+    mac_str(m, c->dev[e->remove_dev].mac);
+    relay = c->dev[e->remove_dev].relay;
+  } else if ((e->phase == JC_EN_PROBE || e->phase == JC_EN_CONFIRM) && e->cand >= 0) {
+    mac_str(m, c->strangers[e->cand].mac);
+    relay = e->phase == JC_EN_PROBE ? e->probe_relay : e->relay;
+  }
+  outf(c, "ENROLL,%lu,state,%s,%s,%d", (unsigned long)c->now_ms, jc_enroll_phase_name(e->phase), m, relay);
+}
+
+static void enroll_reset(jc_core_t *c) {
+  memset(&c->enroll, 0, sizeof c->enroll);
+  c->enroll.phase = JC_EN_IDLE;
+  c->enroll.cand = -1;
+  c->enroll.relay = -1;
+  c->enroll.remove_dev = -1;
+  c->enroll.probe_relay = -1;
+}
+
+/* 등록 모드를 끝낸다. 켜 두었던 빈 칸은 다시 끈다 (keep_relay 는 방금 등록한 기기의 칸) */
+static void enroll_finish(jc_core_t *c, int keep_relay) {
+  const uint8_t used = used_relays(c);
+  int r;
+  for (r = 0; r < JC_RELAY_MAX; r++) {
+    if ((c->enroll.free_mask & (1u << r)) && r != keep_relay && !(used & (1u << r))) relay_raw(c, r, false);
+  }
+  enroll_reset(c);
+}
+
+static void enroll_fail(jc_core_t *c, const char *why) {
+  enrollf(c, "failed,%s", why);
+  enroll_finish(c, -1);
+}
+
+static void enroll_begin(jc_core_t *c) {
+  uint8_t bssid[6];
+  bool known;
+  int r;
+  if (!c->cfg.enroll_enabled) { enrollf(c, "refused,off"); return; }
+  if (c->hal.table_save == NULL) { enrollf(c, "refused,no_storage"); return; }
+  if (enroll_active(c)) { enrollf(c, "refused,busy"); return; }
+  if (any_cut(c)) { enrollf(c, "refused,device_cut"); return; } /* 끊긴 기기가 있으면 버튼은 복구 한 가지 뜻 */
+  if (c->n >= JC_MAX_DEVICES) { enrollf(c, "refused,full"); return; }
+  lock(c);
+  known = home_bssid(c, bssid);
+  unlock(c);
+  if (!known) { enrollf(c, "refused,network_unknown"); return; } /* 이웃집 기기와 구분할 수 없다 */
+  if (c->hunt.phase != JC_HUNT_IDLE) {
+    c->hunt.phase = JC_HUNT_IDLE;
+    if (c->radio_ch != c->home_ch) set_radio(c, c->home_ch);
+    event(c, -1, "hunt_paused_for_enroll");
+  }
+  enroll_reset(c);
+  c->enroll.phase = JC_EN_SCAN;
+  c->enroll.start_ms = c->now_ms;
+  c->enroll.scan_end_ms = c->now_ms + (uint32_t)c->cfg.enroll_scan_sec * 1000u;
+  c->enroll.until_ms = c->enroll.scan_end_ms;
+  c->enroll.free_mask = (uint8_t)(c->cfg.relay_mask & (uint8_t)~used_relays(c));
+  for (r = 0; r < JC_RELAY_MAX; r++) {
+    if (c->enroll.free_mask & (1u << r)) relay_raw(c, r, true);
+  }
+  enrollf(c, "scan,%u,%u", (unsigned)c->enroll.free_mask, (unsigned)c->cfg.enroll_scan_sec);
+}
+
+static void enroll_confirm(jc_core_t *c, int relay) {
+  jc_enroll_t *e = &c->enroll;
+  char m[18];
+  e->phase = JC_EN_CONFIRM;
+  e->relay = (int8_t)relay;
+  e->probe_relay = -1;
+  e->until_ms = c->now_ms + JC_ENROLL_CONFIRM_MS;
+  /* 이미 붙어 있던 기기를 고른 경우: 등록 모드가 끝날 때까지 새 기기가 오면 그쪽으로 바꾼다 */
+  if (e->from_old && DT(e->scan_end_ms, e->until_ms) > 0) e->until_ms = e->scan_end_ms;
+  mac_str(m, c->strangers[e->cand].mac);
+  enrollf(c, "confirm,%s,%d", m, relay);
+}
+
+static void probe_reset_window(jc_core_t *c) {
+  jc_stranger_t *s = &c->strangers[c->enroll.cand];
+  lock(c);
+  s->win_frames = 0;
+  s->win_joins = 0;
+  unlock(c);
+}
+
+/* 아직 시험하지 않은 빈 칸 하나를 끊는다. 남은 칸이 없으면 "감시만" */
+static void probe_next(jc_core_t *c) {
+  jc_enroll_t *e = &c->enroll;
+  int r;
+  for (r = 0; r < JC_RELAY_MAX; r++) {
+    if (e->todo_mask & (1u << r)) break;
+  }
+  if (r >= JC_RELAY_MAX) {
+    enroll_confirm(c, -1);
+    return;
+  }
+  e->todo_mask = (uint8_t)(e->todo_mask & ~(1u << r));
+  e->probe_relay = (int8_t)r;
+  e->probe_step = 0;
+  e->probe_mark_ms = c->now_ms;
+  e->grace_cleared = false;
+  probe_reset_window(c);
+  relay_raw(c, r, false);
+  enrollf(c, "probe,%d", r);
+}
+
+static void enroll_pick(jc_core_t *c, int k, bool from_old) {
+  jc_enroll_t *e = &c->enroll;
+  char m[18];
+  e->cand = (int8_t)k;
+  e->from_old = from_old;
+  mac_str(m, c->strangers[k].mac);
+  if (!from_old && e->free_mask != 0) {
+    e->phase = JC_EN_PROBE;
+    e->todo_mask = e->free_mask;
+    enrollf(c, "found,%s,probing", m);
+    probe_next(c);
+    return;
+  }
+  enrollf(c, "found,%s,%s", m, from_old ? "already_connected" : "no_free_port");
+  enroll_confirm(c, -1);
+}
+
+/* 등록 모드 뒤에 새로 접속한 기기를 찾는다 */
+static void enroll_scan_step(jc_core_t *c) {
+  jc_enroll_t *e = &c->enroll;
+  int k, n_new = 0, n_old = 0, new_k = -1, old_k = -1;
+  lock(c);
+  for (k = 0; k < JC_MAX_STRANGERS; k++) {
+    const jc_stranger_t *s = &c->strangers[k];
+    if (!s->used) continue;
+    if (s->joined && DT(s->join_ms, e->start_ms) >= 0) {
+      n_new++; /* 빈 칸 전원을 켠 뒤에 접속했다 */
+      new_k = k;
+    } else if (DT(s->last_ms, e->start_ms) >= 0) {
+      n_old++; /* 전부터 붙어 있었고 지금도 말한다: 빈 칸에 꽂힌 기기일 수 없다 */
+      old_k = k;
+    }
+  }
+  unlock(c);
+  if (n_new > 0) {
+    if (!e->seen_new) {
+      e->seen_new = true;
+      e->first_new_ms = c->now_ms;
+    }
+    if (DT(c->now_ms, e->first_new_ms) < (int32_t)JC_ENROLL_SETTLE_MS) return;
+    if (n_new > 1) {
+      enroll_fail(c, "ambiguous"); /* 두 대 이상이 동시에 붙었다. 한 대씩 해야 한다 */
+      return;
+    }
+    enroll_pick(c, new_k, false);
+    return;
+  }
+  if (e->phase != JC_EN_SCAN) return;
+  if (n_old == 1 && DT(c->now_ms, e->start_ms) >= (int32_t)JC_ENROLL_OLD_PICK_MS) {
+    enroll_pick(c, old_k, true);
+    return;
+  }
+  if (DT(c->now_ms, e->scan_end_ms) >= 0) enroll_fail(c, n_old > 1 ? "ambiguous" : "no_new_device");
+}
+
+/* 칸 찾기. 0단계: 칸을 끊어 둔 동안 그 기기가 조용한가. 1단계: 다시 켠 뒤 새로 접속하는가 */
+static void probe_step_run(jc_core_t *c) {
+  jc_enroll_t *e = &c->enroll;
+  const jc_stranger_t *s = &c->strangers[e->cand];
+  uint16_t frames;
+  uint8_t joins;
+  bool used;
+  lock(c);
+  used = s->used;
+  frames = s->win_frames;
+  joins = s->win_joins;
+  unlock(c);
+  if (!used) {
+    enroll_fail(c, "device_lost");
+    return;
+  }
+  if (e->probe_step == 0) {
+    if (!e->grace_cleared) {
+      if (DT(c->now_ms, e->probe_mark_ms) >= (int32_t)JC_PROBE_GRACE_MS) {
+        probe_reset_window(c);
+        e->grace_cleared = true;
+      }
+      return;
+    }
+    if (frames > 0 || joins > 0) {
+      relay_raw(c, e->probe_relay, true); /* 끊었는데도 말한다: 이 칸이 아니다 */
+      probe_next(c);
+      return;
+    }
+    if (DT(c->now_ms, e->probe_mark_ms) >= (int32_t)JC_PROBE_CUT_MS) {
+      relay_raw(c, e->probe_relay, true); /* 조용했다. 다시 켜고 새로 접속하는지 본다 */
+      e->probe_step = 1;
+      e->probe_mark_ms = c->now_ms;
+      probe_reset_window(c);
+    }
+    return;
+  }
+  if (joins > 0) {
+    enroll_confirm(c, e->probe_relay); /* 전원이 돌아오자 처음부터 다시 접속했다: 이 칸이다 */
+    return;
+  }
+  /* 다시 접속하지 않고 그냥 말한다(꺼진 적 없음), 또는 끝내 오지 않았다: 다음 칸 */
+  if (frames > 0 || DT(c->now_ms, e->probe_mark_ms) >= (int32_t)JC_PROBE_JOIN_MS) probe_next(c);
+}
+
+static void make_name(const jc_core_t *c, const uint8_t *mac, char out_name[JC_NAME_MAX]) {
+  int k;
+  snprintf(out_name, JC_NAME_MAX, "dev_%02x%02x", mac[4], mac[5]);
+  if (jc_find_device(c, out_name) < 0) return;
+  snprintf(out_name, JC_NAME_MAX, "dev_%02x%02x%02x", mac[3], mac[4], mac[5]);
+  if (jc_find_device(c, out_name) < 0) return;
+  for (k = 2; k < 10; k++) {
+    snprintf(out_name, JC_NAME_MAX, "dev_%02x%02x_%c", mac[4], mac[5], (char)('0' + k));
+    if (jc_find_device(c, out_name) < 0) return;
+  }
+}
+
+/* 확인 버튼: 칩 안 저장소에 적고 목록 뒤에 붙인다 */
+static void enroll_commit(jc_core_t *c) {
+  jc_enroll_t *e = &c->enroll;
+  const int i = c->n;
+  const int relay = e->relay;
+  jc_table_t t = c->table;
+  jc_enrolled_t *ne;
+  uint8_t mac[6];
+  char m[18];
+  if (e->cand < 0) {
+    enroll_fail(c, "no_device");
+    return;
+  }
+  memcpy(mac, c->strangers[e->cand].mac, 6);
+  if (c->n >= JC_MAX_DEVICES || t.count >= JC_MAX_DEVICES) {
+    enroll_fail(c, "full");
+    return;
+  }
+  ne = &t.dev[t.count];
+  memset(ne, 0, sizeof *ne);
+  memcpy(ne->mac, mac, 6);
+  ne->relay = (int8_t)relay;
+  ne->sustain_sec = c->cfg.enroll_sustain_sec;
+  ne->thresh_bps = c->cfg.enroll_thresh_bps;
+  ne->silent_sec = 0; /* 침묵 규칙과 채널 훑기는 펌웨어에 적은 기기로 한다 */
+  ne->learning = c->cfg.enroll_learn_sec > 0 ? 1 : 0;
+  make_name(c, mac, ne->name);
+  t.count++;
+  if (!table_store(c, &t)) {
+    enroll_fail(c, "save_failed"); /* 저장이 안 되면 아무것도 바꾸지 않는다 */
+    return;
+  }
+
+  lock(c);
+  c->table = t;
+  table_to_devtab(c);
+  memset(&c->rt[i], 0, sizeof c->rt[i]);
+  c->rt[i].state = JC_ST_NORMAL;
+  c->rt[i].last_seen_ms = c->now_ms;
+  c->rt[i].ever_seen = true;
+  c->rt[i].grace_until_ms = c->now_ms + (uint32_t)c->cfg.boot_grace_sec * 1000u;
+  c->learn_peak[i] = 0;
+  c->learn_secs[i] = 0;
+  memset(&c->strangers[e->cand], 0, sizeof c->strangers[0]);
+  unlock(c);
+
+  c->table_hash = list_hash(c);
+  save_persist(c);
+  if (relay >= 0) relay_raw(c, relay, true);
+  c->led_valid = false;
+  mac_str(m, mac);
+  enrollf(c, "saved,%s,%s,%d,%lu", c->dev[i].name, m, relay, (unsigned long)c->dev[i].thresh_bps);
+  event(c, i, "enrolled_by_button");
+  print_dev(c, i);
+  enroll_finish(c, relay);
+}
+
+static void remove_begin(jc_core_t *c) {
+  jc_enroll_t *e = &c->enroll;
+  int i, found = -1, cnt = 0;
+  char m[18];
+  if (!c->cfg.enroll_enabled) { enrollf(c, "remove_refused,off"); return; }
+  if (c->hal.table_save == NULL) { enrollf(c, "remove_refused,no_storage"); return; }
+  if (enroll_active(c)) { enrollf(c, "remove_refused,busy"); return; }
+  if (any_cut(c)) { enrollf(c, "remove_refused,device_cut"); return; }
+  if (c->n <= c->n_factory) { enrollf(c, "remove_failed,none_enrolled"); return; }
+  for (i = c->n_factory; i < c->n; i++) {
+    const jc_dev_rt_t *rt = &c->rt[i];
+    if (rt->state != JC_ST_NORMAL) continue;
+    if (DT(c->now_ms, rt->last_seen_ms) < (int32_t)JC_REMOVE_ABSENT_MS) continue; /* 지금 있는 기기는 못 뺀다 */
+    found = i;
+    cnt++;
+  }
+  if (cnt == 0) { enrollf(c, "remove_failed,none_absent"); return; }
+  if (cnt > 1) { enrollf(c, "remove_failed,ambiguous"); return; } /* 어느 것을 뺄지 사람이 고를 수 없다 */
+  enroll_reset(c);
+  e->phase = JC_EN_REMOVE_CONFIRM;
+  e->remove_dev = (int8_t)found;
+  e->start_ms = c->now_ms;
+  e->until_ms = c->now_ms + JC_ENROLL_CONFIRM_MS;
+  mac_str(m, c->dev[found].mac);
+  enrollf(c, "remove_confirm,%s,%s,%d", c->dev[found].name, m, (int)c->dev[found].relay);
+}
+
+/* 확인 버튼: 저장소와 목록에서 뺀다. 그 칸은 빈 칸이 되어 꺼진다 */
+static void remove_commit(jc_core_t *c) {
+  const int i = c->enroll.remove_dev;
+  jc_table_t t = c->table;
+  char name[JC_NAME_MAX], m[18];
+  int8_t relay;
+  int j, k;
+  if (i < c->n_factory || i >= c->n) {
+    enroll_finish(c, -1);
+    return;
+  }
+  k = i - c->n_factory;
+  for (j = k; j + 1 < t.count; j++) t.dev[j] = t.dev[j + 1];
+  t.count--;
+  memset(&t.dev[t.count], 0, sizeof t.dev[0]);
+  if (!table_store(c, &t)) {
+    enrollf(c, "remove_failed,save_failed");
+    enroll_finish(c, -1);
+    return;
+  }
+  event(c, i, "removed_by_button");
+  snprintf(name, sizeof name, "%s", c->dev[i].name);
+  mac_str(m, c->dev[i].mac);
+  relay = c->dev[i].relay;
+
+  lock(c);
+  if (i + 1 < c->n) {
+    memmove(&c->rt[i], &c->rt[i + 1], sizeof c->rt[0] * (size_t)(c->n - i - 1));
+    memmove(&c->learn_peak[i], &c->learn_peak[i + 1], sizeof c->learn_peak[0] * (size_t)(c->n - i - 1));
+    memmove(&c->learn_secs[i], &c->learn_secs[i + 1], sizeof c->learn_secs[0] * (size_t)(c->n - i - 1));
+  }
+  memset(&c->rt[c->n - 1], 0, sizeof c->rt[0]);
+  c->learn_peak[c->n - 1] = 0;
+  c->learn_secs[c->n - 1] = 0;
+  c->table = t;
+  table_to_devtab(c);
+  for (j = 0; j < JC_MAX_DEVICES; j++) {
+    c->hunt.dev_frames[j] = 0;
+    c->hunt.dev_foreign[j] = 0;
+    c->hunt.best_foreign[j] = 0;
+    c->hunt.best_foreign_ch[j] = 0;
+  }
+  unlock(c);
+
+  if (c->pending == i) c->pending = -1;
+  else if (c->pending > i) c->pending--;
+  if (relay >= 0) relay_raw(c, relay, false);
+  c->table_hash = list_hash(c);
+  save_persist(c);
+  c->led_valid = false;
+  set_led(c, JC_LED_DEVICE(c->n), JC_LED_OFF); /* 마지막 기기 LED 자리가 비었다 */
+  enrollf(c, "removed,%s,%s,%d", name, m, (int)relay);
+  enroll_finish(c, -1);
+}
+
+void jc_button_hold(jc_core_t *c, uint32_t held_ms) {
+  if (held_ms >= JC_HOLD_MAX_MS) {
+    event(c, -1, "button_held_too_long"); /* 버튼 고장이나 물건에 눌린 것. 아무것도 하지 않는다 */
+    return;
+  }
+  if (held_ms >= JC_HOLD_REMOVE_MS) {
+    remove_begin(c);
+    return;
+  }
+  if (held_ms >= JC_HOLD_ENROLL_MS) enroll_begin(c);
+}
+
+/* 주 루프에서 매번 */
+static void enroll_step(jc_core_t *c) {
+  jc_enroll_t *e = &c->enroll;
+  switch (e->phase) {
+    case JC_EN_SCAN:
+      enroll_scan_step(c);
+      break;
+    case JC_EN_PROBE:
+      probe_step_run(c);
+      break;
+    case JC_EN_CONFIRM:
+      if (e->from_old) {
+        enroll_scan_step(c);
+        if (e->phase != JC_EN_CONFIRM || !e->from_old) break;
+      }
+      if (DT(c->now_ms, e->until_ms) >= 0) enroll_fail(c, "confirm_timeout");
+      break;
+    case JC_EN_REMOVE_CONFIRM:
+      if (DT(c->rt[e->remove_dev].last_seen_ms, e->start_ms) > 0) {
+        enrollf(c, "remove_failed,came_back"); /* 다시 나타났다: 빼지 않는다 */
+        enroll_finish(c, -1);
+      } else if (DT(c->now_ms, e->until_ms) >= 0) {
+        enrollf(c, "remove_failed,timeout");
+        enroll_finish(c, -1);
+      }
+      break;
+    default:
+      break;
+  }
+}
+
+/* 버튼으로 등록한 기기의 평소 송신량을 배워서 기준을 낮춘다 (높이지는 않는다) */
+static void learn_second(jc_core_t *c, int i, uint32_t bps) {
+  const int k = i - c->n_factory;
+  uint64_t t;
+  if (k < 0 || !c->table.dev[k].learning || c->cfg.enroll_learn_sec == 0) return;
+  if (bps > c->learn_peak[i]) c->learn_peak[i] = bps;
+  if (++c->learn_secs[i] < c->cfg.enroll_learn_sec) return;
+  t = (uint64_t)c->learn_peak[i] * JC_LEARN_FACTOR;
+  if (t < JC_LEARN_MIN_BPS) t = JC_LEARN_MIN_BPS;
+  if (t > c->table.dev[k].thresh_bps) t = c->table.dev[k].thresh_bps;
+  {
+    jc_table_t nt = c->table;
+    nt.dev[k].thresh_bps = (uint32_t)t;
+    nt.dev[k].learning = 0;
+    if (!table_store(c, &nt)) {
+      event(c, i, "learn_save_failed"); /* 저장이 안 되면 처음부터 다시 배운다 */
+      c->learn_secs[i] = 0;
+      c->learn_peak[i] = 0;
+      return;
+    }
+    c->table = nt;
+  }
+  c->devtab[i].thresh_bps = (uint32_t)t;
+  enrollf(c, "learned,%s,%lu", c->dev[i].name, (unsigned long)t);
+  print_dev(c, i);
+}
+
+/* 1초마다: 모르는 기기 알리기, 오래 안 들린 것 잊기 */
+static void strangers_second(jc_core_t *c) {
+  const bool refresh = c->newdev_refresh_sec == 0;
+  char m[18];
+  int k;
+  if (refresh) c->newdev_refresh_sec = JC_NEWDEV_REFRESH_SEC;
+  c->newdev_refresh_sec--;
+  for (k = 0; k < JC_MAX_STRANGERS; k++) {
+    jc_stranger_t *s = &c->strangers[k];
+    uint8_t mac[6];
+    int what = 0; /* 1 = seen, 2 = gone */
+    lock(c);
+    if (s->used) {
+      const bool is_cand = enroll_active(c) && c->enroll.cand == k;
+      const int32_t quiet = DT(c->now_ms, s->last_ms);
+      memcpy(mac, s->mac, 6);
+      if (!is_cand && quiet >= (int32_t)JC_STRANGER_FORGET_MS) {
+        if (s->reported) what = 2;
+        memset(s, 0, sizeof *s);
+      } else if (!s->reported || (refresh && quiet < JC_NEWDEV_REFRESH_SEC * 1000)) {
+        s->reported = true;
+        what = 1;
+      }
+    }
+    unlock(c);
+    if (what != 0) {
+      mac_str(m, mac);
+      outf(c, "NEWDEV,%lu,%s,%s", (unsigned long)c->now_ms, m, what == 1 ? "seen" : "gone");
+    }
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -801,6 +1562,8 @@ static void eval_device(jc_core_t *c, int i, uint32_t home_ms, bool measured) {
   if (measured && home_ms < 1000u) bps = (uint32_t)(((uint64_t)bytes * 1000u) / home_ms);
   rt->last_bps = bps;
   rt->last_frames = frames;
+  /* 승인받은 동안의 송신은 "평소"가 아니므로 배우지 않는다 */
+  if (i >= c->n_factory && measured && rt->state == JC_ST_NORMAL) learn_second(c, i, bps);
 
   if (frames > 0) {
     rt->last_seen_ms = c->now_ms;
@@ -928,6 +1691,13 @@ static void eval_second(jc_core_t *c) {
   print_radio(c);
   c->home_ms_acc = 0;
 
+  /* 우리 와이파이에 붙은 목록 밖 기기 */
+  if (c->bssid_learned && !c->bssid_reported) {
+    c->bssid_reported = true;
+    event(c, -1, "home_network_learned");
+  }
+  strangers_second(c);
+
   /* 다른 채널을 훑어야 하나 */
   if (c->hunt.phase == JC_HUNT_IDLE) {
     if (c->hunt.cooldown_set && DT(c->now_ms, c->hunt.cooldown_until_ms) >= 0) {
@@ -955,6 +1725,7 @@ void jc_tick(jc_core_t *c, uint32_t now_ms) {
   c->now_ms = now_ms;
 
   hunt_step(c);
+  enroll_step(c);
   while (DT(now_ms, c->sec_start_ms) >= 1000) {
     c->sec_start_ms += 1000u;
     eval_second(c);
@@ -993,6 +1764,12 @@ void jc_config_defaults(jc_config_t *cfg) {
   cfg->move_window_sec = 600;
   cfg->latch_cut = true;
   cfg->sign_events = false;
+  cfg->enroll_enabled = true;
+  cfg->relay_mask = 0x0F; /* 판사 상자의 출력 1~4 = 칸 0~3 */
+  cfg->enroll_thresh_bps = 50000;
+  cfg->enroll_sustain_sec = 3;
+  cfg->enroll_learn_sec = 86400; /* 하루 */
+  cfg->enroll_scan_sec = 300;
 }
 
 static bool name_ok(const char *s) {
@@ -1019,19 +1796,72 @@ static uint32_t fnv1a(uint32_t h, const void *data, size_t len) {
   return h;
 }
 
+/* 저장소에서 읽은 등록 기기 한 대가 지금 목록과 부딪히지 않는가 */
+static bool enrolled_ok(const jc_core_t *c, const jc_enrolled_t *e) {
+  int i;
+  if (memchr(e->name, '\0', sizeof e->name) == NULL || !name_ok(e->name)) return false;
+  if (e->thresh_bps == 0 || e->sustain_sec == 0 || e->relay < -1 || e->relay >= JC_RELAY_MAX) return false;
+  if (e->relay >= 0 && !(c->cfg.relay_mask & (1u << e->relay))) return false;
+  if (mac_zero(e->mac) || mac_group(e->mac)) return false;
+  for (i = 0; i < c->n_factory; i++) {
+    const jc_device_cfg_t *d = &c->devtab[i];
+    if (mac_eq(d->mac, e->mac) || strcmp(d->name, e->name) == 0) return false;
+    if (e->relay >= 0 && d->relay == e->relay) return false;
+  }
+  for (i = 0; i < c->table.count; i++) {
+    const jc_enrolled_t *o = &c->table.dev[i];
+    if (mac_eq(o->mac, e->mac) || strcmp(o->name, e->name) == 0) return false;
+    if (e->relay >= 0 && o->relay == e->relay) return false;
+  }
+  return true;
+}
+
+/* 칩 안 저장소에서 등록 목록을 읽는다. 기록할 메모가 있으면 돌려준다 */
+static const char *load_table(jc_core_t *c) {
+  jc_table_t t;
+  int k, dropped = 0;
+  if (c->hal.table_load == NULL) return NULL;
+  memset(&t, 0, sizeof t);
+  if (!c->hal.table_load(c->hal.ctx, &t)) return NULL; /* 아직 등록한 기기가 없다 */
+  if (t.magic != JC_TABLE_MAGIC || t.count > JC_MAX_DEVICES || t.check != table_sum(&t)) {
+    return "enrolled_table_bad"; /* 깨졌다. 등록 기기는 없는 것으로 (그 칸들은 꺼진 채로) */
+  }
+  memset(&c->table, 0, sizeof c->table);
+  for (k = 0; k < t.count; k++) {
+    if (c->n_factory + c->table.count >= JC_MAX_DEVICES || !enrolled_ok(c, &t.dev[k])) {
+      dropped++; /* 새로 구운 펌웨어 목록과 부딪힌다 (같은 MAC, 이름, 칸) */
+      continue;
+    }
+    c->table.dev[c->table.count++] = t.dev[k];
+  }
+  table_to_devtab(c);
+  if (dropped > 0) {
+    jc_table_t clean = c->table;
+    (void)table_store(c, &clean);
+    c->table = clean;
+    return "enrolled_device_dropped";
+  }
+  return NULL;
+}
+
 int jc_init(jc_core_t *c, const jc_config_t *cfg, const jc_device_cfg_t *devices, uint8_t n,
             const jc_hal_t *hal, uint32_t now_ms) {
   jc_persist_t saved;
-  uint32_t h = 2166136261u;
-  bool have_saved = false;
-  int i, j;
+  uint32_t h;
+  bool have_saved = false, latch_all;
+  const char *table_note;
+  int i, j, r;
 
   memset(c, 0, sizeof *c);
-  if (cfg == NULL || devices == NULL || hal == NULL) return JC_ERR_BAD_VALUE;
-  if (n == 0 || n > JC_MAX_DEVICES) return JC_ERR_TOO_MANY;
+  if (cfg == NULL || hal == NULL || (devices == NULL && n > 0)) return JC_ERR_BAD_VALUE;
+  if (n > JC_MAX_DEVICES) return JC_ERR_TOO_MANY;
   if (cfg->home_channel < JC_CH_MIN || cfg->home_channel > JC_CH_MAX) return JC_ERR_BAD_CHANNEL;
   if (cfg->approve_sec == 0 || cfg->request_timeout_sec == 0 || cfg->hunt_dwell_ms < 50 ||
       cfg->hunt_max_sweeps == 0) {
+    return JC_ERR_BAD_VALUE;
+  }
+  if (cfg->enroll_enabled &&
+      (cfg->enroll_thresh_bps == 0 || cfg->enroll_sustain_sec == 0 || cfg->enroll_scan_sec < 30)) {
     return JC_ERR_BAD_VALUE;
   }
   for (i = 0; i < n; i++) {
@@ -1043,13 +1873,12 @@ int jc_init(jc_core_t *c, const jc_config_t *cfg, const jc_device_cfg_t *devices
       if (mac_eq(d->mac, devices[j].mac)) return JC_ERR_DUP;
       if (d->relay >= 0 && d->relay == devices[j].relay) return JC_ERR_DUP;
     }
-    h = fnv1a(h, d->name, strlen(d->name));
-    h = fnv1a(h, d->mac, 6);
-    h = fnv1a(h, &d->relay, 1);
   }
 
   c->cfg = *cfg;
-  c->dev = devices;
+  for (i = 0; i < n; i++) c->devtab[i] = devices[i];
+  c->dev = c->devtab;
+  c->n_factory = n;
   c->n = n;
   c->hal = *hal;
   c->now_ms = now_ms;
@@ -1057,6 +1886,11 @@ int jc_init(jc_core_t *c, const jc_config_t *cfg, const jc_device_cfg_t *devices
   c->last_tick_ms = now_ms;
   c->home_ch = cfg->home_channel;
   c->pending = -1;
+  enroll_reset(c);
+
+  /* 버튼으로 등록한 기기를 펌웨어 목록 뒤에 붙인다 */
+  table_note = load_table(c);
+  h = list_hash(c);
   c->table_hash = h;
 
   /* 저장된 값 읽기: 재부팅 횟수, 끊긴 기기 */
@@ -1067,13 +1901,25 @@ int jc_init(jc_core_t *c, const jc_config_t *cfg, const jc_device_cfg_t *devices
   c->persist.table_hash = h;
   c->persist.boot_count = have_saved ? saved.boot_count + 1u : 1u;
   c->persist.cut_mask = (have_saved && cfg->latch_cut && saved.table_hash == h) ? saved.cut_mask : 0;
+  /* 목록이 바뀌어 번호가 어긋났는데 끊긴 기기가 있었다: 어느 기기였는지 알 수 없으니 모두 끊은 채 시작 */
+  latch_all = have_saved && cfg->latch_cut && saved.table_hash != h && saved.cut_mask != 0;
 
   c->started = true;
   set_radio(c, c->home_ch);
   print_hello(c);
   eventf(c, -1, "boot_channel_%u_guard_%s", (unsigned)c->home_ch, cfg->guard_enabled ? "on" : "off");
+  if (table_note != NULL) event(c, -1, table_note);
+  for (i = 0; i < c->n; i++) print_dev(c, i);
 
-  for (i = 0; i < n; i++) {
+  /* 빈 칸은 꺼 둔다. 목록에 없는 기기에는 전원을 주지 않는다 */
+  {
+    const uint8_t used = used_relays(c);
+    for (r = 0; r < JC_RELAY_MAX; r++) {
+      if ((c->cfg.relay_mask & (1u << r)) && !(used & (1u << r))) relay_raw(c, r, false);
+    }
+  }
+
+  for (i = 0; i < c->n; i++) {
     jc_dev_rt_t *rt = &c->rt[i];
     rt->grace_until_ms = now_ms + (uint32_t)cfg->boot_grace_sec * 1000u;
     rt->last_seen_ms = now_ms;
@@ -1084,7 +1930,12 @@ int jc_init(jc_core_t *c, const jc_config_t *cfg, const jc_device_cfg_t *devices
       rt->cut_at_ms = now_ms;
       set_power(c, i, false);
       event(c, i, "cut_latched_at_boot");
-    } else if (!have_saved && cfg->fail_closed_on_blank && devices[i].relay >= 0) {
+    } else if (latch_all && c->dev[i].relay >= 0) {
+      rt->state = JC_ST_CUT;
+      rt->cut_at_ms = now_ms;
+      set_power(c, i, false);
+      event(c, i, "cut_list_changed_at_boot");
+    } else if (!have_saved && cfg->fail_closed_on_blank && c->dev[i].relay >= 0) {
       /* 저장된 상태가 없다: 처음 켰거나 누가 저장소를 지웠다. 어느 쪽인지 알 수 없으니
          끊은 채로 시작하고 사람이 버튼을 누르기를 기다린다. */
       rt->state = JC_ST_CUT;

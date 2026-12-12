@@ -39,14 +39,19 @@ class Toolbox:
         self.cfg, self.home, self.bus = cfg, home, bus
         self._snapshot, self._request_view, self._inspect = snapshot, request_view, inspect
         self._close_view = close_view
-        allow = set(cfg.home_assistant.allow_entities)
-        self.controllable = {d.name: d for d in cfg.devices
-                             if d.ha_entity in allow and d.kind not in (DeviceKind.CAMERA, DeviceKind.ROUTER)}
-        self.lights = {n: d for n, d in self.controllable.items() if d.ha_entity.startswith("light.")}
-        self.cameras = {d.name: d for d in cfg.devices if d.kind == DeviceKind.CAMERA}
-        self.cuttable = {d.name: d for d in cfg.devices if d.can_cut}
+        self.refresh()
         self.routines = dict(cfg.executive.routines or {})
         self.calls: list[tuple[str, dict, dict]] = []     # (도구, 입력, 답) 기록
+
+    def refresh(self) -> None:
+        """기기 목록에서 도구의 표를 다시 만듭니다 (판사 칩 버튼으로 기기가 붙거나 빠졌을 때)."""
+        devices = list(self.cfg.devices)
+        allow = set(self.cfg.home_assistant.allow_entities)
+        self.controllable = {d.name: d for d in devices
+                             if d.ha_entity in allow and d.kind not in (DeviceKind.CAMERA, DeviceKind.ROUTER)}
+        self.lights = {n: d for n, d in self.controllable.items() if d.ha_entity.startswith("light.")}
+        self.cameras = {d.name: d for d in devices if d.kind == DeviceKind.CAMERA}
+        self.cuttable = {d.name: d for d in devices if d.can_cut}
 
     # ------------------------------------------------------------------
     def specs(self) -> list[dict]:

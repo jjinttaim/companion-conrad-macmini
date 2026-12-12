@@ -1,5 +1,5 @@
 /*
-  CompAnIon 판사 칩 v0.3, ESP-IDF 빌드 (ESP32-S3).
+  CompAnIon 판사 칩 v0.4, ESP-IDF 빌드 (ESP32-S3).
 
   이 파일은 "보드 역할"만 합니다: 와이파이 엿듣기, 릴레이와 LED 핀, 버튼, 시리얼, 저장소.
   판사의 규칙은 전부 ../../judge_core/judge_core.c 에 있고, Arduino 스케치와 같은 파일입니다.
@@ -212,6 +212,28 @@ static void hal_persist_save(void *ctx, const jc_persist_t *in) {
   nvs_close(h);
 }
 
+/* 버튼으로 등록한 기기 목록 (v0.4). NVS 암호화를 켠 보드에서는 이것도 암호화되어 저장된다 */
+static bool hal_table_load(void *ctx, jc_table_t *out) {
+  nvs_handle_t h;
+  size_t len = sizeof *out;
+  bool ok;
+  (void)ctx;
+  if (nvs_open("judge", NVS_READONLY, &h) != ESP_OK) return false;
+  ok = nvs_get_blob(h, "table", out, &len) == ESP_OK && len == sizeof *out;
+  nvs_close(h);
+  return ok;
+}
+
+static bool hal_table_save(void *ctx, const jc_table_t *in) {
+  nvs_handle_t h;
+  bool ok;
+  (void)ctx;
+  if (nvs_open("judge", NVS_READWRITE, &h) != ESP_OK) return false;
+  ok = nvs_set_blob(h, "table", in, sizeof *in) == ESP_OK && nvs_commit(h) == ESP_OK;
+  nvs_close(h);
+  return ok;
+}
+
 /* ------------------------------------------------------------------ */
 /* 와이파이 엿듣기                                                     */
 /* ------------------------------------------------------------------ */
@@ -299,6 +321,8 @@ void app_main(void) {
   hal.set_channel = hal_set_channel;
   hal.persist_load = err == ESP_OK ? hal_persist_load : NULL;
   hal.persist_save = err == ESP_OK ? hal_persist_save : NULL;
+  hal.table_load = err == ESP_OK ? hal_table_load : NULL;
+  hal.table_save = err == ESP_OK ? hal_table_save : NULL; /* 저장소가 없으면 버튼 등록을 받지 않는다 */
   hal.lock = hal_lock;
   hal.unlock = hal_unlock;
 #if CONFIG_JUDGE_SIGN_SOFTKEY

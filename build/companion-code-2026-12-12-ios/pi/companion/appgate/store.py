@@ -42,7 +42,8 @@ STATUS_REPLIES = ("normal", "approved", "cut")  # STATUS 에 대한 판사 칩�
 QUIET_EVENTS = ("press_too_early", "button_no_target", "ignored_command")
 IMPORTANT_CODES = ("approval_requested", "approved_by_button", "restored_by_button", "judge_offline",
                    "relay_fault_still_transmitting", "judge_pubkey_changed", "judge_log_signature_problem",
-                   "audit_review", "audit_high_risk", "audit_high_risk_no_relay")
+                   "audit_review", "audit_high_risk", "audit_high_risk_no_relay",
+                   "enrolled_by_button", "removed_by_button")
 VIA = {"screen": "screen", "app": "app", "tool": "terminal", "voice": "voice", "phone": "phone"}
 EXEC_OK = ("ok", "scripted")
 
@@ -157,6 +158,11 @@ class Store:
                 fn(event, data)
             except Exception:
                 pass
+
+    def set_devices(self, devices: list[dict]) -> None:
+        """기기 표를 바꿉니다 (판사 칩 버튼으로 기기가 붙거나 빠졌을 때). 지난 기록은 그대로 둡니다."""
+        with self._lock:
+            self.devices = {d["name"]: dict(d) for d in devices}
 
     # ------------------------------------------------------------------ 분 단위 누적
     def _acc(self, m: float) -> dict:

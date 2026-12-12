@@ -158,6 +158,26 @@ The device table to paste into the judge chip config (`judge_config.h`) comes fr
 ../venv/bin/python -m companion judge-table --config /etc/companion/config.yaml
 ```
 
+### Adding a device later with the judge button (no editing)
+
+From firmware v0.4 a new low-voltage device can be added without editing either file and without flashing again.
+
+1. Plug the new device's power into a free output of the judge box and let it join the IoT Wi-Fi.
+2. Hold the judge box button for 5 seconds. The chip itself listens for a device it does not know that talks to our router, then switches each
+   free output off for 3 seconds to see which one it hangs on. The app shows each step on the Overview page.
+3. When the button light blinks fast, press it once briefly to confirm (within 60 seconds).
+
+The chip stores the device (name `dev_` plus the end of its MAC) and tells the Mac mini, and the hub, executive, audit, screen and app follow
+within a few seconds. Nothing needs a restart. To remove one, unplug it, wait a minute, hold the button 10 seconds and press once to confirm.
+The full rules and limits are in `firmware/README.md` "Adding a device with the button".
+
+- The Mac mini never decides who is added: the chip trusts only what it hears in the air and the button under someone's hand.
+  The app can show the steps but has no button for them.
+- A device added this way is watched and can be cut, but it has no Home Assistant entity, so the executive cannot switch it on or off.
+  To give it a kind or an entity, add a `devices:` entry with the same name (`dev_3fa2` for example), the same MAC, the threshold the app
+  shows, and `relay_channel` set to the app's output number minus one (relays count from 0), then restart. On the Mac mini side the config entry then wins; the chip keeps its own copy.
+- Adding is refused while any device is cut. Restore with the button first.
+
 ## 4. Keys and tokens
 
 The executive's model key, in one line:

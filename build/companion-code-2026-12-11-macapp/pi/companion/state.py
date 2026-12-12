@@ -17,6 +17,9 @@ from .model import JudgeState, Verdict
 ALERT_HOLD_SEC = 20.0        # 주의 표시를 이만큼 유지한 뒤 평소 얼굴로 돌아간다
 VERDICT_HOLD_SEC = 150.0     # 감사 판정이 이만큼 갱신되지 않으면 "정상"으로 되돌린다 (감사가 멈췄을 때)
 SAY_FRESH_SEC = 30.0         # 방금 한 말을 화면에 이만큼 띄워 둔 뒤, 지금 상태를 설명하는 문장으로 돌아간다
+ENROLL_RESULT_SEC = 120.0    # 버튼 등록의 결과(등록함, 실패함)를 이만큼 보여 준 뒤 지운다
+STRANGERS_MAX = 8
+ENROLL_PHASES = ("idle", "scan", "probe", "confirm", "remove_confirm")
 _PENDING_END = ("approved_by_button", "approval_timeout", "approval_cancelled")
 
 
@@ -26,19 +29,17 @@ class HomeState:
         self.now = now
         self.lang = cfg.screen.language
         self.devices: dict[str, dict] = {}
+        self._recent_bps: dict[str, deque] = {}
         for d in cfg.devices:
-            self.devices[d.name] = {
-                "name": d.name, "label": d.display, "kind": d.kind.value, "can_cut": d.can_cut,
-                "judge_state": JudgeState.NORMAL.value, "bps": 0, "thresh_bps": d.thresh_bps,
-                "verdict": Verdict.NORMAL.value, "auditor": "", "score": 0.0, "verdict_ts": 0.0,
-                "alert": "", "alert_ts": 0.0, "last_event": "", "last_event_ts": 0.0,
-                "ha_entity": d.ha_entity, "ha_state": "",
-                "evidence_bps": 0,      # 끊기기 직전 몇 초 동안 판사 칩이 잰 송신량의 최댓값 ("왜 끊겼나")
-            }
-        self._recent_bps: dict[str, deque] = {d.name: deque(maxlen=8) for d in cfg.devices}
+            self.devices[d.name] = self._row(d)
+            self._recent_bps[d.name] = deque(maxlen=8)
         self.judge = {"connected": False, "firmware": "", "guard": None, "channel": 0,
                       "ap": "", "hunting": False, "last_line_ts": 0.0, "signed": False}
         self.pending: Optional[dict] = None
+        # 판사 버튼 등록 (v0.4). phase 는 판사 칩의 단계, result 는 마지막 결과 (saved, failed, removed ...)
+        self.enroll = {"phase": "idle", "mac": "", "relay": -1, "name": "", "result": "", "why": "",
+                       "since": 0.0, "result_ts": 0.0}
+        self.strangers: dict[str, float] = {}      # 우리 와이파이에 붙은 목록 밖 기기 MAC → 처음 본 시각
         self.exec_power = {"state": "idle", "action": "none", "device": "", "ts": 0.0}
         self.exec_health = {"brain": "", "home": ""}
         self.audit_power = {"alive_ts": 0.0, "health": ""}
@@ -49,6 +50,42 @@ class HomeState:
         self.version = 0                           # 바뀔 때마다 1씩 오른다
 
     # ------------------------------------------------------------------
+    @staticmethod
+    def _row(d) -> dict:
+        return {
+            "name": d.name, "label": d.display, "kind": d.kind.value, "can_cut": d.can_cut,
+            "judge_state": JudgeState.NORMAL.value, "bps": 0, "thresh_bps": d.thresh_bps,
+            "verdict": Verdict.NORMAL.value, "auditor": "", "score": 0.0, "verdict_ts": 0.0,
+            "alert": "", "alert_ts": 0.0, "last_event": "", "last_event_ts": 0.0,
+            "ha_entity": d.ha_entity, "ha_state": "",
+            "evidence_bps": 0,      # 끊기기 직전 몇 초 동안 판사 칩이 잰 송신량의 최댓값 ("왜 끊겼나")
+            "enrolled": bool(d.enrolled),                  # 판사 버튼으로 등록한 기기
+            "relay": d.relay_channel if d.can_cut else -1,  # 판사 상자의 칸 (0부터, -1 = 감시만)
+        }
+
+    def sync_devices(self) -> None:
+        """설정의 기기 목록이 바뀌었다 (판사 칩 버튼 등록): 줄을 붙이고, 빼고, 고정값을 맞춥니다."""
+        names = set()
+        for d in self.cfg.devices:
+            names.add(d.name)
+            row = self.devices.get(d.name)
+            if row is None:
+                self.devices[d.name] = self._row(d)
+                self._recent_bps[d.name] = deque(maxlen=8)
+                continue
+            fresh = self._row(d)
+            for key in ("label", "kind", "can_cut", "thresh_bps", "ha_entity", "enrolled", "relay"):
+                row[key] = fresh[key]
+        known = {d.mac for d in self.cfg.devices if d.mac}
+        for mac in [m for m in self.strangers if m in known]:
+            del self.strangers[mac]                # 등록해서 이제 목록 안의 기기다
+        for name in [n for n in self.devices if n not in names]:
+            del self.devices[name]
+            self._recent_bps.pop(name, None)
+            if self.pending and self.pending["device"] == name:
+                self.pending = None
+        self._touch()
+
     def _touch(self) -> None:
         self.version += 1
 
@@ -159,6 +196,81 @@ class HomeState:
         self._speak(what, name, "judge")
         self._touch()
 
+    # ---- 판사 버튼 등록 (v0.4) ----
+    def on_judge_enroll(self, p: dict) -> None:
+        step, args = str(p.get("step", "")), [str(a) for a in (p.get("args") or [])]
+        mac, relay, name = str(p.get("mac") or ""), int(p.get("relay", -1)), str(p.get("name") or "")
+        e, now = self.enroll, self.now()
+
+        def phase(new: str, **kw) -> None:
+            if e["phase"] != new:
+                e["since"] = round(now, 2)
+            e.update(phase=new, **kw)
+
+        def result(what: str, why: str = "") -> None:
+            phase("idle", mac=mac or e["mac"], relay=relay if what in ("saved", "removed") else e["relay"])
+            e.update(result=what, why=why, result_ts=round(now, 2), name=name or e["name"])
+
+        code = ""
+        if step == "scan":
+            phase("scan", mac="", relay=-1, name="", result="", why="")
+            code = "enroll_scan"
+        elif step == "found":
+            phase("scan", mac=mac)
+            code = "enroll_probe" if args[1:2] == ["probing"] else ""
+        elif step == "probe":
+            phase("probe", relay=relay)
+        elif step == "confirm":
+            phase("confirm", mac=mac, relay=relay)
+            code = "enroll_confirm" if relay >= 0 else "enroll_confirm_watch"
+        elif step == "saved":
+            result("saved")
+            self.strangers.pop(mac, None)          # 판사 칩은 등록한 기기를 "gone" 없이 낯선 기기 표에서 지운다
+        elif step in ("failed", "refused", "cancelled", "aborted"):
+            why = args[0] if args else ""
+            result(step, why)
+            code = {"ambiguous": "enroll_ambiguous", "no_new_device": "enroll_no_new_device",
+                    "device_cut": "enroll_refused_device_cut", "full": "enroll_refused_full"}.get(why, "")
+            if not code:
+                code = "enroll_cancelled" if step in ("cancelled", "aborted") else "enroll_failed"
+        elif step == "remove_confirm":
+            phase("remove_confirm", mac=mac, relay=relay, name=name, result="", why="")
+            code = "enroll_remove_confirm"
+        elif step == "removed":
+            result("removed")
+        elif step in ("remove_failed", "remove_refused"):
+            result(step, args[0] if args else "")
+            code = "enroll_refused_device_cut" if args[:1] == ["device_cut"] else "enroll_remove_failed"
+        elif step == "state":
+            # STATUS 의 답: 판사 칩이 지금 어느 단계인지 (중간 줄을 놓쳤어도 맞춘다)
+            now_phase = args[0] if args and args[0] in ENROLL_PHASES else "idle"
+            if now_phase != e["phase"]:
+                phase(now_phase, mac=mac if now_phase != "idle" else e["mac"],
+                      relay=relay if now_phase != "idle" else e["relay"])
+            else:
+                return
+        else:
+            return                       # learned 같은 것은 화면에 따로 알리지 않는다
+        if step not in ("state", "probe"):
+            self._log("judge", name or "-", "enroll_" + step)
+        if code:
+            self._speak(code, name if name in self.devices else "", "judge")
+        self._touch()
+
+    def on_judge_newdev(self, p: dict) -> None:
+        mac, what = str(p.get("mac", "")), p.get("what")
+        if what == "seen" and mac not in self.strangers:
+            if len(self.strangers) >= STRANGERS_MAX:
+                self.strangers.pop(min(self.strangers, key=self.strangers.get))
+            self.strangers[mac] = round(self.now(), 2)
+            self._log("judge", "-", "newdev_seen")
+            if self.enroll["phase"] == "idle":
+                self._speak("newdev_seen", "", "judge")
+            self._touch()
+        elif what == "gone" and mac in self.strangers:
+            del self.strangers[mac]
+            self._touch()
+
     # ---- 감사 ----
     def on_audit_verdict(self, p: dict) -> None:
         d = self.devices.get(p.get("device", ""))
@@ -225,6 +337,9 @@ class HomeState:
             if d["verdict"] != Verdict.NORMAL.value and now - d["verdict_ts"] > self._verdict_hold:
                 d["verdict"], d["auditor"] = Verdict.NORMAL.value, ""
                 self._touch()
+        if self.enroll["result"] and now - self.enroll["result_ts"] > ENROLL_RESULT_SEC:
+            self.enroll.update(result="", why="")
+            self._touch()
         if self.exec_power["state"] == "acting" and now - self.exec_power["ts"] > 6.0:
             self.exec_power["state"] = "idle"
             self._touch()
@@ -238,8 +353,8 @@ class HomeState:
         devs = self.devices.values()
         if any(d["judge_state"] == JudgeState.CUT.value for d in devs):
             return "blocked"
-        if self.pending:
-            return "asking"
+        if self.pending or self.enroll["phase"] in ("confirm", "remove_confirm"):
+            return "asking"                        # 버튼을 기다린다 (승인, 또는 새 기기 등록과 빼기의 확정)
         if (any(d["alert"] or d["verdict"] != Verdict.NORMAL.value for d in devs) or self.warnings
                 or self.judge["hunting"] or self.judge["ap"] == "lost"):
             return "alert"
@@ -265,6 +380,11 @@ class HomeState:
             source = "judge"
         elif mode == "asking" and self.pending:
             dev, code, source = self.devices.get(self.pending["device"]), "approval_requested", "judge"
+        elif mode == "asking":
+            e = self.enroll
+            dev, source = self.devices.get(e["name"]), "judge"
+            code = "enroll_remove_confirm" if e["phase"] == "remove_confirm" else \
+                ("enroll_confirm" if e["relay"] >= 0 else "enroll_confirm_watch")
         elif mode == "alert":
             alerting = [d for d in devs if d["alert"]]
             judged = [d for d in devs if d["verdict"] != Verdict.NORMAL.value]
@@ -323,4 +443,6 @@ class HomeState:
             "headline": self.headline(),
             "warnings": sorted(self.warnings),
             "events": list(self.events)[-12:],
+            "enroll": dict(self.enroll),
+            "strangers": sorted(self.strangers, key=self.strangers.get),
         }

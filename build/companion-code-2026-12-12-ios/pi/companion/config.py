@@ -261,7 +261,7 @@ def _parse_device(d, i: int) -> Device:
     where = f"devices[{i}]"
     if not isinstance(d, dict) or "name" not in d:
         raise ConfigError(f"{where}: name is required")
-    known = {f.name for f in dataclasses.fields(Device)}
+    known = {f.name for f in dataclasses.fields(Device)} - {"enrolled"}   # enrolled 는 판사 칩이 정한다
     unknown = sorted(set(d) - known)
     if unknown:
         raise ConfigError(f"{where} ({d['name']}): unknown key {', '.join(unknown)}")

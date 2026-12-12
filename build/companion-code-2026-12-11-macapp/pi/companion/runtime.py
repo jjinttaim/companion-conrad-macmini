@@ -59,11 +59,12 @@ def judged_devices(cfg: Config) -> list:
 def sim_device_table(cfg: Config) -> list[tuple]:
     """judge_sim 에 넘길 기기 목록."""
     return [(d.name, d.kind.value, d.mac, d.relay_channel if d.can_cut else -1,
-             d.thresh_bps, d.sustain_sec, d.silent_sec) for d in judged_devices(cfg)]
+             d.thresh_bps, d.sustain_sec, d.silent_sec) for d in judged_devices(cfg) if not d.enrolled]
 
 
 def fake_device_table(cfg: Config) -> dict[str, tuple]:
-    return {d.name: (d.thresh_bps, d.sustain_sec, d.can_cut) for d in judged_devices(cfg)}
+    return {d.name: (d.thresh_bps, d.sustain_sec, d.can_cut, d.relay_channel if d.can_cut else -1, d.mac)
+            for d in judged_devices(cfg) if not d.enrolled}
 
 
 def make_link(cfg: Config, **sim_options) -> JudgeLink:
@@ -296,6 +297,12 @@ class Stack:
         if not self.simulated:
             raise RuntimeError("A program cannot press the button of the real judge chip")
         self.link.press_button(long=long)
+
+    def hold_button(self, ms: int) -> None:
+        """판사 박스의 버튼을 ms 동안 누르고 있다가 뗍니다 (대역일 때만). 5초 = 새 기기 등록, 10초 = 없어진 기기 빼기."""
+        if not self.simulated:
+            raise RuntimeError("A program cannot press the button of the real judge chip")
+        self.link.hold_button(ms)
 
     # ---- 실제 시간 ----
     def _pump(self, period: float = 0.1) -> None:
