@@ -57,7 +57,8 @@ jobs:
           set +e
           TEST_RUNNER_COMPANION_LIVE_ADDR=127.0.0.1:8443 TEST_RUNNER_COMPANION_LIVE_CODE="$LIVE_CODE" \
           xcodebuild -project CompAnIon.xcodeproj -scheme CompAnIon -destination "id=$SIM" \
-            -resultBundlePath "$RUNNER_TEMP/out/Tests.xcresult" CODE_SIGNING_ALLOWED=NO test \
+            -resultBundlePath "$RUNNER_TEMP/out/Tests.xcresult" CODE_SIGNING_ALLOWED=NO \
+            -skip-testing:CompAnIonUITests/WalkthroughVideoTests test \
             > "$RUNNER_TEMP/out/xcodebuild.log" 2>&1
           STATUS=$?
           grep -E "error:|Test Case .*(passed|failed)|\*\* " "$RUNNER_TEMP/out/xcodebuild.log" | head -300
@@ -72,6 +73,33 @@ jobs:
           STATUS=$?
           grep -E "error:|\*\* " "$RUNNER_TEMP/out/device-build.log" | head -100
           exit $STATUS
+      - name: Record a walkthrough video (simulator)
+        if: always()
+        run: |
+          # 시뮬레이터 화면을 xcrun simctl io recordVideo 로 찍는 동안 WalkthroughVideoTests 가 앱을 천천히 움직입니다.
+          mkdir -p "$RUNNER_TEMP/report/video"
+          cd "$CODE_DIR/ios"
+          xcrun simctl boot "$SIM" 2>/dev/null || true
+          xcrun simctl ui "$SIM" appearance dark || true
+          set +e
+          xcodebuild -project CompAnIon.xcodeproj -scheme CompAnIon -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO \
+            build-for-testing > "$RUNNER_TEMP/out/video-build.log" 2>&1
+          xcrun simctl io "$SIM" recordVideo --codec=h264 --force "$RUNNER_TEMP/report/video/walkthrough-ko.mp4" \
+            > "$RUNNER_TEMP/out/record.log" 2>&1 &
+          REC=$!
+          sleep 3
+          TEST_RUNNER_COMPANION_VIDEO=1 xcodebuild -project CompAnIon.xcodeproj -scheme CompAnIon -destination "id=$SIM" \
+            CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO \
+            -only-testing:CompAnIonUITests/WalkthroughVideoTests test-without-building \
+            > "$RUNNER_TEMP/out/video-test.log" 2>&1
+          echo "walkthrough test exit $?"
+          kill -INT $REC
+          wait $REC
+          grep -E "error:|Test Case .*(passed|failed|skipped)|\*\* " "$RUNNER_TEMP/out/video-test.log" | head -20
+          tail -5 "$RUNNER_TEMP/out/record.log"
+          ls -l "$RUNNER_TEMP/report/video"
+          tail -c 60000 "$RUNNER_TEMP/out/video-test.log" > "$RUNNER_TEMP/report/video/video-test-tail.log"
+          cp "$RUNNER_TEMP/out/record.log" "$RUNNER_TEMP/report/video/" || true
       - name: Collect results
         if: always()
         run: |
