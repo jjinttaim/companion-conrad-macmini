@@ -599,6 +599,15 @@ Results:
 | Native app | Both architectures compile with `-Wall -Wextra` and no warnings |
 | Disk image | 774,144 bytes, read back as in 15.4 |
 
+The character's name (2026-12-12, the team chose Ion, 이온 in Korean): the executive's instructions now begin "You are Ion (in
+Korean, 이온), the voice of CompAnIon"; the stand-in answers "what's your name" and "who are you" (English and Korean) with its
+name; the app labels the executive's replies "Ion" / "이온", the message box reads "Message Ion, the executive", the first run's
+second step says "I'm Ion. What should I call you?", and the sign-in return page shows the name under the face. New test
+`test_the_stand_in_says_its_name`; `test_ai_models.py` 9 passed, and with `test_executive.py`, `test_chatgpt.py`, `test_appgate.py`,
+`test_aiconnect.py` and `test_docs.py` 190 passed on Python 3.13; the whole suite on Python 3.13: 852 passed and 1 failed (the same
+`test_sink_tool.py` wait as above, which passed on its own). Checked in headless Chrome in Korean: the talk page
+(`macapp/previews/ion_talk_ko.png`), the first-run step, the return page at 1200 and 420 pixels wide.
+
 Not checked: the menu on a real Mac (the picture inside a menu item, the dark menu, the colored squares), the real model lists from
 OpenAI and OpenRouter (names, order, which ones a plan allows), and how each model answers in Korean or keeps to the rules in a long
 conversation.

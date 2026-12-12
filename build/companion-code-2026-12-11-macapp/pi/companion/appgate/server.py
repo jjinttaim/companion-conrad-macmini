@@ -202,10 +202,11 @@ def _face_svg() -> str:
 
 
 FACE_SVG = _face_svg()
+CHARACTER_NAME = {"en": "Ion", "ko": "이온"}           # 캐릭터 이름 (2026-12-12 팀 결정)
 
 
 def callback_page(kind: str, lang: str, via: str = "openrouter") -> str:
-    """브라우저 로그인 뒤 돌아오는 탭. 캐릭터 얼굴(왼눈 행정, 오른눈 감사, 입 사법)과 결과. 스크립트 없음."""
+    """브라우저 로그인 뒤 돌아오는 탭. 캐릭터 이온의 얼굴(왼눈 행정, 오른눈 감사, 입 사법)과 결과. 스크립트 없음."""
     lang = "ko" if lang == "ko" else "en"
     words = CALLBACK_WORDS[lang]
     name = VIA_NAMES.get(via, "OpenRouter")
@@ -222,11 +223,12 @@ def callback_page(kind: str, lang: str, via: str = "openrouter") -> str:
             "<meta name=\"color-scheme\" content=\"dark\">\n<title>%s</title>\n"
             "<link rel=\"stylesheet\" href=\"/static/app.css\">\n</head>\n"
             "<body class=\"callback-page\">\n<div class=\"callback-wrap\">\n"
-            "<div class=\"face-slot callback-face\" data-mood=\"%s\">%s</div>\n"
+            "<figure class=\"callback-ion\">\n<div class=\"face-slot callback-face\" data-mood=\"%s\">%s</div>\n"
+            "<figcaption>%s</figcaption>\n</figure>\n"
             "<main class=\"callback\">\n"
             "<p class=\"callback-brand\">CompAnIon</p>\n<h1 class=\"callback-%s\">%s</h1>\n<p>%s</p>\n%s"
             "</main>\n</div>\n</body>\n</html>\n") % (
-        lang, html.escape(words["title"]), "calm" if ok else "alert", FACE_SVG,
+        lang, html.escape(words["title"]), "calm" if ok else "alert", FACE_SVG, CHARACTER_NAME[lang],
         "ok" if ok else "warn", html.escape(head), html.escape(body), steps)
 
 

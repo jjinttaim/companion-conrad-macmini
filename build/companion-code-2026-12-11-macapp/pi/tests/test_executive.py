@@ -439,7 +439,7 @@ def test_cloud_brain_runs_the_tool_loop(cfg, clock):
         assert first["model"] == "claude-haiku-5-5" and first["max_tokens"] == 1024
         assert first["output_config"] == {"effort": "low"}
         assert "temperature" not in first and "top_p" not in first and "thinking" not in first
-        assert first["system"].startswith("You are CompAnIon") and "If you cannot tell, reply in English." in first["system"]
+        assert first["system"].startswith("You are Ion (in Korean, 이온), the voice of CompAnIon") and "If you cannot tell, reply in English." in first["system"]
         assert re.search(r"\nNow: \w+day \d{4}-\d\d-\d\d \d\d:\d\d, local time on this home's device \(UTC[+-]\d\d:\d\d", first["system"])
         assert first["messages"] == [{"role": "user", "content": "Could you switch on the lamp on my desk?"}]
         assert {t["name"] for t in first["tools"]} >= {"turn_on", "request_remote_view", "restore_power"}

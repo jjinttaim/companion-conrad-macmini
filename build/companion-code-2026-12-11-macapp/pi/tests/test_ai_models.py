@@ -133,10 +133,12 @@ def test_sign_in_tab_shows_the_character():
     assert FACE_SVG.startswith('<svg class="face"') and 'class="f-e1"' in FACE_SVG and 'class="f-e2"' in FACE_SVG
     page = callback_page("sent", "ko", "chatgpt")
     assert FACE_SVG in page and 'data-mood="calm"' in page and "<script" not in page
+    assert "<figcaption>이온</figcaption>" in page                     # 캐릭터 이름 (팀 결정)
     assert '<li class="done"><i aria-hidden="true"></i>ChatGPT 로그인</li>' in page
     assert '<li class="now"><i aria-hidden="true"></i>행정이 확인하는 중</li>' in page
     bad = callback_page("expired", "en", "openrouter")
     assert 'data-mood="alert"' in bad and "callback-steps" not in bad and FACE_SVG in bad
+    assert "<figcaption>Ion</figcaption>" in bad
 
 
 def test_chatgpt_model_from_the_config_wins(cfg, tmp_path):
@@ -180,3 +182,15 @@ def test_a_sign_in_saved_without_a_list_gets_one_and_the_light_model(cfg, tmp_pa
     svc2._cg_http = rig.iss.http
     svc2.tick()
     assert svc2.brain.model == "gpt-6.2-sol" and not [c for c in rig.iss.calls[calls:] if c[1].endswith("/models")]
+
+
+def test_the_stand_in_says_its_name(cfg):
+    """캐릭터 이름은 이온 (팀 결정). AI 가 연결되지 않아도 이름을 물으면 답합니다."""
+    from companion.executive.brain import ScriptedBrain, line
+    rig = ExecRig(cfg)
+    brain = ScriptedBrain(cfg)
+    assert brain.respond("What's your name?", rig.svc.toolbox) == line("name", "en")
+    assert line("name", "en").startswith("I'm Ion") and line("name", "ko").startswith("저는 이온이에요")
+    brain.lang = "ko"
+    assert brain.respond("넌 이름이 뭐야?", rig.svc.toolbox) == line("name", "ko")
+    assert brain.respond("너는 누구야", rig.svc.toolbox) == line("name", "ko")

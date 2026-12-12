@@ -20,7 +20,8 @@ On-screen text is in English or Korean (chosen on the first run, changeable in S
 Pictures from the headless Chrome check, with simulated data: `macapp/previews/` (overview in Korean, talk and statistics in English,
 `ai_connect_ko.png`: Preferences > AI before, while waiting for the sign-in, connected, and after Disconnect, `chatgpt_connect_ko.png`:
 the same with ChatGPT, including the paste box an app on another Mac shows, `ai_model_ko.png`: the model list and the page the browser
-shows after signing in, and `menubar_map.png`: the picture in the menu bar's menu in three states).
+shows after signing in, `menubar_map.png`: the picture in the menu bar's menu in three states, and `ion_talk_ko.png`: the talk page
+with the character's name).
 
 ## Installing
 
@@ -118,6 +119,10 @@ from the first model to the light one. The app sends only the model's id, sealed
 the list it got from OpenAI or OpenRouter.
 
 ### What the executive talks about
+
+The character on the face is called Ion (이온 in Korean). The executive answers to that name, also through the stand-in when no
+AI is connected; the app labels its replies "Ion", the first run introduces it, and the sign-in return page shows the name under
+the face.
 
 With a model connected the executive is also a general assistant: it answers everyday questions, explains things, helps with plans and
 makes small talk. The separation of powers stays: it still cannot change the audit, command the judge chip or bring back a cut device,
