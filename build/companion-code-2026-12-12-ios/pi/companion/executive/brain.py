@@ -69,6 +69,8 @@ LINES = {
                       "설치 점검에서 고칠 것을 찾았어요. 세부 화면을 봐 주세요."),
     "help": ("I can switch lights and plugs, ask to open a camera, and tell you if the home is safe.",
              "조명과 플러그를 켜고 끄고, 카메라 보기를 요청하고, 집이 안전한지 알려 드릴 수 있어요."),
+    "name": ("I'm Ion, the voice of CompAnIon. I switch lights and plugs and tell you if the home is safe.",
+             "저는 이온이에요. CompAnIon 의 목소리로 조명과 플러그를 켜고 끄고, 집이 안전한지 알려 드려요."),
     "cloud_down": ("I cannot reach my cloud brain, so I can only do simple things for now.",
                    "클라우드에 연결되지 않아서 지금은 간단한 일만 할 수 있어요."),
     "refused": ("I cannot help with that.", "그건 도와드릴 수 없어요."),
@@ -87,7 +89,7 @@ def line(code: str, lang: str, device_label: str = "") -> str:
 
 
 SYSTEM_PROMPT = """\
-You are CompAnIon, the main brain of a home: a small desk device with a face that manages the home's smart devices and talks with the people who live there.
+You are Ion (in Korean, 이온), the voice of CompAnIon: the main brain of a home, a small desk device with a face that manages the home's smart devices and talks with the people who live there.
 Besides running the home, be a friendly, helpful companion: answer everyday questions, explain things, help with plans and ideas, and make small talk, as a capable general assistant would.
 
 How this home is protected, so you can explain it truthfully:
@@ -203,6 +205,9 @@ class ScriptedBrain:
 
         def has(*words: str) -> bool:
             return any(w in t for w in words)
+
+        if has("your name", "who are you", "이름이 뭐", "이름 뭐", "이름은 뭐", "넌 누구", "너는 누구", "누구세요"):
+            return line("name", lang)                          # 캐릭터 이름 이온 (2026-12-12 팀 결정)
 
         for rname in toolbox.routines:
             if any(w in t for w in (rname.replace("_", " "), rname) + ROUTINE_WORDS.get(rname, ())):

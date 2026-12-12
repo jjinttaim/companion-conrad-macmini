@@ -87,7 +87,7 @@ class ExecutiveService:
         # OpenRouter 는 켜질 때 한 번 받아 옵니다 (키 없이 볼 수 있는 목록)
         self._or_models = aiconnect.openrouter_models
         self._models: list = list(sess.record.get("models") or []) if sess is not None else []
-        self._models_due = sess is None
+        self._models_due = not self._models                    # 저장된 목록이 없으면 (이전 판에서 연결) 켜질 때 받아 옴
         self.toolbox = Toolbox(cfg, home, bus, snapshot=lambda: self._snapshot,
                                request_view=self.request_view, inspect=self.run_inspection,
                                close_view=self.close_view)
@@ -202,16 +202,33 @@ class ExecutiveService:
         return rows
 
     def _fetch_models(self) -> None:
-        """OpenRouter 로 연결돼 있으면 고를 수 있는 Claude 모델 목록을 한 번 받아 옵니다 (못 받으면 지금 모델 하나만)."""
-        from ..aiconnect import ConnectError
-        from .brain import OpenRouterBrain
+        """고를 수 있는 모델 목록을 한 번 받아 옵니다 (못 받으면 지금 모델 하나만).
+
+        OpenRouter 는 도구를 쓰는 Claude 모델. ChatGPT 는 목록 없이 저장된 연결(이전 판에서 연결)일 때만 받아 오고,
+        그때는 이전 판이 저절로 고른 첫 모델 대신 가벼운 모델로 바꿉니다 (사람이 고른 적이 없으므로).
+        """
+        from ..aiconnect import ConnectError, pick_model
+        from .brain import ChatGPTBrain, OpenRouterBrain
         self._models_due = False
-        if not isinstance(getattr(self.brain, "real", self.brain), OpenRouterBrain):
-            return
+        inner = getattr(self.brain, "real", self.brain)
         try:
-            self._models = self._or_models(self._cg_http)
+            if isinstance(inner, OpenRouterBrain):
+                self._models = self._or_models(self._cg_http)
+            elif isinstance(inner, ChatGPTBrain):
+                session = inner.session
+                models = self._cg_models(session.access_token(), self._cg_http)
+                record = session.record
+                if not record.get("models"):
+                    record["model"] = pick_model(models, self.cfg.executive.chatgpt_model)
+                record["models"] = models
+                if self.chatgpt_store is not None:
+                    self.chatgpt_store.save(record)
+                self._models = list(models)
+                log.info("ChatGPT model list read; the executive uses %s", record["model"])
+            else:
+                return
         except ConnectError as e:
-            log.info("could not get the OpenRouter model list (%s)", e.code)
+            log.info("could not get the model list (%s)", e.code)
             return
         self._publish_health(again=True)
 
@@ -328,7 +345,7 @@ class ExecutiveService:
         if self.keystore is not None:
             self.keystore.forget()                               # 연결은 한 번에 하나 (OpenRouter 키는 지움)
         self._cg_client = record["client"]
-        self._models = list(models)
+        self._models, self._models_due = list(models), False
         self._swap_brain(ChatGPTBrain(self.cfg, session), "ok")
         log.info("AI connected with a ChatGPT plan from the app (model %s, kept in the %s)", record["model"],
                  self.chatgpt_store.where() if saved else "memory only")

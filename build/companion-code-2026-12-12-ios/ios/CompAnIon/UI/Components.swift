@@ -266,7 +266,7 @@ struct TalkRow: View {
                     .padding(.leading, 8).padding(.trailing, 8)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
-                        Text(L10n.t("exec")).font(Theme.sans(12, .semibold, relativeTo: .caption)).foregroundStyle(Theme.exec)
+                        Text(L10n.t("companion")).font(Theme.sans(12, .semibold, relativeTo: .caption)).foregroundStyle(Theme.exec)
                         Spacer(minLength: 4)
                         Text(Fmt.time(item.ts)).font(Theme.mono(11)).foregroundStyle(Theme.faint)
                     }

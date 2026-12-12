@@ -696,6 +696,8 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 /* ------------------------------------------------------------------ 로그인 뒤 브라우저 탭 (/ai/callback, /ai/chatgpt/callback) */
 body.callback-page { overflow: auto; display: grid; place-items: center; min-height: 100%; padding: 32px; }
 .callback-wrap { display: grid; grid-template-columns: 176px minmax(0, 52ch); align-items: center; gap: 44px; }
+.callback-ion { margin: 0; display: grid; justify-items: center; gap: 12px; }
+.callback-ion figcaption { color: var(--muted); font-size: .93rem; }
 .callback-face { width: 176px; height: 176px; }
 .callback-face .face { animation: cb-in 560ms var(--ease) both; }
 .callback-face[data-mood="calm"] .f-look { transform: translateX(2.5px); }      /* 글 쪽을 봄 */
