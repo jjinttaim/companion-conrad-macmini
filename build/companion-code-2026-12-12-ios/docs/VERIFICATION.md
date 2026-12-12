@@ -655,3 +655,35 @@ and so missed its own message; it now waits for the first event (commit ff80624)
 - Siri phrases in Korean ("CompAnIon에게 말하기").
 - The router's `phone-port` forward on the real GL.iNet router, and Tailscale for use away from home.
 - App Store review. The consent screen for messages that may reach a cloud AI (guideline 5.1.2(i)) and the demo for reviewers are in place, but no review has happened.
+
+## 17. Voice fix, reply voice and iPhone Duo (2026-12-12)
+
+### 17.1 What was added and what was changed
+
+| | Files |
+| --- | --- |
+| Voice input fix | `ios/CompAnIon/Voice/AudioLine.swift` (new): one audio session for listening and reading aloud, set up off the main thread, category `.playAndRecord` set only while the session is inactive, a fresh audio engine for every listen. Before, reading a reply switched the session to `.playback` while it was active and the next listen reused the old engine, so only the first voice command was heard ("Abandoning I/O cycle because reconfig pending" in the Xcode log) |
+| Reply voice on the Mac mini | `pi/companion/appgate/speech.py` (new): Supertonic 3 (Supertone, code MIT, weights OpenRAIL-M) on ONNX Runtime, CPU only, pinned to revision `aafc6e3`, 17 files, about 398 MB, every file checked by hash. `GET /api/speech?n=<reply>&style=F1` reads one of the executive's replies (never free text), `?sample=1&lang=ko` reads a fixed greeting for choosing a voice. Replies are read ahead as soon as they appear when the phone gateway is open, and the last 12 are kept |
+| iPhone side | `Voice/Speaker.swift` (the Mac mini's voice first, the best installed iPhone voice if the Mac mini has no model or does not answer in time), `UI/SettingsView.swift` (reply voice section with a preview), `Net/Models.swift` (`speech` in `/api/state`) |
+| Install | `companionctl.sh voice-model` fetches the model to `/var/lib/companion/voice/supertonic-3`; `make_mac_config.py` now changes twelve lines (also `speech.model_dir`); `python -m companion voice-model fetch` (and `check`) for the demo; `deploy/macos/README.md` section 17 |
+| iPhone Duo | `ios/CompAnIon/UI/WideLayout.swift` (new): on a wide screen (700 pt or more) the overview uses two columns, statistics four numbers in a row, and the other pages a readable column of 760 pt. `ios/ci/duo_shots.sh` (new) photographs every tab folded, open and open turned sideways |
+| Tools | `pi/tools/voice_check.py` (new): reads Korean and English sentences with the real model and has Whisper (`large-v3-turbo`) write down what it hears |
+
+### 17.2 Results
+
+| What | Result |
+| --- | --- |
+| All Python automated tests, Python 3.11.18 | 885 passed (292 s) |
+| All Python automated tests, Python 3.13.18 | 883 passed and 2 failed (`test_macmini_router.py`) while the 3.11 run went on at the same time on the same machine; that file run alone then passed (36 passed) |
+| Voice check on Linux (CI `voice` job, 4 CPUs) | 5 of 5 sentences heard back correctly: character error rate 0.000, 0.000, 0.020, 0.000, 0.000 (Korean F1, M1, a long F2 sentence in chunks, English F1, M1). 4.4 s of speech in 0.6 s, 19.1 s of speech in 2.5 s, model load 0.5 s |
+| Model download | All 17 files matched their pinned hashes in CI |
+| Voice speed on the CI Mac (before the simulator starts) | 4.4 s of speech in 2.5 s, 19.1 s in 9.0 s. While the simulator and the tests run on the same 3-core machine, a 16-character reply took 114 s with three threads, so the CI demo now uses one thread (`COMPANION_SPEECH_THREADS=1`) and the live test asks again for up to 180 s. A Mac mini M4 does not share its cores with a simulator |
+| iPhone tests, iPhone 18 Pro, iOS 27.2, Xcode 27.2 | 41 tests: 40 passed; the live voice test failed on time as above (fixed in the next commit) |
+| Release build for a real iPhone | builds (unsigned) |
+| iPhone Duo simulator, iOS 27.2 | builds, the Korean screenshot tour passes on the outer screen (13 screens), 18 screenshots in three postures. Outer screen and open screen turned sideways: one column, tab bar at the side or floating at the bottom. Open screen (951 × 669 pt): two-column overview, readable columns elsewhere. The first outer screenshot was taken before the app had drawn; the script now opens the app once before taking pictures |
+
+### 17.3 Not checked
+
+- The voice fix on a real iPhone (the simulator has no real microphone path).
+- The reply voice on a real Mac mini M4, and how long a reply takes there.
+- A real iPhone Duo. Folding in the simulator uses `hinge` (artemnovichkov/hinge v0.3.1, MIT), which sends an unpublished signal; it may break with a new Xcode.

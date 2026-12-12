@@ -50,7 +50,7 @@ The Mac mini sits behind the small OpenWrt router (`192.168.8.2`), and the phone
 - Speech is recognized **on the iPhone** by default (`requiresOnDeviceRecognition`). Audio is never stored or sent. Only the text goes to the Mac mini, labelled `voice` in the history (typed text from the phone is `phone`).
 - It stops by itself after 1.4 s of silence. Device names are given to the recognizer as hints.
 - The answer is read aloud (only when you spoke, can be turned off) in one of two voices:
-  - **The Mac mini's voice** (default when available). The Mac mini reads the reply with Supertonic 3, an on-device speech model, and the phone plays the sound (`GET /api/speech?n=<reply>&style=F1`, a WAV). The phone sends only the reply's number, never text to be read, and holds no model or key. Ten voices: F1 to F5 and M1 to M5 (Preferences, Voice). The model is about 400 MB and is fetched once on the Mac mini: `sudo bash deploy/macos/companionctl.sh voice-model` (or, for the demo, `python -m companion voice-model fetch`).
+  - **The Mac mini's voice** (default when available). The Mac mini reads the reply with Supertonic 3, an on-device speech model, and the phone plays the sound (`GET /api/speech?n=<reply>&style=F1`, a WAV). The phone sends only the reply's number, never text to be read, and holds no model or key. The Mac mini starts reading each new reply as soon as it appears, so the sound is usually ready when the phone asks. Ten voices: F1 to F5 and M1 to M5 (Preferences, Voice). The model is about 400 MB and is fetched once on the Mac mini: `sudo bash deploy/macos/companionctl.sh voice-model` (or, for the demo, `python -m companion voice-model fetch`).
   - **The iPhone's own voice**, used when the Mac mini has no model, does not answer in time, or the switch is off. The app picks the best voice installed for the language (Premium, then Enhanced, then the default), ignores the Accessibility "Spoken Content" voice setting, and leaves novelty and Personal Voices out. Better voices are downloaded in Settings, Accessibility, Spoken Content (or Read & Speak), Voices. Siri's own voices are not available to apps.
 - One audio session for listening and speaking (`Voice/AudioLine.swift`): the category is `.playAndRecord` with the speaker, set once while the session is inactive, and every listen gets a fresh `AVAudioEngine`. Switching to `.playback` for the answer and back used to leave the microphone silent from the second time on ("Abandoning I/O cycle because reconfig pending"). All session work runs off the main thread.
 - Siri: "Tell CompAnIon" (Korean: "컴패니언에게 말하기"), then say the request. Siri reads the executive's answer. The app does not open.
@@ -87,7 +87,7 @@ One deliberate exception: the bottom bar is the system tab bar, so iOS 26 draws 
 
 ## Build and run
 
-Requirements: a Mac with **Xcode 26** or later, an iPhone with **iOS 17** or later.
+Requirements: a Mac with **Xcode 26** or later, an iPhone with **iOS 17** or later. Build with **Xcode 27.1 or later** (CI uses 27.2) so the app also fits the iPhone Duo (below).
 
 1. Open `ios/CompAnIon.xcodeproj`.
 2. Target CompAnIon, Signing & Capabilities: choose your Team and change the bundle identifier (default `io.github.jjinttaim.companion`) if it is taken. Or regenerate: `python3 ios/tools/make_project.py --bundle-id com.you.companion --team ABCDE12345`.
@@ -108,12 +108,23 @@ python3 ios/tools/make_icon.py           # icon and colour assets (Pillow)
 python3 ios/tools/make_project.py        # project file and shared scheme
 ```
 
+## iPhone Duo
+
+Built with the iOS 27.1 SDK or later, the app uses the whole of both displays of the foldable iPhone Duo:
+
+- **Folded (outer display, about 466 × 678 pt).** The system moves the tab bar into a glass column on the side, under the clock and the camera. The screens are the ordinary phone layouts, a little narrower.
+- **Open (inner display, about 951 × 669 pt, held like a book).** The portrait lock does not apply here, so the app opens wide. Above 700 pt (`UI/WideLayout.swift`): Overview splits into two columns (now, the three powers and recent events on the left; the power circuit and the devices on the right), Statistics puts four numbers in a row, and Talk, Records, Preferences and first setup stay at a readable width (760 pt, first setup 600 pt) in the middle.
+- **Open and turned (about 669 × 951 pt).** The ordinary layouts with the floating tab bar at the bottom.
+
+Folding and unfolding changes the width while the app runs; the layout follows it. Nothing reads the screen size, the device model or the orientation. CI photographs every tab in all three postures on the iPhone Duo simulator (`ci/duo_shots.sh`, using [hinge](https://github.com/artemnovichkov/hinge) pinned to v0.3.1 to fold it, because `simctl` has no fold command) and runs the Korean screenshot tour on the outer display. Not tried on a real iPhone Duo.
+
 ## Tests
 
 - `xcodebuild test -project ios/CompAnIon.xcodeproj -scheme CompAnIon -destination 'platform=iOS Simulator,name=iPhone 17 Pro'`
 - Live gateway test: set `TEST_RUNNER_COMPANION_LIVE_ADDR=127.0.0.1:8443` and `TEST_RUNNER_COMPANION_LIVE_CODE=<code>` with the demo above running. It pairs, checks that a wrong code and a different certificate are refused, talks by "voice", reads the history and unpairs.
 - Server side: `cd pi && venv/bin/python -m pytest tests/test_phone_gateway.py`.
-- CI: `.github/workflows/ios-app.yml` runs all of this on a GitHub macOS runner on every push to the `ios-app` branch, builds a Release for a real iPhone without signing, and publishes screenshots, the test summary and the build log to the `ios-ci-output` branch.
+- CI: `.github/workflows/ios-app.yml` runs all of this on the GitHub Xcode 27.2 runner (macOS 27, iPhone 18 Pro on iOS 27.2) on every push to the `ios-app` branch, builds a Release for a real iPhone without signing, photographs the app on the iPhone Duo simulator, fetches the reply voice model and checks it (a Linux job reads sentences aloud and Whisper hears them back), and publishes screenshots, Duo pictures (`duo/`), voice samples (`speech/`), the test summary and the build log to the `ios-ci-output` branch.
+- Reply voice check by hand: `cd pi && venv/bin/pip install faster-whisper && venv/bin/python tools/voice_check.py --dir ~/.companion/voice/supertonic-3 --out /tmp/speech`.
 
 ## Releasing on the App Store
 

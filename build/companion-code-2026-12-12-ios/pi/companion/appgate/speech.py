@@ -21,6 +21,7 @@ import io
 import json
 import logging
 import os
+import queue
 import re
 import shutil
 import threading
@@ -41,6 +42,7 @@ DEFAULT_DIR = os.path.join("~", ".companion", "voice", "supertonic-3")
 STYLES = ("F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5")
 TEXT_MAX = 1200
 CACHE_MAX = 12
+PREFETCH_MAX = 4          # 미리 읽을 대답 줄 (넘치면 버리고, 폰이 달라고 할 때 읽음)
 
 # (경로, 크기, 방식, 값). 큰 파일은 Hugging Face 가 알려 주는 SHA-256, 작은 파일은 git 의 blob SHA-1
 MODEL_FILES: tuple = (
@@ -353,6 +355,10 @@ class Speech:
         self._why = ""
         self._lock = threading.Lock()          # 엔진 읽기와 소리 만들기를 하나씩
         self._cache: "OrderedDict[tuple, bytes]" = OrderedDict()
+        self._last_style = self.default_style  # 폰이 마지막으로 고른 목소리. 미리 읽기가 씀
+        self._todo: "queue.Queue[str]" = queue.Queue(maxsize=PREFETCH_MAX)
+        self._worker: Optional[threading.Thread] = None
+        self._worker_lock = threading.Lock()
 
     @classmethod
     def from_config(cls, cfg) -> "Speech":
@@ -414,7 +420,10 @@ class Speech:
         clean = speakable(text)
         if not clean:
             return None
-        style = style if style in STYLES else self.default_style
+        if style in STYLES:
+            self._last_style = style
+        else:
+            style = self.default_style
         key = (clean, style)
         with self._lock:
             hit = self._cache.get(key)
@@ -437,3 +446,29 @@ class Speech:
             while len(self._cache) > CACHE_MAX:
                 self._cache.popitem(last=False)
         return data
+
+    # 미리 읽기 ------------------------------------------------------------
+    def prefetch(self, text: str) -> bool:
+        """행정의 새 대답을 뒤에서 미리 읽어 기억해 둡니다. 폰이 곧 /api/speech 로 달라고 할 때 바로 줄 수 있게.
+        모델이 없거나 줄이 차 있으면 하지 않고 False (그때는 폰이 달라고 할 때 읽음). 막히지 않습니다."""
+        if not self.enabled or not speakable(text) or not self.info()["ready"]:
+            return False
+        try:
+            self._todo.put_nowait(text)
+        except queue.Full:
+            return False
+        with self._worker_lock:
+            if self._worker is None or not self._worker.is_alive():
+                self._worker = threading.Thread(target=self._prefetch_loop, name="speech-prefetch", daemon=True)
+                self._worker.start()
+        return True
+
+    def _prefetch_loop(self) -> None:
+        while True:
+            text = self._todo.get()
+            try:
+                self.wav(text, self._last_style)
+            except Exception:                      # noqa: BLE001  미리 읽기가 실패해도 창구는 그대로
+                log.exception("voice prefetch failed")
+            finally:
+                self._todo.task_done()

@@ -12,7 +12,8 @@
     GET  /api/lines        사건 코드를 사람 말로 바꾸는 표 (영어, 한국어)
     GET  /api/events       바뀔 때마다 밀어 주는 줄 (Server-Sent Events)
     GET  /api/speech       행정의 대답 하나를 이 컴퓨터 안에서 읽은 소리 (?n=대답 번호&style=F1, WAV). 아무 글이나는 안 됨
-                           (?sample=1&lang=ko 는 목소리 고르기용 정해진 인사말). 모델이 없으면 503 (speech.py)
+                           (?sample=1&lang=ko 는 목소리 고르기용 정해진 인사말). 모델이 없으면 503 (speech.py).
+                           폰 창구가 열려 있으면 새 대답은 나오자마자 미리 읽어 둡니다 (AppGate._speak_ahead)
     POST /api/say          앱에 친 글을 행정 AI 에게 전합니다 (user.say)
     POST /api/ai/connect   OpenRouter 나 ChatGPT 로그인 주소를 만듭니다 (PKCE, 10분). 본문 {"via": "chatgpt"}
     GET  /ai/callback/{s}  OpenRouter 가 로그인 뒤 돌려보내는 곳 (같은 맥의 브라우저)
@@ -762,6 +763,12 @@ class AppGate:
             self.phone_server = uvicorn.Server(uvicorn.Config(
                 phone_app, host=self.phone_host, port=self.phone_port, log_level="warning", access_log=False,
                 timeout_graceful_shutdown=1, ssl_certfile=cert, ssl_keyfile=key))
+        self.store.listeners.append(self._speak_ahead)
+
+    def _speak_ahead(self, event: str, rec: dict) -> None:
+        """폰 창구가 열려 있으면 행정의 새 대답을 맥미니가 미리 읽어 둡니다. 폰이 대답 목소리를 기다리지 않게."""
+        if event == "talk" and rec.get("kind") == "reply" and rec.get("text") and self.phone_server is not None:
+            self.speech.prefetch(rec["text"])
 
     def start(self, wait_sec: float = 5.0) -> bool:
         self.feed.start()
@@ -806,6 +813,8 @@ class AppGate:
         return default
 
     def stop(self) -> None:
+        if self._speak_ahead in self.store.listeners:
+            self.store.listeners.remove(self._speak_ahead)
         self.feed.stop()
         self._server.should_exit = True
         if self.phone_server is not None:

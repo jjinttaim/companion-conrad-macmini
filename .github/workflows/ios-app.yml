@@ -76,7 +76,9 @@ jobs:
           # 이 맥에서 소리 만들기 속도 (받아 적기 없이, 시뮬레이터가 돌기 전에)
           PYTHONUNBUFFERED=1 venv/bin/python tools/voice_check.py --dir ~/.companion/voice/supertonic-3 \
             --out "$RUNNER_TEMP/report/speech-mac" --no-whisper 2>&1 | tail -14 || true
-          PYTHONUNBUFFERED=1 nohup venv/bin/python -u -m companion demo --no-key --phone --app-port 18090 --port 18091 > "$RUNNER_TEMP/demo.log" 2>&1 &
+          # CI 맥은 3코어인데 시뮬레이터와 xcodebuild 가 같이 돌아서, 소리 만들기를 여러 스레드로 나누면 서로 기다리느라
+          # 훨씬 느려짐(16자에 114초). 그래서 데모는 한 스레드로. 맥미니(M4)는 기본값(4) 그대로
+          COMPANION_SPEECH_THREADS=1 PYTHONUNBUFFERED=1 nohup venv/bin/python -u -m companion demo --no-key --phone --app-port 18090 --port 18091 > "$RUNNER_TEMP/demo.log" 2>&1 &
           for i in $(seq 1 60); do grep -q "Code:" "$RUNNER_TEMP/demo.log" && break; sleep 1; done
           CODE=$(sed -n 's/.*Code: \([A-Z0-9-]*\).*/\1/p' "$RUNNER_TEMP/demo.log" | head -1)
           echo "LIVE_CODE=$CODE" >> "$GITHUB_ENV"

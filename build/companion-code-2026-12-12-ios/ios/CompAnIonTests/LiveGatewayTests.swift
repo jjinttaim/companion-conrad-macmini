@@ -53,10 +53,13 @@ final class LiveGatewayTests: XCTestCase {
         let n = try XCTUnwrap(replyN)
         if voiceExpected {
             do {
+                // 맥미니는 대답이 나오자마자 미리 읽기 시작하고, 폰의 요청이 끊겨도 끝까지 읽어 기억해 둡니다.
+                // 시뮬레이터와 함께 도는 CI 맥에서는 느릴 수 있어 다시 물어봄 (앱은 이때 아이폰 목소리로 넘어감)
                 let started = Date()
-                let wav = try await gw.speech(reply: n, style: "F1")
+                let wav = try await retrying(for: 180) { try await gw.speech(reply: n, style: "F1") }
                 XCTAssertGreaterThan(wav.count, 44_100)             // 16비트 44.1 kHz 로 0.5초 넘게
-                let sample = try await gw.speechSample(lang: "ko", style: "M1")
+                print("hub voice: reply in \(Date().timeIntervalSince(started)) s")
+                let sample = try await retrying(for: 180) { try await gw.speechSample(lang: "ko", style: "M1") }
                 XCTAssertEqual(sample.prefix(4), Data("RIFF".utf8))
                 let attachment = XCTAttachment(data: sample, uniformTypeIdentifier: "com.microsoft.waveform-audio")
                 attachment.name = "voice-sample-ko-M1.wav"
@@ -95,6 +98,20 @@ final class LiveGatewayTests: XCTestCase {
             XCTFail("still paired after unpair")
         } catch let e as GateError {
             XCTAssertEqual(e, .notPaired)
+        }
+    }
+
+    /// 될 때까지 다시 부름 (seconds 가 지나면 마지막 오류를 그대로 던짐)
+    private func retrying<T>(for seconds: TimeInterval, _ call: () async throws -> T) async throws -> T {
+        let until = Date().addingTimeInterval(seconds)
+        while true {
+            do {
+                return try await call()
+            } catch {
+                if Date() > until { throw error }
+                print("hub voice: not yet (\(error)), asking again")
+                try await Task.sleep(nanoseconds: 2_000_000_000)
+            }
         }
     }
 }

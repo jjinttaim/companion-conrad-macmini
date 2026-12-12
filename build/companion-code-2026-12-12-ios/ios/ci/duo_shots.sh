@@ -41,6 +41,10 @@ shoot() {   # shoot <자세 이름>
 say "Duo $DUO, app $APP"
 xcrun simctl install "$DUO" "$APP" 2>&1 | tee -a "$LOG"
 xcrun simctl ui "$DUO" appearance dark || true
+# 설치 뒤 첫 실행은 느려서(12/12 run 2: 5초 뒤에도 빈 화면) 한 번 미리 띄웠다가 끔
+xcrun simctl launch "$DUO" "$BUNDLE" -uiDemo ko >> "$LOG" 2>&1
+sleep 15
+xcrun simctl terminate "$DUO" "$BUNDLE" >> "$LOG" 2>&1 || true
 posture start
 
 # 1) 접힘: 바깥 화면 (탭 막대가 옆 세로 줄로 감)

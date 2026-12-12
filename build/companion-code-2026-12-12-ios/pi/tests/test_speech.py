@@ -225,6 +225,46 @@ def test_speech_loads_once_caches_and_survives_a_broken_model(tmp_path):
     assert u.wav("hello") is None and u.info()["state"] == "broken" and u._engine is None
 
 
+def test_prefetch_reads_new_replies_ahead_in_the_last_chosen_voice(tmp_path):
+    import threading
+
+    gate = threading.Event()
+
+    class SlowEngine:
+        def __init__(self, folder):
+            self.calls = []
+
+        def synth(self, text, lang, style, steps, speed, seed):
+            if text != "Hi.":
+                gate.wait(5)
+            self.calls.append((text, style))
+            return [0.1] * 10, 8000
+
+    s = Speech(folder=str(tmp_path), engine_factory=SlowEngine, style="F1")
+    s._present = lambda: False
+    assert s.prefetch("Desk lamp is on.") is False             # 모델이 없으면 하지 않음
+    s._present = lambda: True
+    assert s.prefetch("") is False and s.prefetch("**  **") is False
+    s.wav("hello", "M3")                                       # 폰이 고른 목소리를 기억
+    gate.set()
+    assert s.prefetch("Desk lamp is on.") is True
+    s._todo.join()
+    assert s._engine.calls[-1] == ("Desk lamp is on.", "M3")
+    n = len(s._engine.calls)
+    assert s.wav("Desk lamp is on.", "M3") is not None and len(s._engine.calls) == n   # 기억해 둔 소리를 바로 줌
+
+    # 엔진이 바쁘면 줄은 PREFETCH_MAX 까지만, 넘치는 것은 버림 (막히지 않음)
+    gate.clear()
+    took = [s.prefetch(f"reply {i}") for i in range(speech.PREFETCH_MAX + 3)]
+    assert took.count(True) <= speech.PREFETCH_MAX + 1 and took[-1] is False
+    gate.set()
+    s._todo.join()
+
+    off = Speech(enabled=False, folder=str(tmp_path), engine_factory=SlowEngine)
+    off._present = lambda: True
+    assert off.prefetch("Desk lamp is on.") is False
+
+
 def test_speech_threads(monkeypatch):
     monkeypatch.setenv("COMPANION_SPEECH_THREADS", "2")
     assert speech.speech_threads() == 2
@@ -281,6 +321,16 @@ def test_phone_reads_only_the_executives_replies(pgate):  # noqa: F811
     status, data = pgate.request("GET", "/api/speech?sample=1&lang=ko&style=F2")
     assert status == 200 and sp._engine.read[-1] == (speech.SAMPLES["ko"], "F2")
     assert pgate.said == []                                       # 소리 듣기는 행정에게 아무것도 보내지 않음
+
+    # 폰 창구가 열려 있으면 새 대답은 나오자마자 맥미니가 미리 읽어 둠 (폰이 마지막에 고른 목소리 F2 로)
+    later = store.add_talk("reply", "Hall light is off.")
+    sp._todo.join()
+    assert sp._engine.read[-1] == ("Hall light is off.", "F2")
+    status, data = pgate.request("GET", f"/api/speech?n={later['n']}&style=F2")
+    assert status == 200 and sp._engine.read[-1] == ("Hall light is off.", "F2")   # 다시 읽지 않고 기억해 둔 것
+    store.add_talk("said", "turn off the hall light")                             # 사람의 말은 읽지 않음
+    sp._todo.join()
+    assert sp._engine.read[-1] == ("Hall light is off.", "F2")
 
 
 def test_voice_check_scores_characters_not_spacing():
