@@ -313,7 +313,7 @@ def test_with_real_firmware_core(cfg, clock, sim_binary):
         for _ in range(6):
             rig.step(1)
         snap = rig.topics("state.snapshot")[-1]
-        assert snap["mode"] == "calm" and snap["judge"]["firmware"].startswith("0.3")
+        assert snap["mode"] == "calm" and snap["judge"]["firmware"].startswith("0.4")
         assert not [p for p in rig.topics("hub.notice") if p["code"] == "judge_device_mismatch"]
         # 장악된 Pi 가 승인 명령을 지어내 보내도 판사 칩은 무시한다
         link.set_air("living", 150_000)

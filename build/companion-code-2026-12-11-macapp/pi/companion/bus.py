@@ -55,14 +55,15 @@ PUBLISH: dict[str, tuple[str, ...]] = {
 SUBSCRIBE: dict[str, tuple[str, ...]] = {
     "hub": ("*",),
     "exec": ("judge.*", "audit.verdict", "state.*", "hub.*", "user.say", "user.ai_connect"),
-    "audit": ("judge.stat", "judge.event", "judge.radio", "exec.intent"),
+    # judge.devices: 판사 칩이 알려 준 기기 목록 (버튼으로 등록한 기기 포함). 이름, MAC, 칸, 기준 숫자뿐입니다.
+    "audit": ("judge.stat", "judge.event", "judge.radio", "judge.devices", "exec.intent"),
     "screen": ("state.*", "exec.say", "exec.health", "exec.findings", "home.*", "audit.verdict",
-               "audit.health", "judge.event", "judge.radio", "hub.*"),
+               "audit.health", "judge.event", "judge.radio", "judge.devices", "hub.*"),
     # 맥 앱은 화면이 듣는 것에 더해 기록과 그래프에 쓸 것(사람의 말, 행정의 행동 코드, 판사 칩의 측정값과 연결
     # 상태)을 듣습니다. 화면과 같이 audit.window(감사자가 보는 숫자 12개)는 듣지 못합니다.
     "app": ("state.*", "user.say", "exec.say", "exec.intent", "exec.health", "exec.findings", "exec.ai", "home.*",
             "audit.verdict", "audit.health", "judge.stat", "judge.event", "judge.radio", "judge.link",
-            "judge.hello", "hub.*"),
+            "judge.hello", "judge.devices", "hub.*"),
     "tool": ("*",),
 }
 
@@ -122,6 +123,10 @@ def sanitize_for_audit(topic: str, payload: dict, device_names: set[str]) -> Opt
         return {"channel": _int(payload.get("channel"), 0, 14), "beacons": _int(payload.get("beacons"), 0),
                 "ap_state": ap, "hunting": bool(payload.get("hunting")),
                 "ms": _int(payload.get("ms"), 0, 2 ** 32)}
+    if topic == "judge.devices":
+        from .enrolled import clean_items      # 순환 import 를 피해 여기서
+        items = clean_items(payload.get("devices"))
+        return None if items is None else {"devices": items}
     if topic == "exec.intent":
         action = payload.get("action")
         if dev not in device_names or action not in {a.value for a in ExecAction}:

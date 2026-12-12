@@ -563,6 +563,7 @@
             h("dl", { class: "kv", id: "now-kv" }))),
         h("section", { class: "band" }, bandHead(t("powers_title"), "none"), h("div", { class: "powers", id: "ov-powers" })),
         h("section", { class: "band" }, bandHead(t("devices_title"), "judge", "devices_info"), h("div", { id: "ov-devices" })),
+        h("section", { class: "band", id: "ov-enroll-band" }, bandHead(t("en_title"), "judge", "en_info"), h("div", { class: "enroll", id: "ov-enroll" })),
         h("section", { class: "band" }, bandHead(t("recent_title"), "none", null, h("a", { class: "link", href: "#/log" }, t("see_all"), icon("chevron"))), h("ul", { class: "events", id: "ov-events" })));
       faceInto($("#now-face"));
       Circuit.built = "";
@@ -600,6 +601,48 @@
         st.pending ? h("dd", {}, h("b", { text: devLabel(st.pending.device) }), h("span", { class: "muted", text: t("since", { t: fmtTime(st.pending.since) }) })) : null].filter(Boolean));
       this.renderPowers();
       this.renderDevices();
+      this.renderEnroll();
+    },
+    // 새 기기 (판사 버튼 등록). 이 앱은 단계를 보여 주기만 하고, 넣고 빼는 것은 판사 상자의 버튼으로만 합니다.
+    renderEnroll() {
+      const box = $("#ov-enroll");
+      if (!box) return;
+      const st = S.state, e = st.enroll || { phase: "idle" }, strangers = st.strangers || [];
+      const port = (r) => (r >= 0 ? t("en_port", { n: r + 1 }) : t("en_watch_only"));
+      const dev = e.name ? devLabel(e.name) : "";
+      const key = JSON.stringify([e, strangers, P.lang]);
+      if (box.dataset.key === key) return;
+      box.dataset.key = key;
+      const steps = ["scan", "probe", "confirm", "saved"];
+      const at = e.phase === "idle" ? (e.result === "saved" ? 3 : -1) : Math.max(0, steps.indexOf(e.phase));
+      const rows = [];
+      let text = "", cls = "";
+      if (e.phase === "remove_confirm") {
+        text = t("en_now_remove", { dev }); cls = "asking";
+      } else if (e.phase !== "idle") {
+        rows.push(h("ol", { class: "enroll-steps" }, steps.map((k, i) => h("li", { class: i < at ? "done" : i === at ? "now" : "" }, h("i", { text: String(i + 1) }), t("en_s_" + k)))));
+        if (e.phase === "scan") text = e.mac ? t("en_now_found", { mac: e.mac }) : t("en_now_scan");
+        else if (e.phase === "probe") text = t("en_now_probe", { mac: e.mac, n: e.relay + 1 });
+        else { text = e.relay >= 0 ? t("en_now_confirm", { mac: e.mac, port: port(e.relay) }) : t("en_now_confirm_watch", { mac: e.mac }); cls = "asking"; }
+      } else if (e.result) {
+        const why = e.why ? tOr("en_why_" + e.why, e.why) : "";
+        if (e.result === "saved") {
+          rows.push(h("ol", { class: "enroll-steps" }, steps.map((k, i) => h("li", { class: i < 3 ? "done" : "now" }, h("i", { text: String(i + 1) }), t("en_s_" + k)))));
+          text = t("en_res_saved", { dev, port: port(e.relay) }); cls = "ok";
+        } else if (e.result === "removed") { text = t("en_res_removed", { dev }); cls = "ok"; }
+        else if (e.result === "cancelled") text = t("en_res_cancelled");
+        else if (e.result === "aborted") text = t("en_res_aborted");
+        else if (e.result === "remove_failed" || e.result === "remove_refused") { text = t("en_res_remove_failed", { why }); cls = "warn"; }
+        else { text = t("en_res_failed", { why }); cls = "warn"; }
+      }
+      if (text) rows.push(h("p", { class: "enroll-now " + cls, text }));
+      if (e.mac && e.phase !== "idle") rows.push(h("dl", { class: "kv" }, h("dt", { text: "MAC" }), h("dd", {}, h("code", { text: e.mac })),
+        e.phase !== "scan" ? h("dt", { text: t("en_where") }) : null, e.phase !== "scan" ? h("dd", { text: port(e.relay) }) : null));
+      if (strangers.length && e.phase === "idle") rows.push(h("p", { class: "enroll-strangers" }, t("en_strangers", { n: strangers.length }), " ",
+        ...strangers.slice(0, 4).map((m) => h("code", { text: m }))));
+      if (e.phase === "idle") rows.push(h("p", { class: "muted enroll-hint", text: t("en_hint") }));
+      box.replaceChildren(...rows);
+      $("#ov-enroll-band").classList.toggle("enroll-live", e.phase !== "idle");
     },
     renderPowers() {
       const st = S.state, pw = st.powers || {}, j = st.judge || {};
@@ -970,7 +1013,7 @@
     }
   };
   const IMPORTANT = ["approval_requested", "approved_by_button", "restored_by_button", "judge_offline", "relay_fault_still_transmitting",
-    "judge_pubkey_changed", "judge_log_signature_problem", "audit_review", "audit_high_risk", "audit_high_risk_no_relay"];
+    "judge_pubkey_changed", "judge_log_signature_problem", "audit_review", "audit_high_risk", "audit_high_risk_no_relay", "enrolled_by_button", "removed_by_button"];
   function isImportant(r) { return isCutRec(r) || IMPORTANT.includes(r.code) || r.kind === "notice" || (r.kind === "cmd" && r.verb === "cut"); }
 
   // ------------------------------------------------------------------ 페이지: 통계

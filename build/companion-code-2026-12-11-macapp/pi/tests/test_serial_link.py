@@ -66,7 +66,7 @@ def test_status_request_button_and_cut_over_the_serial_port(board, link):
     assert ln.connected
     ln.status()
     assert wait_for(lambda: ln.firmware != "")
-    assert ln.firmware == "0.3.0-sim"                  # 시뮬레이터는 자기가 대역임을 버전에 적는다
+    assert ln.firmware == "0.4.0-sim"                  # 시뮬레이터는 자기가 대역임을 버전에 적는다
     assert ln.guard_on is True and ln.channel == 6
 
     ln.request("living")
