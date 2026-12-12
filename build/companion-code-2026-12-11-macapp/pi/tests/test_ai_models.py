@@ -10,7 +10,7 @@ import os
 import stat
 import time
 
-from test_aiconnect import KEY, ExecRig
+from test_aiconnect import KEY, ExecRig, FakeHome
 from test_chatgpt import bundle, cg_gate, chatgpt_rig
 
 from companion import aiconnect
@@ -18,6 +18,7 @@ from companion.aiconnect import ConnectError, KeyStore
 from companion.aiconnect import openrouter_models as real_openrouter_models   # conftest 가 바꿔 끼우기 전의 진짜
 from companion.appgate.server import FACE_SVG, callback_page
 from companion.executive.brain import ChatGPTBrain, OpenRouterBrain, brain_info, make_brain
+from companion.executive.service import ExecutiveService
 
 
 def test_openrouter_model_list_keeps_claude_models_that_use_tools():
@@ -143,3 +144,39 @@ def test_chatgpt_model_from_the_config_wins(cfg, tmp_path):
     rig = chatgpt_rig(cfg, tmp_path)
     rig.send(bundle())
     assert isinstance(rig.svc.brain, ChatGPTBrain) and rig.svc.brain.model == "gpt-6.2-sol"
+
+
+def test_a_sign_in_saved_without_a_list_gets_one_and_the_light_model(cfg, tmp_path):
+    """이전 판에서 연결한 ChatGPT (목록 없이 첫 모델이 저절로 골라짐): 켜지면 목록을 받고 가벼운 모델로 바꿉니다."""
+    from companion.aiconnect import ChatGPTSession
+    from companion.bus import LocalBus
+    rig = chatgpt_rig(cfg, tmp_path)
+    rig.send(bundle())
+    store = rig.svc.chatgpt_store
+    old = store.load()
+    old.pop("models")
+    old["model"] = "gpt-6.3-astra"                     # 이전 판은 목록의 첫 모델을 썼음
+    assert store.save(old) and store.load()["models"] == []
+    brain, code = make_brain(cfg, "", ChatGPTSession(store.load(), store, rig.iss.http))
+    bus = LocalBus(cfg.device_names)
+    heard = []
+    bus.as_role("tool").subscribe("exec.health", lambda t, p: heard.append(p))
+    svc = ExecutiveService(cfg, bus.as_role("exec"), FakeHome(cfg.home_assistant.allow_entities), brain,
+                           brain_health=code, chatgpt_store=store)
+    svc._cg_http = rig.iss.http
+    assert svc._models == [] and svc._models_due
+    svc.tick()
+    assert not svc._models_due and svc.brain.model == "gpt-6.1-terra"
+    saved = store.load()
+    assert saved["model"] == "gpt-6.1-terra" and [m["id"] for m in saved["models"]] == [
+        "gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"]
+    assert heard and [m["id"] for m in heard[-1]["models"]] == ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"]
+    # 목록이 있으면 다시 받지 않고, 사람이 고른 모델은 그대로
+    svc._set_model("gpt-6.2-sol")
+    calls = len(rig.iss.calls)
+    svc2 = ExecutiveService(cfg, LocalBus(cfg.device_names).as_role("exec"), FakeHome(cfg.home_assistant.allow_entities),
+                            make_brain(cfg, "", ChatGPTSession(store.load(), store, rig.iss.http))[0],
+                            brain_health="ok", chatgpt_store=store)
+    svc2._cg_http = rig.iss.http
+    svc2.tick()
+    assert svc2.brain.model == "gpt-6.2-sol" and not [c for c in rig.iss.calls[calls:] if c[1].endswith("/models")]

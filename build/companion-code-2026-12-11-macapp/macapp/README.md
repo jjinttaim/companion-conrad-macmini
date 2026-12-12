@@ -113,7 +113,8 @@ that can use tools. The executive starts on a light, fast model, because a light
 credit, and that is enough for running the home and for conversation. Pick another one from the list and the executive switches at
 once and says so in the event log. The choice is kept: in `chatgpt.json` for ChatGPT, and next to the OpenRouter key
 (`openrouter.key.model`, mode 600, or the Keychain account `openrouter-model` in `demo`) for OpenRouter. Connecting again starts from
-the light model. The app sends only the model's id, sealed for the executive like the sign-in; the executive takes it only if it is on
+the light model. A ChatGPT sign-in made before this version has no list; on its next start the executive reads the list and moves
+from the first model to the light one. The app sends only the model's id, sealed for the executive like the sign-in; the executive takes it only if it is on
 the list it got from OpenAI or OpenRouter.
 
 ### What the executive talks about
@@ -298,9 +299,10 @@ Checked (on Linux):
   paste mode for another Mac, one use per link, no crossing between the OpenRouter and ChatGPT links.
   OpenAI itself was replaced by a stand-in built from its documentation: this computer cannot reach auth.openai.com or api.openai.com.
 - The menu bar, the disk eject and the "open from Applications" notice compile for both architectures with no warnings.
-- Picking the model (`pi/tests/test_ai_models.py`, 7 tests): OpenRouter's model list is read down to Claude models with tools; the
+- Picking the model (`pi/tests/test_ai_models.py`, 8 tests): OpenRouter's model list is read down to Claude models with tools; the
   choice is kept next to the key and cleared on reconnect; the executive switches the ChatGPT and the OpenRouter model, refuses a model
-  not on its list or with nothing connected; the gateway passes only listed models and logs the change. The executive's instructions
+  not on its list or with nothing connected; the gateway passes only listed models and logs the change; a ChatGPT sign-in saved without a list gets one on start and the
+  light model. The executive's instructions
   carry the date, time and time zone (`test_executive.py`). In headless Chrome, English and Korean: the list after connecting with the
   light model chosen, switching to another, the new return page with the face. The menu's map was drawn in headless Chrome in three
   states (all three powers up with one device cut, the audit down, the hub not reachable).
