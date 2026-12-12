@@ -102,6 +102,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           cd "$CODE_DIR/ios"
           set +e
+          # 시험 전에 폰 창구가 대답하는지, 그리고 시험 뒤 이 맥의 부하 (창구가 멈추면 원인을 보려고)
+          curl -sk -m 10 -o /dev/null -w "phone gate hello before tests: %{http_code} in %{time_total} s\n" https://127.0.0.1:8443/api/hello || echo "phone gate hello before tests: no answer"
           TEST_RUNNER_COMPANION_LIVE_ADDR=127.0.0.1:8443 TEST_RUNNER_COMPANION_LIVE_CODE="$LIVE_CODE" \
           TEST_RUNNER_COMPANION_LIVE_VOICE=$([ "${VOICE_FETCH:-}" = failed ] && echo 0 || echo 1) \
           xcodebuild -project CompAnIon.xcodeproj -scheme CompAnIon -destination "id=$SIM" \
@@ -109,6 +111,7 @@ jobs:
             -skip-testing:CompAnIonUITests/WalkthroughVideoTests test \
             > "$RUNNER_TEMP/out/xcodebuild.log" 2>&1
           STATUS=$?
+          { date -u; uptime; sysctl vm.swapusage; vm_stat | head -12; ps -axmo pid,rss,%cpu,etime,comm | head -12; } > "$RUNNER_TEMP/host-after-tests.txt" 2>&1 || true
           grep -E "error:|Test Case .*(passed|failed)|\*\* " "$RUNNER_TEMP/out/xcodebuild.log" | head -300
           exit $STATUS
       - name: Build for a real iPhone (no signing)
@@ -158,6 +161,7 @@ jobs:
           tail -c 400000 "$RUNNER_TEMP/out/xcodebuild.log" > "$RUNNER_TEMP/report/xcodebuild-tail.log"
           cp "$RUNNER_TEMP/out/demo.log" "$RUNNER_TEMP/report/" || true
           cp "$RUNNER_TEMP/voice-fetch.log" "$RUNNER_TEMP/report/" || true
+          cp "$RUNNER_TEMP/host-after-tests.txt" "$RUNNER_TEMP/report/" || true
           xcodebuild -version > "$RUNNER_TEMP/report/xcode.txt" 2>&1 || true
           echo "${GITHUB_SHA}" > "$RUNNER_TEMP/report/commit.txt"
       - uses: actions/upload-artifact@v4

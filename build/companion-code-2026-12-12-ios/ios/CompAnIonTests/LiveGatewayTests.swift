@@ -16,12 +16,16 @@ final class LiveGatewayTests: XCTestCase {
         }
         // 틀린 코드는 거절
         do {
-            _ = try await RemoteGateway.pair(addresses: [addr], code: "WRONGCODE123", deviceName: "test", gateName: "test")
+            _ = try await whenReachable(for: 90) {
+                try await RemoteGateway.pair(addresses: [addr], code: "WRONGCODE123", deviceName: "test", gateName: "test")
+            }
             XCTFail("wrong code was accepted")
         } catch let e as GateError {
             XCTAssertEqual(e, .wrongCode)
         }
-        let (gate, token) = try await RemoteGateway.pair(addresses: [addr], code: code, deviceName: "iPhone test", gateName: "CI")
+        let (gate, token) = try await whenReachable(for: 60) {
+            try await RemoteGateway.pair(addresses: [addr], code: code, deviceName: "iPhone test", gateName: "CI")
+        }
         XCTAssertEqual(gate.fingerprint.count, 64)
         let gw = RemoteGateway(gate: gate, token: token)
         let hello = try await gw.hello()
@@ -98,6 +102,25 @@ final class LiveGatewayTests: XCTestCase {
             XCTFail("still paired after unpair")
         } catch let e as GateError {
             XCTAssertEqual(e, .notPaired)
+        }
+    }
+
+    /// 창구에 닿지 않을 때만 다시 부름. 다른 오류(틀린 코드 등)는 바로 던짐.
+    /// CI 맥은 3코어에서 시뮬레이터, xcodebuild 와 함께 돌아 맥미니 창구가 몇 초씩 대답하지 못할 때가 있음
+    /// (12/12 ea628d5: /api/hello 가 6초씩 두 번 시간 초과, 같은 코드의 데모를 리눅스에서 한 바퀴 내내 물으면 13 ms 안에 대답).
+    private func whenReachable<T>(for seconds: TimeInterval, _ call: () async throws -> T) async throws -> T {
+        let started = Date()
+        let until = started.addingTimeInterval(seconds)
+        while true {
+            do {
+                let value = try await call()
+                let waited = Date().timeIntervalSince(started)
+                if waited > 10 { print("live hub: answered after \(Int(waited)) s") }
+                return value
+            } catch GateError.unreachable where Date() < until {
+                print("live hub: not answering yet, trying again")
+                try await Task.sleep(nanoseconds: 2_000_000_000)
+            }
         }
     }
 

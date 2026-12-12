@@ -728,3 +728,9 @@ Section 15.8 (adding a device with the judge button, `main` fe372a0) is in this 
 section (Ion's small face beside each reply, a card for each device the executive switched). The phone only shows the new state
 (`enroll`, `strangers`, `enrolled` and `relay` on each device); it cannot start or confirm an enrollment. All Python automated tests:
 898 passed on Python 3.13.18 and on 3.11.18. PC tests of the judge chip rules: 79 checks passed.
+
+iPhone CI for that commit: 40 of 41 iPhone tests passed, both tours and the iPhone Duo job passed. The one failure was the live
+connection test: the phone gateway of the demo did not answer `/api/hello` within 6 seconds, twice in a row, while the simulator
+was starting on the same 3-core CI Mac. The demo of the same code, run on Linux and asked once a second for a whole round of scenes,
+answered every time within 13 ms. The live test now tries again for up to 90 seconds when the gateway does not answer (any other
+error still fails at once), and the CI keeps the load of the Mac after the tests (`host-after-tests.txt`).
