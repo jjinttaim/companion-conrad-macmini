@@ -693,9 +693,28 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 }
 .power.fill .muted { color: rgba(0, 0, 0, .62); }
 
-/* ------------------------------------------------------------------ OpenRouter 로그인 뒤 브라우저 탭 (/ai/callback) */
+/* ------------------------------------------------------------------ 로그인 뒤 브라우저 탭 (/ai/callback, /ai/chatgpt/callback) */
 body.callback-page { overflow: auto; display: grid; place-items: center; min-height: 100%; padding: 32px; }
-.callback { max-width: 52ch; border-left: 2px solid var(--line); padding: 4px 0 4px 24px; }
+.callback-wrap { display: grid; grid-template-columns: 176px minmax(0, 52ch); align-items: center; gap: 44px; }
+.callback-face { width: 176px; height: 176px; }
+.callback-face .face { animation: cb-in 560ms var(--ease) both; }
+.callback-face[data-mood="calm"] .f-look { transform: translateX(2.5px); }      /* 글 쪽을 봄 */
+.callback { max-width: 52ch; border-left: 2px solid var(--line); padding: 4px 0 4px 24px; animation: cb-in 560ms 120ms var(--ease) both; }
+.callback-steps { list-style: none; margin: 22px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line-soft); display: grid; gap: 9px; }
+.callback-steps li { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.callback-steps li i { width: 8px; height: 8px; flex: none; background: var(--line); border-radius: var(--r1); }
+.callback-steps li.done, .callback-steps li.now { color: var(--ink); }
+.callback-steps li.done i { background: var(--exec); }
+.callback-steps li.now i { background: var(--exec); animation: cb-pulse 1.2s ease-in-out infinite; }
+@keyframes cb-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes cb-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@media (max-width: 620px) {
+  .callback-wrap { grid-template-columns: minmax(0, 1fr); gap: 22px; justify-items: start; }
+  .callback-face { width: 112px; height: 112px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .callback-face .face, .callback, .callback-steps li.now i, .callback-face .f-eye { animation: none; }
+}
 .callback .callback-brand { margin: 0 0 18px; color: var(--muted); font-size: .93rem; }
 .callback h1 { margin: 0 0 10px; font-size: 1.71rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
 .callback h1.callback-ok { color: var(--exec); }

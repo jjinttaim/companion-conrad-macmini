@@ -125,7 +125,7 @@
       health: rec.health ? tOr("health_" + rec.health, rec.health) : "",
       brain: rec.brain ? tOr("brain_" + rec.brain, rec.brain) : "",
       why: rec.why ? aiWhy(rec.why) : "",
-      via: rec.via ? tOr("pr_ai_via_" + rec.via, rec.via) : "" };
+      via: rec.via ? tOr("pr_ai_via_" + rec.via, rec.via) : "", model: rec.model || "" };
     const tbl = window.I18N[P.lang] || window.I18N.en;
     if (key in tbl || key in window.I18N.en) return t(key, vars);
     return code.replace(/_/g, " ");
@@ -1196,7 +1196,7 @@
 
   // ------------------------------------------------------------------ AI 연결 (OpenRouter, ChatGPT 로그인)
   // 앱은 로그인 주소를 받아 브라우저로 열 뿐입니다. 키와 토큰은 행정이 받아 갖고, 이 앱에는 오지 않습니다.
-  const AIC = { wait: null, msg: null, code: "" };     // wait: { via, mode, state, until }, msg: { text, bad }
+  const AIC = { wait: null, msg: null, code: "", modelBusy: null };     // wait: { via, mode, state, until }, msg: { text, bad }
   const AI_VIAS = ["openrouter", "chatgpt"];
   const AI_NAME = { openrouter: "OpenRouter", chatgpt: "ChatGPT" };
   function aiWhy(code) { return tOr("ai_why_" + code, tOr("ai_why_error", code)); }
@@ -1230,6 +1230,17 @@
     }
     renderAI();
   }
+  // 모델 고르기: 행정이 알린 목록에서만. 바꾸는 일은 행정이 하고, 결과는 SSE "ai" 로 옵니다
+  async function aiModel(id) {
+    AIC.modelBusy = id; AIC.msg = { text: t("pr_ai_model_changing"), bad: false };
+    renderAI();
+    const r = await api("/api/ai/model", { model: id });
+    if (!r.ok) { AIC.modelBusy = null; AIC.msg = { text: t("pr_ai_model_failed", { why: aiWhy(r.data.code) }), bad: true }; renderAI(); }
+  }
+  function modelName(a, id) {
+    const m = (a.models || []).find((x) => x.id === id);
+    return m && m.name ? m.name : id;
+  }
   async function aiForget() {
     if (!(await confirmBox(t("pr_ai_forget_confirm"), t("pr_ai_forget_yes"), true))) return;
     const r = await api("/api/ai/forget", {});
@@ -1241,6 +1252,14 @@
   function onAI(d) {
     const was = S.ai || {};
     S.ai = d;
+    if (d.state === "model_set" || (AIC.modelBusy && d.state === "failed")) {
+      const ok = d.state === "model_set";
+      AIC.msg = ok ? { text: t("pr_ai_model_set", { model: modelName(d, d.model) }), bad: false }
+        : { text: t("pr_ai_model_failed", { why: aiWhy(d.why) }), bad: true };
+      if (ok && AIC.modelBusy) toast(AIC.msg.text);
+      AIC.modelBusy = null;
+      renderAI(); return;
+    }
     if (d.state && (AIC.wait || d.state !== was.state || d.tail !== was.tail)) {
       const okKey = d.via === "chatgpt" ? "pr_ai_ok_chatgpt" : "pr_ai_ok";
       const done = { connected: [okKey, false], connected_unsaved: ["pr_ai_ok_unsaved", false], forgotten: ["pr_ai_forgotten", false] }[d.state];
@@ -1263,9 +1282,16 @@
     const linked = AI_VIAS.indexOf(via) >= 0;          // 앱에서 연결한 것 (끊기 단추를 보임)
     const name = via ? t("pr_ai_via_" + via) : t("pr_ai_via_unknown");
     const kv = [h("dt", { text: t("pr_ai_now") }), h("dd", {}, h("i", { class: "ai-dot" + (on ? " on" : "") }), name)];
-    if (on && a.model) kv.push(h("dt", { text: t("pr_ai_model") }), h("dd", { class: "mono", text: a.model }));
-    if (on && a.tail) kv.push(h("dt", { text: t("pr_ai_key") }), h("dd", { class: "mono", text: a.tail }));
     const ready = !!a.can_connect;
+    const models = a.models || [];
+    if (on && a.model && linked && models.length > 1) {
+      // 앱에서 연결한 AI 는 모델을 고를 수 있음 (행정이 알린 목록, 이름은 OpenAI·OpenRouter 가 붙인 것)
+      const sel = h("select", { class: "select ai-model", "aria-label": t("pr_ai_model"), disabled: !ready || !!AIC.modelBusy,
+        onchange: () => aiModel(sel.value) },
+        models.map((m) => h("option", { value: m.id, text: m.name || m.id, selected: m.id === (AIC.modelBusy || a.model) })));
+      kv.push(h("dt", { text: t("pr_ai_model") }), h("dd", {}, sel));
+    } else if (on && a.model) kv.push(h("dt", { text: t("pr_ai_model") }), h("dd", { class: "mono", text: modelName(a, a.model) }));
+    if (on && a.tail) kv.push(h("dt", { text: t("pr_ai_key") }), h("dd", { class: "mono", text: a.tail }));
     const waiting = AIC.wait && Date.now() < AIC.wait.until;
     const rows = [h("dl", { class: "kv" }, kv)];
     if (waiting && (AIC.wait.mode === "code" || AIC.wait.mode === "paste")) {
@@ -1291,6 +1317,7 @@
       if (!ready) rows.push(h("p", { class: "muted ai-note", text: t(S.config && S.config.ai_connect === false ? "pr_ai_off" : "pr_ai_not_ready") }));
     }
     if (AIC.msg) rows.push(h("p", { class: "ai-msg" + (AIC.msg.bad ? " bad" : ""), role: "status", text: AIC.msg.text }));
+    if (linked && models.length > 1) rows.push(h("p", { class: "muted ai-note", text: t("pr_ai_model_hint") }));
     rows.push(h("p", { class: "muted ai-note", text: t(via === "openrouter" ? "pr_ai_credit" : via === "chatgpt" ? "pr_ai_plan" : "pr_ai_choose") }));
     return h("div", { class: "pref-body" }, rows);
   }
@@ -1451,20 +1478,75 @@
     }
   }
   function updateChrome() { setFaceMood(); updateNav(); updateBanner(); updateStatus(); }
-  // 맥 앱의 메뉴 막대(상단바)에 같은 상태를 알립니다 (바뀌었을 때만). 앱은 이 줄을 보여 주기만 합니다
+  // 맥 앱의 메뉴 막대(상단바)에 같은 상태를 알립니다 (바뀌었을 때만). 앱은 이 줄과 그림을 보여 주기만 합니다
+  // rows: 줄마다 색(행정 초록, 감사 보라, 판사 흰색, 끊김 빨강)과 켜짐. map: 삼권과 기기를 잇는 작은 구조도 (PNG)
   let lastNative = "";
+  const MAP_W = 268, MAP_H = 100;
+  function powerMap(live, ok, devs) {
+    const c = document.createElement("canvas");
+    c.width = MAP_W * 2; c.height = MAP_H * 2;
+    const g = c.getContext("2d");
+    g.scale(2, 2);
+    const css = getComputedStyle(document.documentElement);
+    const col = (v, f) => (css.getPropertyValue(v).trim() || f);
+    const ink = col("--ink", "#f2f2f2"), muted = col("--muted", "#a6a6a6"), line = col("--line", "#4a4a4a");
+    const powers = [["exec", col("--exec", "#2cff05"), [], ok[0]], ["audit", col("--audit", "#bf00ff"), [3, 3], ok[1]],
+      ["judge", ink, [], ok[2]]];
+    // 기기 칸: 오른쪽에 5개씩, 가운데 맞춤 (12개까지)
+    const shown = devs.slice(0, 12), per = 5, cell = 10, gap = 6;
+    const rowsN = Math.max(1, Math.ceil(shown.length / per));
+    const gx = 188, gy = (MAP_H - (rowsN * cell + (rowsN - 1) * gap)) / 2;
+    const inX = gx - 10, inY = MAP_H / 2;
+    g.font = "500 12px \"IBM Plex Sans\", \"IBM Plex Sans KR\", sans-serif";
+    g.textBaseline = "middle";
+    powers.forEach(([key, color, dash, on], i) => {
+      const y = 18 + i * 32, lit = live && on;
+      // 네모: 켜졌으면 채움, 멈췄거나 끊겼으면 테두리만
+      if (lit) { g.fillStyle = color; g.fillRect(6, y - 5, 10, 10); }
+      else { g.strokeStyle = muted; g.lineWidth = 1; g.strokeRect(6.5, y - 4.5, 9, 9); }
+      g.fillStyle = lit ? ink : muted;
+      g.fillText(t(key), 24, y + 0.5);
+      // 부드럽게 휘는 선 (직각 대신 케이블처럼)
+      const x0 = 24 + g.measureText(t(key)).width + 8;
+      g.beginPath(); g.setLineDash(lit ? dash : [2, 3]);
+      g.moveTo(x0, y);
+      g.bezierCurveTo(x0 + 50, y, inX - 50, inY, inX, inY);
+      g.strokeStyle = lit ? color : line; g.lineWidth = key === "audit" ? 1.5 : 2; g.globalAlpha = lit ? 0.9 : 1;
+      g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
+    });
+    // 기기: 정상은 밝은 회색, 끊김은 빨강 (빗금 하나)
+    g.strokeStyle = line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(inX, inY); g.lineTo(gx - 3, inY); g.stroke();
+    if (!shown.length) { g.strokeStyle = muted; g.strokeRect(gx + 0.5, inY - 4.5, 9, 9); }
+    g.font = "400 11px \"IBM Plex Sans\", \"IBM Plex Sans KR\", sans-serif";
+    g.fillStyle = muted; g.textBaseline = "alphabetic";
+    g.fillText(t("devices"), gx, Math.min(gy, inY - 5) - 7);
+    shown.forEach((d, i) => {
+      const x = gx + (i % per) * (cell + gap), y = gy + Math.floor(i / per) * (cell + gap);
+      g.fillStyle = !live ? line : d.cut ? col("--block", "#ff4d4d") : muted;
+      g.fillRect(x, y, cell, cell);
+      if (live && d.cut) { g.strokeStyle = "#000"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 2, y + cell - 2); g.lineTo(x + cell - 2, y + 2); g.stroke(); }
+    });
+    return c.toDataURL("image/png");
+  }
   function nativeStatus(execOk, auditOk, judgeOk, st) {
     if (!nativeShell()) return;
     const live = !!S.connected;
-    const cut = ((st && st.devices) || []).filter((d) => d.judge_state === "cut").map((d) => devLabel(d.name));
+    const devs = ((st && st.devices) || []).map((d) => ({ name: devLabel(d.name), cut: d.judge_state === "cut" }));
+    const cut = devs.filter((d) => d.cut).map((d) => d.name);
     const word = (ok) => (ok ? t("sb_ok") : t("sb_down"));
-    const lines = [live ? (st && st.mode ? t("mode_" + st.mode) : t("sb_connected")) : t("sb_reconnecting"),
-      t("exec") + ": " + word(execOk), t("audit") + ": " + word(auditOk), t("judge") + ": " + word(judgeOk)]
+    const head = live ? (st && st.mode ? t("mode_" + st.mode) : t("sb_connected")) : t("sb_reconnecting");
+    const lines = [head, t("exec") + ": " + word(execOk), t("audit") + ": " + word(auditOk), t("judge") + ": " + word(judgeOk)]
       .concat(cut.slice(0, 6).map((name) => t("nb_cut", { dev: name })));
-    const msg = { kind: "status", live: live, exec: !!execOk, audit: !!auditOk, judge: !!judgeOk, cut: cut.length, lines: lines };
-    const key = JSON.stringify(msg);
+    const modeColor = { calm: "exec", asking: "judge", alert: "audit", blocked: "block" }[(st && st.mode) || ""] || "";
+    const rows = [{ t: head, c: live ? modeColor : "", on: live },
+      { t: lines[1], c: "exec", on: live && !!execOk }, { t: lines[2], c: "audit", on: live && !!auditOk },
+      { t: lines[3], c: "judge", on: live && !!judgeOk }].concat(cut.slice(0, 6).map((name) => ({ t: t("nb_cut", { dev: name }), c: "block", on: true })));
+    const msg = { kind: "status", live: live, exec: !!execOk, audit: !!auditOk, judge: !!judgeOk, cut: cut.length, lines: lines, rows: rows };
+    const key = JSON.stringify([msg, devs]);
     if (key === lastNative) return;
     lastNative = key;
+    try { msg.map = powerMap(live, [execOk, auditOk, judgeOk], devs); msg.map_w = MAP_W; msg.map_h = MAP_H; } catch (e) { /* 그림 없이 */ }
     try { window.webkit.messageHandlers.companion.postMessage(msg); } catch (e) { /* 앱이 아님 */ }
   }
   setInterval(() => {

@@ -16,6 +16,7 @@ import stat
 import threading
 import time
 import urllib.parse
+import uuid
 
 import pytest
 from conftest import raw_config
@@ -24,7 +25,8 @@ from test_aiconnect import ExecRig, ai_gate
 from companion import aiconnect
 from companion.aiconnect import (CG_CALLBACK_PATH, ChatGPTSession, ChatGPTStore, ConnectError, KeyStore,
                                  chatgpt_auth_url, chatgpt_exchange, chatgpt_models, chatgpt_redirect,
-                                 chatgpt_refresh, parse_callback, parse_pasted, pick_model, verify_id_token)
+                                 chatgpt_refresh, clean_models, parse_callback, parse_pasted, pick_model,
+                                 verify_id_token)
 from companion.config import parse_config
 from companion.executive.brain import (BrainUnavailable, ChatGPTBrain, OpenRouterBrain, _HTTPStatus, _sse_data,
                                        brain_info, line, make_brain, responses_stream)
@@ -35,7 +37,7 @@ from cryptography.hazmat.primitives import hashes, serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature  # noqa: E402
 
-HOST = "companion-" + "h" * 24
+HOST = "urn:uuid:3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b"
 CLIENT = "oaiapp_test0123456789"
 NONCE = "n" * 32
 NOW = 1_800_000_000.0
@@ -105,9 +107,10 @@ class Issuer:
         if url == aiconnect.CG_API_BASE + "/models":
             if not token.startswith("at-"):
                 return 401, None
-            return 200, {"models": [{"slug": "gpt-6.2-sol", "display_name": "GPT-6.2", "visibility": "list"},
+            return 200, {"models": [{"slug": "gpt-6.3-astra", "display_name": "GPT-6.3 Astra", "visibility": "list"},
                                     {"slug": "gpt-hidden", "visibility": "hide"},
-                                    {"slug": "gpt-6.1-sol", "display_name": "GPT-6.1", "visibility": "list"}]}
+                                    {"slug": "gpt-6.2-sol", "display_name": "GPT-6.2 Sol", "visibility": "list"},
+                                    {"slug": "gpt-6.1-terra", "display_name": "GPT-6.1 Terra", "visibility": "list"}]}
         return 404, None
 
 
@@ -139,6 +142,18 @@ def test_sign_in_url_follows_the_openai_docs():
         chatgpt_auth_url("c" * 43, "s" * 32, NONCE, chatgpt_redirect(9000), HOST, CLIENT)).query))
     assert q2["client_id"] == CLIENT and "agent_name_hint" not in q2
     assert q2["redirect_uri"] == "http://127.0.0.1:9000/ai/chatgpt/callback"   # 포트만 바뀜
+
+
+def test_host_id_is_a_uuid_urn():
+    # OpenAI 는 urn:uuid:<UUIDv4> (또는 JWK 지문 URI, did:key) 만 받음. 다른 글이면 authorize 가 ext_agent_host_id 로 거절
+    ids = {aiconnect.new_host_id() for _ in range(50)}
+    assert len(ids) == 50
+    for h in ids:
+        assert aiconnect.HOST_ID_RE.fullmatch(h) and h.startswith("urn:uuid:")
+        assert uuid.UUID(h[len("urn:uuid:"):]).version == 4
+    assert not aiconnect.HOST_ID_RE.fullmatch("companion-" + "h" * 24)      # 처음 판의 형식 (거절당한 것)
+    q = urllib.parse.urlsplit(chatgpt_auth_url("c" * 43, "s" * 32, NONCE, chatgpt_redirect(8090), HOST)).query
+    assert "ext_agent_host_id=urn%3Auuid%3A" in q
 
 
 def test_callback_values_are_checked():
@@ -195,7 +210,7 @@ def test_exchange_sends_the_documented_form_and_checks_everything():
     assert form == {"grant_type": "authorization_code", "client_id": CLIENT, "code": "good-code-1",
                     "code_verifier": "v" * 64, "redirect_uri": REDIRECT, "resource": "https://api.openai.com/v1"}
     assert "client_secret" not in form
-    for data, why in ((bundle(code="used-code-9"), "exchange_refused"), (bundle(host="companion-" + "x" * 24), "bad_host"),
+    for data, why in ((bundle(code="used-code-9"), "exchange_refused"), (bundle(host="urn:uuid:00000000-0000-4000-8000-000000000001"), "bad_host"),
                       (bundle(redirect="http://localhost:8090/ai/chatgpt/callback"), "bad_code"),
                       (bundle(client="dynamic_agent_client"), "bad_code"), (bundle(nonce="short"), "bad_code")):
         with pytest.raises(ConnectError) as e:
@@ -233,14 +248,24 @@ def test_refresh_rotates_and_saves_the_new_refresh_token(tmp_path):
 
 def test_models_and_the_choice():
     iss = Issuer()
-    assert chatgpt_models("at-1." + "a" * 40, iss.http) == ["gpt-6.2-sol", "gpt-6.1-sol"]
+    listed = chatgpt_models("at-1." + "a" * 40, iss.http)
+    assert listed == [{"id": "gpt-6.3-astra", "name": "GPT-6.3 Astra"}, {"id": "gpt-6.2-sol", "name": "GPT-6.2 Sol"},
+                      {"id": "gpt-6.1-terra", "name": "GPT-6.1 Terra"}]                    # 서버가 준 순서, 숨긴 것은 뺌
     with pytest.raises(ConnectError) as e:
         chatgpt_models("wrong", iss.http)
     assert e.value.code == "rejected"
     with pytest.raises(ConnectError) as e:
         chatgpt_models("at-x", lambda *a, **k: (200, {"models": []}))
     assert e.value.code == "no_models"
-    assert pick_model(["a", "b"], "b") == "b" and pick_model(["a", "b"], "c") == "a" and pick_model(["a"]) == "a"
+    # 행정에게는 가볍고 빠른 모델: 맨 앞(가장 센 Astra)이 아니라 Terra. 설정이나 앱에서 고른 것이 목록에 있으면 그것
+    assert pick_model(listed) == "gpt-6.1-terra" and pick_model(listed, "gpt-6.2-sol") == "gpt-6.2-sol"
+    assert pick_model(listed, "gpt-gone") == "gpt-6.1-terra"
+    rows = [{"id": "a-big", "name": "A"}, {"id": "a-mini", "name": "A mini"}]
+    assert pick_model(rows) == "a-mini" and pick_model([{"id": "x", "name": "X"}]) == "x"     # 힌트가 없으면 맨 앞
+    # 버스와 앱으로 나가는 목록은 모양을 다시 확인 (이상한 id, 긴 이름, 겹침)
+    assert clean_models([{"id": "ok-1", "name": "OK"}, {"id": "bad id"}, {"id": "ok-1", "name": "again"},
+                         {"id": "ok-2", "name": "<b>" * 30}, "junk"]) == [{"id": "ok-1", "name": "OK"},
+                                                                          {"id": "ok-2", "name": "ok-2"}]
 
 
 def test_store_is_private_and_keeps_no_access_token(tmp_path, monkeypatch):
@@ -251,7 +276,7 @@ def test_store_is_private_and_keeps_no_access_token(tmp_path, monkeypatch):
     assert store.save(rec) and stat.S_IMODE(os.stat(path).st_mode) == 0o600
     assert stat.S_IMODE(os.stat(os.path.dirname(path)).st_mode) == 0o700
     raw = open(path).read()
-    assert "at-secret" not in raw and store.load() == {k: rec[k] for k in ChatGPTStore.KEEP}
+    assert "at-secret" not in raw and store.load() == dict({k: rec[k] for k in ChatGPTStore.KEEP if k != "models"}, models=[])
     assert not store.save({"v": 1, "host": "short"}) and store.where() == "file"
     assert store.forget() and store.load() == {} and store.forget()
     # 맥 키체인: security -i 의 한 줄에 띄어쓰기 없는 base64url 로 (인자로 넘기지 않음)
@@ -462,12 +487,13 @@ def test_executive_connects_with_a_chatgpt_plan(cfg, tmp_path):
     # 서명한 ID 토큰의 nonce 가 맞도록 Issuer 가 같은 nonce 로 발급
     rig.send(bundle())
     result = rig.results()[-1]
-    assert result == {"via": "chatgpt", "model": "gpt-6.2-sol", "tail": "", "state": "connected", "why": ""}
+    assert result == {"via": "chatgpt", "model": "gpt-6.1-terra", "tail": "", "state": "connected", "why": ""}
     assert isinstance(rig.svc.brain, ChatGPTBrain) and ks.load() == ""       # 연결은 한 번에 하나
     saved = rig.svc.chatgpt_store.load()
-    assert saved["client"] == CLIENT and saved["model"] == "gpt-6.2-sol"
+    assert saved["client"] == CLIENT and saved["model"] == "gpt-6.1-terra" and len(saved["models"]) == 3
     health = [p for t, p in rig.heard if t == "exec.health"][-1]
     assert health["chatgpt"] == {"host": HOST, "client": CLIENT} and health["ai"]["via"] == "chatgpt"
+    assert [m["id"] for m in health["models"]] == ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"]
     # 토큰은 버스 어디에도 실리지 않는다
     secrets_ = ("rt-1" + "r" * 40, "at-1." + "a" * 40, "user-123", "someone@example.com")
     assert not [1 for t, p in rig.heard for x in secrets_ if x in repr(p)]
@@ -487,7 +513,7 @@ def test_executive_connects_with_a_chatgpt_plan(cfg, tmp_path):
 
 def test_executive_chatgpt_failures_keep_the_old_brain(cfg, tmp_path):
     rig = chatgpt_rig(cfg, tmp_path)
-    for data, why in ((bundle(code="used-code-2"), "exchange_refused"), (bundle(host="companion-" + "z" * 24), "bad_host")):
+    for data, why in ((bundle(code="used-code-2"), "exchange_refused"), (bundle(host="urn:uuid:00000000-0000-4000-8000-000000000002"), "bad_host")):
         rig.send(data)
         assert rig.results()[-1]["state"] == "failed" and rig.results()[-1]["why"] == why
     rig.iss.scope = "openid"

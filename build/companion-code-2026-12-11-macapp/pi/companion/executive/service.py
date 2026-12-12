@@ -83,6 +83,11 @@ class ExecutiveService:
         sess = getattr(getattr(brain, "real", brain), "session", None)
         self._cg_host = sess.host if sess is not None else aiconnect.new_host_id()
         self._cg_client = sess.client if sess is not None else ""
+        # 앱에서 고를 수 있는 모델 [{"id", "name"}] (지금 연결한 쪽 것). ChatGPT 는 연결할 때 받아 저장해 두고,
+        # OpenRouter 는 켜질 때 한 번 받아 옵니다 (키 없이 볼 수 있는 목록)
+        self._or_models = aiconnect.openrouter_models
+        self._models: list = list(sess.record.get("models") or []) if sess is not None else []
+        self._models_due = sess is None
         self.toolbox = Toolbox(cfg, home, bus, snapshot=lambda: self._snapshot,
                                request_view=self.request_view, inspect=self.run_inspection,
                                close_view=self.close_view)
@@ -103,7 +108,7 @@ class ExecutiveService:
 
     def _say(self, text: str, mood: str = "calm") -> None:
         if text:
-            self.bus.publish("exec.say", {"text": text[:400], "mood": mood})
+            self.bus.publish("exec.say", {"text": text[:1200], "mood": mood})   # 앱은 긴 설명도 보여 줌 (기기 화면은 state.py 에서 400 자로)
 
     def _publish_health(self, again: bool = False) -> None:
         """머리와 집 연결의 상태를 알립니다. code 는 둘 중 더 급한 쪽 하나입니다.
@@ -113,7 +118,8 @@ class ExecutiveService:
         code = self._brain_health if self._home_health == "ok" else "home_" + self._home_health
         payload = {"code": code, "brain": self._brain_health, "home": self._home_health,
                    "ai": brain_info(self.brain, self.cfg), "keybox": self.keybox.pub if self.keybox else "",
-                   "chatgpt": {"host": self._cg_host, "client": self._cg_client}}
+                   "chatgpt": {"host": self._cg_host, "client": self._cg_client},
+                   "models": self._model_choices()}
         if again or payload != self._health_sent:
             self._health_sent = payload
             self.bus.publish("exec.health", dict(payload))
@@ -183,6 +189,55 @@ class ExecutiveService:
         self.brain = brain
         self._set_health(brain=health)
 
+    def _model_choices(self) -> list:
+        """앱에 보일 모델 목록. 지금 모델이 목록에 없으면 맨 앞에 넣습니다 (목록을 못 받았을 때도 하나는 보이게)."""
+        from .brain import ChatGPTBrain, OpenRouterBrain
+        inner = getattr(self.brain, "real", self.brain)
+        if not isinstance(inner, (ChatGPTBrain, OpenRouterBrain)):
+            return []
+        cur = inner.model
+        rows = list(self._models)
+        if cur and cur not in [m["id"] for m in rows]:
+            rows.insert(0, {"id": cur, "name": cur})
+        return rows
+
+    def _fetch_models(self) -> None:
+        """OpenRouter 로 연결돼 있으면 고를 수 있는 Claude 모델 목록을 한 번 받아 옵니다 (못 받으면 지금 모델 하나만)."""
+        from ..aiconnect import ConnectError
+        from .brain import OpenRouterBrain
+        self._models_due = False
+        if not isinstance(getattr(self.brain, "real", self.brain), OpenRouterBrain):
+            return
+        try:
+            self._models = self._or_models(self._cg_http)
+        except ConnectError as e:
+            log.info("could not get the OpenRouter model list (%s)", e.code)
+            return
+        self._publish_health(again=True)
+
+    def _set_model(self, mid) -> str:
+        """앱에서 고른 모델로 바꿉니다. 목록에 있는 것만. 고른 것은 저장해 다음에 켜질 때도 씁니다."""
+        from .brain import ChatGPTBrain, OpenRouterBrain
+        inner = getattr(self.brain, "real", self.brain)
+        if not isinstance(inner, (ChatGPTBrain, OpenRouterBrain)) or not isinstance(mid, str):
+            self._ai_result("failed", "not_connected")
+            return "failed"
+        if mid not in [m["id"] for m in self._model_choices()]:
+            self._ai_result("failed", "unknown_model")
+            return "failed"
+        if isinstance(inner, ChatGPTBrain):
+            inner.session.record["model"] = mid
+            if self.chatgpt_store is not None:
+                self.chatgpt_store.save(inner.session.record)
+        else:
+            inner.model = mid
+            if self.keystore is not None:
+                self.keystore.save_model(mid)
+        log.info("model changed from the app: %s", mid)
+        self._publish_health()
+        self._ai_result("model_set")
+        return "model_set"
+
     def _chatgpt_session(self):
         return getattr(getattr(self.brain, "real", self.brain), "session", None)
 
@@ -217,10 +272,13 @@ class ExecutiveService:
                 self._swap_brain(*make_brain(self.cfg))          # 켜질 때부터 연결돼 있었으면 설정대로
             else:
                 self._swap_brain(base, "scripted" if isinstance(base, ScriptedBrain) else "ok", wrap=False)
+            self._models = []
             log.info("AI connection removed from the app")
             self._ai_result("forgotten")
             self._say(line("ai_forgotten", self.lang))
             return "forgotten"
+        if "model" in data:
+            return self._set_model(data.get("model"))
         if data.get("via") == "chatgpt":
             return self._connect_chatgpt(data)
         try:
@@ -238,8 +296,12 @@ class ExecutiveService:
             self._ai_result("failed", "sdk_missing")
             return "failed"
         saved = self.keystore is not None and self.keystore.save(key)
+        if self.keystore is not None:
+            self.keystore.save_model("")                         # 새로 연결하면 설정의 기본 모델부터
         self._drop_chatgpt()                                     # 연결은 한 번에 하나
+        self._models = []
         self._swap_brain(brain, "ok")
+        self._fetch_models()
         log.info("AI connected through OpenRouter from the app (key %s, kept in the %s)", tail(key),
                  self.keystore.where() if saved else "memory only")
         state = "connected" if saved else "connected_unsaved"
@@ -252,8 +314,9 @@ class ExecutiveService:
         from .brain import ChatGPTBrain
         try:
             record = self._cg_exchange(data, self._cg_host, self._cg_http)
-            record["model"] = pick_model(self._cg_models(record["access"], self._cg_http),
-                                         self.cfg.executive.chatgpt_model)
+            models = self._cg_models(record["access"], self._cg_http)
+            record["model"] = pick_model(models, self.cfg.executive.chatgpt_model)
+            record["models"] = models
         except ConnectError as e:
             self._ai_result("failed", e.code)
             return "failed"
@@ -265,6 +328,7 @@ class ExecutiveService:
         if self.keystore is not None:
             self.keystore.forget()                               # 연결은 한 번에 하나 (OpenRouter 키는 지움)
         self._cg_client = record["client"]
+        self._models = list(models)
         self._swap_brain(ChatGPTBrain(self.cfg, session), "ok")
         log.info("AI connected with a ChatGPT plan from the app (model %s, kept in the %s)", record["model"],
                  self.chatgpt_store.where() if saved else "memory only")
@@ -435,6 +499,8 @@ class ExecutiveService:
             n += 1
 
     def tick(self) -> None:
+        if self._models_due:
+            self._fetch_models()
         now = self.now()
         with self._lock:
             pv = self._pending_view
@@ -484,7 +550,8 @@ class ExecutiveService:
         store, cg_store = exec_keystore(cfg), exec_chatgpt_store(cfg)
         record = cg_store.load() if cg_store else {}
         session = ChatGPTSession(record, cg_store, now=now) if record else None
-        brain, health = make_brain(cfg, store.load() if store else "", session)
+        brain, health = make_brain(cfg, store.load() if store else "", session,
+                                   model=store.load_model() if store else "")
         neigh = make_neigh(cfg) if cfg.judge.mode == "serial" else None
         return cls(cfg, bus, make_home(cfg), brain, brain_health=health, now=now, neigh=neigh, keystore=store,
                    chatgpt_store=cg_store)

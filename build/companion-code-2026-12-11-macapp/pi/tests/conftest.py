@@ -89,3 +89,12 @@ class Clock:
 @pytest.fixture
 def clock():
     return Clock()
+
+
+@pytest.fixture(autouse=True)
+def _no_openrouter_model_list(monkeypatch):
+    """행정이 OpenRouter 모델 목록을 받으러 인터넷에 나가지 않게 (시험은 바깥에 닿지 않음). 목록을 보는 시험은 따로 바꿔 끼움."""
+    from companion import aiconnect
+    monkeypatch.setattr(aiconnect, "openrouter_models", lambda http=None, key="": [
+        {"id": "anthropic/claude-haiku-5.5", "name": "Claude Haiku 5.5"},
+        {"id": "anthropic/claude-sonnet-5.5", "name": "Claude Sonnet 5.5"}])

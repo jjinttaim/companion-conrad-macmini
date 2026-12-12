@@ -255,7 +255,7 @@ class Store:
         text = payload.get("text")
         if isinstance(text, str) and text.strip():
             mood = payload.get("mood") if payload.get("mood") in ("calm", "asking", "alert", "blocked") else ""
-            self.add_talk("reply", text.strip()[:400], mood=mood)
+            self.add_talk("reply", text.strip()[:1200], mood=mood)
 
     def on_exec_intent(self, payload: dict) -> None:
         if payload.get("again"):

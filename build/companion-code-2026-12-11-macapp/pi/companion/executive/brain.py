@@ -88,6 +88,7 @@ def line(code: str, lang: str, device_label: str = "") -> str:
 
 SYSTEM_PROMPT = """\
 You are CompAnIon, the main brain of a home: a small desk device with a face that manages the home's smart devices and talks with the people who live there.
+Besides running the home, be a friendly, helpful companion: answer everyday questions, explain things, help with plans and ideas, and make small talk, as a capable general assistant would.
 
 How this home is protected, so you can explain it truthfully:
 - You are the executive. You switch lights and plugs with your tools.
@@ -101,8 +102,35 @@ Rules:
 - Call request_remote_view only when the person asked to see a camera. After calling it, tell them to press the button on the judge box.
 - When the person is done watching, call close_remote_view.
 - If a device was cut, use security_status to explain what happened and say that the button on the judge box restores it. Do not look for another way.
-- Keep replies to one or two short plain sentences. No lists, no markdown, no emoji. The reply appears on a small screen.
-- Reply in {language}."""
+- You have no web access and no live data apart from your tools and the time below. For live facts such as weather, news or prices, say you cannot check them here, then help with what you know.
+- Keep replies short and plain: usually one to three sentences. When the person asks for an explanation or more detail, answer fully in a short paragraph. No markdown tables, no headings, no emoji. Replies appear in the app and on a small screen.
+- Reply in the language of the person's latest message (Korean in polite 해요체). If you cannot tell, reply in {language}.
+- The current date and time are given at the end of these instructions. Use them when the person asks about the date or time."""
+
+def _zone_name() -> str:
+    """이 기기의 시간대 이름 (예: Asia/Seoul). 맥과 리눅스는 /etc/localtime 이 zoneinfo 파일을 가리킵니다."""
+    import os
+    try:
+        real = os.path.realpath("/etc/localtime")
+    except OSError:
+        return ""
+    name = real.split("zoneinfo/", 1)[1] if "zoneinfo/" in real else ""
+    return name if re.fullmatch(r"[A-Za-z_]+(?:/[A-Za-z0-9_+\-]+){0,2}", name) else ""
+
+
+def now_line(now=None) -> str:
+    """시스템 프롬프트 끝에 붙이는 지금 시각 (이 기기의 시간대). 요청마다 새로 만듭니다."""
+    import datetime as _dt
+    t = now or _dt.datetime.now().astimezone()
+    off = t.strftime("%z")
+    zone = _zone_name()
+    return "Now: %s, local time on this home's device (UTC%s:%s%s)." % (
+        t.strftime("%A %Y-%m-%d %H:%M"), off[:3], off[3:], ", " + zone if zone else "")
+
+
+def with_now(system: str, now=None) -> str:
+    return system + "\n\n" + now_line(now)
+
 
 REVIEW_PROMPT = """\
 You are the safety check inside a smart-home assistant. Below is what the assistant has seen in this conversation and the action it is about to take.
@@ -311,7 +339,7 @@ class AnthropicBrain:
                  max_tokens: Optional[int] = None):
         ex = self.cfg.executive
         kw = dict(model=ex.model, max_tokens=max_tokens or ex.max_tokens,
-                  system=system or self.system, messages=messages)
+                  system=system or with_now(self.system), messages=messages)
         if tools:
             kw["tools"] = tools
         if ex.effort:
@@ -370,7 +398,8 @@ class OpenRouterBrain(AnthropicBrain):
 
     name = "openrouter"
 
-    def __init__(self, cfg: Config, key: str, client=None):
+    def __init__(self, cfg: Config, key: str, client=None, model: str = ""):
+        self.model = model or cfg.executive.openrouter_model     # 앱에서 고른 모델 (없으면 설정)
         if client is None:
             import anthropic
             from ..aiconnect import API_BASE
@@ -382,8 +411,8 @@ class OpenRouterBrain(AnthropicBrain):
     def _request(self, messages: list, tools: Optional[list] = None, system: Optional[str] = None,
                  max_tokens: Optional[int] = None):
         ex = self.cfg.executive
-        kw = dict(model=ex.openrouter_model, max_tokens=max_tokens or ex.max_tokens,
-                  system=system or self.system, messages=messages)
+        kw = dict(model=self.model, max_tokens=max_tokens or ex.max_tokens,
+                  system=system or with_now(self.system), messages=messages)
         if tools:
             kw["tools"] = tools
         return self._create(**kw)          # effort 는 넣지 않음 (OpenRouter 가 모르는 값일 수 있음)
@@ -487,7 +516,7 @@ class ChatGPTBrain:
 
     def _request(self, items: list, tools: Optional[list] = None, instructions: Optional[str] = None) -> dict:
         from ..aiconnect import CG_API_BASE, PLAN_LIMIT_CODES
-        body = {"model": self.model, "instructions": instructions or self.system, "input": items,
+        body = {"model": self.model, "instructions": instructions or with_now(self.system), "input": items,
                 "store": False, "stream": True, "include": ["reasoning.encrypted_content"]}
         if tools:
             body["tools"] = tools
@@ -600,10 +629,11 @@ class ChatGPTBrain:
         return answer.startswith("ALLOW") and "DENY" not in answer
 
 
-def make_brain(cfg: Config, connected_key: str = "", chatgpt=None):
+def make_brain(cfg: Config, connected_key: str = "", chatgpt=None, model: str = ""):
     """설정에 맞는 머리를 만듭니다. (머리, 상태 코드) 를 돌려줍니다.
 
     chatgpt: 앱의 "ChatGPT 로 연결"로 받은 연결(aiconnect.ChatGPTSession). 있으면 가장 먼저 씁니다.
+    model: 앱에서 고른 OpenRouter 모델 (connected_key 와 함께 저장해 둔 것).
     connected_key: 앱의 "AI 연결"로 받아 행정이 저장해 둔 OpenRouter 키. 있으면 provider 보다 먼저 씁니다
     (사람이 앱에서 직접 연결했으므로. 끊으려면 앱의 "AI 연결 끊기"). 그다음 provider 를 따릅니다. anthropic 은 환경 변수(executive.api_key_env)의 키를 읽고, 없어도 개발용 컴퓨터에서
     `ant auth login` 으로 로그인해 두었다면 SDK 가 그 로그인을 씁니다. 둘 다 없으면 말을 걸 때마다
@@ -614,7 +644,7 @@ def make_brain(cfg: Config, connected_key: str = "", chatgpt=None):
         return ChatGPTBrain(cfg, chatgpt), "ok"
     try:
         if connected_key:
-            return OpenRouterBrain(cfg, connected_key), "ok"
+            return OpenRouterBrain(cfg, connected_key, model=model), "ok"
         if ex.provider == "scripted":
             return ScriptedBrain(cfg), "scripted"
         if ex.provider == "openrouter":
@@ -631,7 +661,7 @@ def brain_info(brain, cfg: Config) -> dict:
     if isinstance(inner, ChatGPTBrain):
         return {"via": "chatgpt", "model": inner.model, "tail": ""}
     if isinstance(inner, OpenRouterBrain):
-        return {"via": "openrouter", "model": cfg.executive.openrouter_model, "tail": inner.key_tail}
+        return {"via": "openrouter", "model": inner.model, "tail": inner.key_tail}
     if isinstance(inner, AnthropicBrain):
         return {"via": "anthropic", "model": cfg.executive.model, "tail": ""}
     return {"via": "stand_in", "model": "", "tail": ""}

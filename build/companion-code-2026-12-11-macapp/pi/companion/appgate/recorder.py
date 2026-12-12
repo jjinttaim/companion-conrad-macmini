@@ -13,6 +13,7 @@ import threading
 import time
 from typing import Callable, Optional
 
+from ..aiconnect import clean_models
 from ..bus import Bus
 from ..config import Config
 from ..screen.feed import ScreenFeed
@@ -34,7 +35,7 @@ class AppFeed(ScreenFeed):
         self.store = store
         # 행정의 AI 연결: 지금 어떤 AI 인가(via, model, 키 끝 네 자리)와 행정의 공개키(봉인할 때 씀)
         self._ai: dict = {"via": "", "model": "", "tail": "", "state": "", "why": "",
-                          "can_connect": bool(cfg.app.allow_ai_connect)}
+                          "can_connect": bool(cfg.app.allow_ai_connect), "models": []}
         self.keybox = ""
         self.chatgpt = {"host": "", "client": ""}       # 행정이 알린 ChatGPT 로그인 이름 (비밀 아님)
         self._stop = threading.Event()
@@ -84,7 +85,8 @@ class AppFeed(ScreenFeed):
         with self._lock:
             self.keybox = box if isinstance(box, str) and len(box) <= 64 else ""
             self.chatgpt = {k: cg[k] if isinstance(cg.get(k), str) and len(cg[k]) <= 128 else "" for k in ("host", "client")}
-            new = dict(self._ai, **fields, can_connect=bool(self.cfg.app.allow_ai_connect and self.keybox))
+            new = dict(self._ai, **fields, can_connect=bool(self.cfg.app.allow_ai_connect and self.keybox),
+                       models=clean_models(p.get("models")))
             if new == self._ai:
                 return
             self._ai = new
@@ -92,7 +94,8 @@ class AppFeed(ScreenFeed):
         self._emit("ai", out)
 
     def _on_ai_result(self, topic: str, p: dict) -> None:
-        state = p.get("state") if p.get("state") in ("connected", "connected_unsaved", "failed", "forgotten") else ""
+        state = p.get("state") if p.get("state") in ("connected", "connected_unsaved", "failed", "forgotten",
+                                                      "model_set") else ""
         why = str(p.get("why") or "")[:24]
         if not state:
             return
@@ -100,7 +103,8 @@ class AppFeed(ScreenFeed):
             self._ai = dict(self._ai, **self._ai_fields(p), state=state, why=why)
             out = dict(self._ai)
         self._emit("ai", out)
-        self.store.add_log("exec", "ai", "ai_" + state, why=why or None, via=out["via"] or None)
+        self.store.add_log("exec", "ai", "ai_" + state, why=why or None, via=out["via"] or None,
+                           model=(out["model"] or None) if state == "model_set" else None)
 
     def ai_part(self) -> dict:
         with self._lock:
