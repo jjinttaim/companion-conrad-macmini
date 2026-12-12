@@ -1,0 +1,14 @@
+Xcode 27.2
+Build version 27B52
+== Devices ==
+-- iOS 27.0 --
+-- iOS 27.1 --
+-- iOS 27.2 --
+    iPhone Duo (6258D2C3-165A-44AB-BB24-00C7C434F5C8) (Booted) 
+-- iOS 27.2 --
+-- tvOS 27.0 --
+-- tvOS 27.2 --
+-- watchOS 27.0 --
+-- watchOS 27.2 --
+-- visionOS 27.0 --
+-- visionOS 27.2 --

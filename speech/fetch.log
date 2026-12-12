@@ -1,0 +1,37 @@
+Fetching Supertonic 3 (supertone-oss-archive/supertonic-3 at aafc6e32416a, about 400 MB) into /home/runner/work/_temp/voice/supertonic-3
+Only the model files come from the internet. Replies are turned into sound on this computer.
+  LICENSE (0.0 MB)
+  0%
+  onnx/tts.json (0.0 MB)
+  0%
+  onnx/unicode_indexer.json (0.3 MB)
+  0%
+  onnx/duration_predictor.onnx (3.7 MB)
+  0%
+  onnx/text_encoder.onnx (36.4 MB)
+  10%
+  onnx/vector_estimator.onnx (256.5 MB)
+  73%
+  onnx/vocoder.onnx (101.4 MB)
+  99%
+  voice_styles/F1.json (0.3 MB)
+  99%
+  voice_styles/F2.json (0.3 MB)
+  99%
+  voice_styles/F3.json (0.3 MB)
+  99%
+  voice_styles/F4.json (0.3 MB)
+  99%
+  voice_styles/F5.json (0.3 MB)
+  99%
+  voice_styles/M1.json (0.3 MB)
+  99%
+  voice_styles/M2.json (0.3 MB)
+  99%
+  voice_styles/M3.json (0.3 MB)
+  99%
+  voice_styles/M4.json (0.3 MB)
+  99%
+  voice_styles/M5.json (0.3 MB)
+  100%
+The voice model (Supertonic 3) is in /home/runner/work/_temp/voice/supertonic-3.

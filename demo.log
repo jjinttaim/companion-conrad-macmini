@@ -1,0 +1,97 @@
+Demo screen: http://127.0.0.1:18091   (Ctrl-C to stop)
+These scenes are imitated without a board or a camera. SIM in the corner of the screen means the judge chip is a stand-in.
+Executive: the stand-in (no API key). It understands set phrases only. To talk with a real model, open the app and press Preferences > AI > Connect with OpenRouter or Connect with ChatGPT.
+App gateway: http://127.0.0.1:18090   code for the Mac app: H3JB-4WRS-2S55
+Reply voice: Supertonic 3 on this computer (/Users/runner/.companion/voice/supertonic-3).
+2026-12-12 12:44:22,185 companion.speech INFO voice model ready in 3.5s (test read 0.77s, 1 threads)
+
+iPhone app: open CompAnIon on the phone, choose Scan, and point the camera here.
+(Install the qrcode package to see a QR here: venv/bin/pip install qrcode)
+Or type it in by hand.  Address: 192.168.64.10:8443   Code: H3JB-4WRS-2S55
+Link: companion://pair?v=1&c=H3JB4WRS2S55&a=192.168.64.10:8443&n=CompAnIon
+The phone must be on a network that reaches this address (the same Wi-Fi, or the home network with phone-port on).
+The app shows SIMULATION: its history and charts are imitated, not measured.
+Scene 1. An ordinary day: the person asks how things are and turns on a light.
+Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.
+Scene 3. Camera video leaves for an unknown server without approval. The judge chip cuts the power about 3 seconds later.
+        The person checks and brings it back with the button.
+Scene 4. An infected device sends just a little, staying under the judge chip's threshold. The audit, which reads the numbers, catches it at its next verdict.
+Scene 5. A new device. Plug it into a free output and hold the judge box button for 5 seconds. The judge chip finds it from the air, finds its output, and waits for one short press.
+2026-12-12 12:47:14,666 companion.hub INFO judge chip devices: added ['dev_3fa2'], removed [], changed []
+Scene 1. An ordinary day: the person asks how things are and turns on a light.
+Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.
+Scene 3. Camera video leaves for an unknown server without approval. The judge chip cuts the power about 3 seconds later.
+        The person checks and brings it back with the button.
+Scene 4. An infected device sends just a little, staying under the judge chip's threshold. The audit, which reads the numbers, catches it at its next verdict.
+Scene 5. A new device. Plug it into a free output and hold the judge box button for 5 seconds. The judge chip finds it from the air, finds its output, and waits for one short press.
+        First, last round's device is unplugged, so a 10-second hold removes it.
+2026-12-12 12:49:03,869 companion.hub INFO judge chip devices: added [], removed ['dev_3fa2'], changed []
+2026-12-12 12:49:27,451 companion.hub INFO judge chip devices: added ['dev_3fa2'], removed [], changed []
+Scene 1. An ordinary day: the person asks how things are and turns on a light.
+Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.
+Scene 3. Camera video leaves for an unknown server without approval. The judge chip cuts the power about 3 seconds later.
+        The person checks and brings it back with the button.
+Scene 4. An infected device sends just a little, staying under the judge chip's threshold. The audit, which reads the numbers, catches it at its next verdict.
+Scene 5. A new device. Plug it into a free output and hold the judge box button for 5 seconds. The judge chip finds it from the air, finds its output, and waits for one short press.
+        First, last round's device is unplugged, so a 10-second hold removes it.
+2026-12-12 12:51:16,200 companion.hub INFO judge chip devices: added [], removed ['dev_3fa2'], changed []
+2026-12-12 12:51:43,041 companion.hub INFO judge chip devices: added ['dev_3fa2'], removed [], changed []
+Scene 1. An ordinary day: the person asks how things are and turns on a light.
+Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.
+2026-12-12 12:52:08,099 companion.speech INFO voice: 16 chars in 12.93s
+Scene 3. Camera video leaves for an unknown server without approval. The judge chip cuts the power about 3 seconds later.
+2026-12-12 12:52:14,934 companion.speech INFO voice: 27 chars in 6.80s
+        The person checks and brings it back with the button.
+Scene 4. An infected device sends just a little, staying under the judge chip's threshold. The audit, which reads the numbers, catches it at its next verdict.
+Scene 5. A new device. Plug it into a free output and hold the judge box button for 5 seconds. The judge chip finds it from the air, finds its output, and waits for one short press.
+        First, last round's device is unplugged, so a 10-second hold removes it.
+2026-12-12 12:53:30,053 companion.hub INFO judge chip devices: added [], removed ['dev_3fa2'], changed []
+2026-12-12 12:53:53,747 companion.hub INFO judge chip devices: added ['dev_3fa2'], removed [], changed []
+Scene 1. An ordinary day: the person asks how things are and turns on a light.
+Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.
+Scene 3. Camera video leaves for an unknown server without approval. The judge chip cuts the power about 3 seconds later.
+        The person checks and brings it back with the button.
+Scene 4. An infected device sends just a little, staying under the judge chip's threshold. The audit, which reads the numbers, catches it at its next verdict.
+Scene 5. A new device. Plug it into a free output and hold the judge box button for 5 seconds. The judge chip finds it from the air, finds its output, and waits for one short press.
+        First, last round's device is unplugged, so a 10-second hold removes it.
+2026-12-12 12:56:38,013 companion.hub INFO judge chip devices: added [], removed ['dev_3fa2'], changed []
+2026-12-12 12:57:02,857 companion.hub INFO judge chip devices: added ['dev_3fa2'], removed [], changed []
+Scene 1. An ordinary day: the person asks how things are and turns on a light.
+Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.
+Scene 3. Camera video leaves for an unknown server without approval. The judge chip cuts the power about 3 seconds later.
+        The person checks and brings it back with the button.
+Scene 4. An infected device sends just a little, staying under the judge chip's threshold. The audit, which reads the numbers, catches it at its next verdict.
+Scene 5. A new device. Plug it into a free output and hold the judge box button for 5 seconds. The judge chip finds it from the air, finds its output, and waits for one short press.
+        First, last round's device is unplugged, so a 10-second hold removes it.
+2026-12-12 12:58:50,799 companion.hub INFO judge chip devices: added [], removed ['dev_3fa2'], changed []
+2026-12-12 12:59:14,548 companion.hub INFO judge chip devices: added ['dev_3fa2'], removed [], changed []
+Scene 1. An ordinary day: the person asks how things are and turns on a light.
+Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.
+Scene 3. Camera video leaves for an unknown server without approval. The judge chip cuts the power about 3 seconds later.
+        The person checks and brings it back with the button.
+Scene 4. An infected device sends just a little, staying under the judge chip's threshold. The audit, which reads the numbers, catches it at its next verdict.
+Scene 5. A new device. Plug it into a free output and hold the judge box button for 5 seconds. The judge chip finds it from the air, finds its output, and waits for one short press.
+        First, last round's device is unplugged, so a 10-second hold removes it.
+2026-12-12 13:01:02,580 companion.hub INFO judge chip devices: added [], removed ['dev_3fa2'], changed []
+2026-12-12 13:01:26,126 companion.hub INFO judge chip devices: added ['dev_3fa2'], removed [], changed []
+Scene 1. An ordinary day: the person asks how things are and turns on a light.
+Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.
+Scene 3. Camera video leaves for an unknown server without approval. The judge chip cuts the power about 3 seconds later.
+        The person checks and brings it back with the button.
+Scene 4. An infected device sends just a little, staying under the judge chip's threshold. The audit, which reads the numbers, catches it at its next verdict.
+Scene 5. A new device. Plug it into a free output and hold the judge box button for 5 seconds. The judge chip finds it from the air, finds its output, and waits for one short press.
+        First, last round's device is unplugged, so a 10-second hold removes it.
+2026-12-12 13:03:14,502 companion.hub INFO judge chip devices: added [], removed ['dev_3fa2'], changed []
+2026-12-12 13:03:38,753 companion.hub INFO judge chip devices: added ['dev_3fa2'], removed [], changed []
+Scene 1. An ordinary day: the person asks how things are and turns on a light.
+Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.
+Scene 3. Camera video leaves for an unknown server without approval. The judge chip cuts the power about 3 seconds later.
+        The person checks and brings it back with the button.
+Scene 4. An infected device sends just a little, staying under the judge chip's threshold. The audit, which reads the numbers, catches it at its next verdict.
+Scene 5. A new device. Plug it into a free output and hold the judge box button for 5 seconds. The judge chip finds it from the air, finds its output, and waits for one short press.
+        First, last round's device is unplugged, so a 10-second hold removes it.
+2026-12-12 13:05:29,196 companion.hub INFO judge chip devices: added [], removed ['dev_3fa2'], changed []
+2026-12-12 13:05:52,830 companion.hub INFO judge chip devices: added ['dev_3fa2'], removed [], changed []
+Scene 1. An ordinary day: the person asks how things are and turns on a light.
+Scene 2. Remote view: the executive can only ask. It opens only when the person presses the button.
+Scene 3. Camera video leaves for an unknown server without approval. The judge chip cuts the power about 3 seconds later.

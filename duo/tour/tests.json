@@ -1,0 +1,53 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "6258D2C3-165A-44AB-BB24-00C7C434F5C8",
+      "deviceName" : "iPhone Duo",
+      "modelName" : "iPhone",
+      "osBuildNumber" : "24B91016s",
+      "osVersion" : "27.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "2m 32s",
+                  "durationInSeconds" : 152.0916199684143,
+                  "name" : "testTourKorean()",
+                  "nodeIdentifier" : "ScreenshotTests/testTourKorean()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests/ScreenshotTests/testTourKorean",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ScreenshotTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests/ScreenshotTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "CompAnIonUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "CompAnIon",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

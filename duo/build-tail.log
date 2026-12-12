@@ -1,0 +1,676 @@
+Command line invocation:
+    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/xcodebuild -project CompAnIon.xcodeproj -scheme CompAnIon -destination id=6258D2C3-165A-44AB-BB24-00C7C434F5C8 -derivedDataPath /Users/runner/work/_temp/dd CODE_SIGNING_ALLOWED=NO build
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'CompAnIon' in project 'CompAnIon' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 7a86aad54fe92c4d204295ae7f4c1ff6
+Build description path: /Users/runner/work/_temp/dd/Build/Intermediates.noindex/XCBuildData/7a86aad54fe92c4d204295ae7f4c1ff6.xcbuilddata
+CreateBuildDirectory /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/_temp/dd/ModuleCache.noindex
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/dd/ModuleCache.noindex
+
+CreateBuildDirectory /Users/runner/work/_temp/dd/CompilationCache.noindex
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/dd/CompilationCache.noindex
+
+CreateBuildDirectory /Users/runner/work/_temp/dd/Build/Products
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/dd/Build/Products
+
+CreateBuildDirectory /Users/runner/work/_temp/dd/Build/Intermediates.noindex
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/dd/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk /Users/runner/work/_temp/dd/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o /Users/runner/work/_temp/dd/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon-68af05d2bfe6c702b042a52144892171-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon-68af05d2bfe6c702b042a52144892171-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory /Users/runner/work/_temp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/_temp/dd/Build/Intermediates.noindex/PrecompiledHeaders
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/dd/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory /Users/runner/work/_temp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/_temp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon.xcodeproj
+    builtin-create-build-directory /Users/runner/work/_temp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon_const_extract_protocols.json (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.SwiftFileList (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.SwiftConstValuesFileList (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.LinkFileList (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-OutputFileMap.json (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon.hmap (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon.DependencyStaticMetadataFileList (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon.DependencyMetadataFileList (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-project-headers.hmap (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-own-target-headers.hmap (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-generated-files.hmap (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-all-target-headers.hmap (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-all-non-framework-target-headers.hmap (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-DebugDylibPath-normal-arm64.txt (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-DebugDylibInstallName-normal-arm64.txt (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    write-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-DebugDylibInstallName-normal-arm64.txt
+
+MkDir /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /bin/mkdir -p /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+Ld /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/__preview.dylib normal (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -F/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -install_name @rpath/CompAnIon.debug.dylib -Xlinker -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon_dependency_info.dat -o /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/__preview.dylib
+
+MkDir /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_output/unthinned (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /bin/mkdir -p /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_output/unthinned
+
+MkDir /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_output/thinned (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /bin/mkdir -p /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Assets.xcassets (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/actool /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Assets.xcassets --compile /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_generated_info.plist --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --minimum-deployment-target 17.0 --platform iphonesimulator --bundle-identifier io.github.jjinttaim.companion --generate-swift-asset-symbols /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/strings.json /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Data/strings.json (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Data/strings.json /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/lines.json /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Data/lines.json (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Data/lines.json /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/demo_stats.json /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Data/demo_stats.json (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Data/demo_stats.json /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/demo_devices.json /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Data/demo_devices.json (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Data/demo_devices.json /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/PrivacyInfo.xcprivacy /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/PrivacyInfo.xcprivacy (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/PrivacyInfo.xcprivacy /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/OFL-IBM-Plex-LICENSE.txt /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/OFL-IBM-Plex-LICENSE.txt (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/OFL-IBM-Plex-LICENSE.txt /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/IBMPlexSansKR-Regular.ttf /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSansKR-Regular.ttf (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSansKR-Regular.ttf /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/IBMPlexSansKR-Medium.ttf /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSansKR-Medium.ttf (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSansKR-Medium.ttf /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/IBMPlexSansKR-Bold.ttf /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSansKR-Bold.ttf (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSansKR-Bold.ttf /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/IBMPlexSans-SemiBold.ttf /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSans-SemiBold.ttf (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSans-SemiBold.ttf /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/IBMPlexSans-Regular.ttf /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSans-Regular.ttf (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSans-Regular.ttf /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/IBMPlexSans-Medium.ttf /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSans-Medium.ttf (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSans-Medium.ttf /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/IBMPlexSans-Bold.ttf /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSans-Bold.ttf (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexSans-Bold.ttf /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/IBMPlexMono-Regular.ttf /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexMono-Regular.ttf (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexMono-Regular.ttf /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CpResource /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/IBMPlexMono-Medium.ttf /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexMono-Medium.ttf (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/Fonts/IBMPlexMono-Medium.ttf /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+CopyStringsFile /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/ko.lproj/Localizable.strings /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/ko.lproj/Localizable.strings (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copyStrings --validate --outputencoding binary --outfilename Localizable.strings --outdir /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/ko.lproj -- /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/ko.lproj/Localizable.strings
+/Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/ko.lproj/Localizable.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'CompAnIon' from project 'CompAnIon')
+
+CopyStringsFile /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/ko.lproj/InfoPlist.strings /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/ko.lproj/InfoPlist.strings (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copyStrings --validate --outputencoding binary --outfilename InfoPlist.strings --outdir /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/ko.lproj -- /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/ko.lproj/InfoPlist.strings
+/Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/ko.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'CompAnIon' from project 'CompAnIon')
+
+CopyStringsFile /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/ko.lproj/AppShortcuts.strings /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/ko.lproj/AppShortcuts.strings (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copyStrings --validate --outputencoding binary --outfilename AppShortcuts.strings --outdir /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/ko.lproj -- /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/ko.lproj/AppShortcuts.strings
+/Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/ko.lproj/AppShortcuts.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'CompAnIon' from project 'CompAnIon')
+
+CopyStringsFile /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/en.lproj/InfoPlist.strings /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/en.lproj/InfoPlist.strings (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copyStrings --validate --outputencoding binary --outfilename InfoPlist.strings --outdir /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/en.lproj -- /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/en.lproj/InfoPlist.strings
+/Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/en.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'CompAnIon' from project 'CompAnIon')
+
+CopyStringsFile /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/en.lproj/AppShortcuts.strings /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/en.lproj/AppShortcuts.strings (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copyStrings --validate --outputencoding binary --outfilename AppShortcuts.strings --outdir /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/en.lproj -- /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/en.lproj/AppShortcuts.strings
+/Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/en.lproj/AppShortcuts.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'CompAnIon' from project 'CompAnIon')
+
+CompileAssetCatalogVariant thinned /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Assets.xcassets (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/actool /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Assets.xcassets --compile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --filter-for-thinning-device-configuration iPhone19,4 --filter-for-device-os-version 27.2 --development-region en --target-device iphone --minimum-deployment-target 17.0 --platform iphonesimulator
+/* com.apple.actool.compilation-results */
+/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_output/thinned/Assets.car
+
+
+LinkAssetCatalog /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Assets.xcassets (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-linkAssetCatalog --thinned /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app --plist-output /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/AppIcon60x60@2x.png (in target 'CompAnIon' from project 'CompAnIon')
+note: Emplaced /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Assets.car (in target 'CompAnIon' from project 'CompAnIon')
+note: Emplaced /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/AppIcon76x76@2x~ipad.png (in target 'CompAnIon' from project 'CompAnIon')
+
+ProcessInfoPlistFile /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Info.plist /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/Config/Info.plist (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-infoPlistUtility /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/Config/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/assetcatalog_generated_info.plist -o /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Info.plist
+
+SwiftDriver CompAnIon normal arm64 com.apple.xcode.tools.swift.compiler (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftDriver -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name CompAnIon -Onone @/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/_temp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/runner/work/_temp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -F /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64 -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/_temp/dd/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/_temp/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/_temp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-generated-files.hmap -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-own-target-headers.hmap -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-project-headers.hmap -Xcc -I/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-Swift.h -working-directory /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/ptrauth-2E04NX5W8BNLR2N8PKYQXRLPM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_Builtin_float-16SZ2ZLFE838SFL6D0EDSSBVL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_Builtin_stdarg-Y05YG2PAQA1Z5L6JYP2KFGE6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/DeveloperToolsSupport-D9IS0RL9QM9JC4M0B52I8IB5N.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/ptrcheck-1P54SBVXMBLPI0ZX88OO9MSME.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_AvailabilityInternal-E5UN8WPXKF4A569A2PF36OBBE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-7TYVAFOMPXL4CKBABR3DV31A3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_Builtin_stddef-9IXSBEAUOTCOIDT9OTVPQZAFY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_Builtin_stdbool-DH372Z9XY33SS0KF1D6FLPDMF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_DarwinFoundation1-4WLUX9JGRSMYS29GHW0YJ7TAE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/SwiftShims-AGIWSQT11G4K0B0EHYJHFXNXH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_Builtin_limits-EHB5QYNLNN7GKC89LK5Z2C1UR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_DarwinFoundation2-4NCDWTS8LIDFCF4YT6W63T435.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/ExtensionFoundation-3HRKN58S38I2HM4J78LTLY53T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_Builtin_tgmath-4RK2WHKXEAOSOM6AZAMCQKHPB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/sys_types-63U6QZ3GSGFSQK3W0JZMWFY6I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/string_h-39VO1XPIPMKCG6S22KDOJWQUN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_Builtin_stdint-9Z2H7X0HPGYGIJLQDKS3O7JWU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_Builtin_intrinsics-1PV7VAGQ8VC7GWO8LYZL9G2IA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_Builtin_stdatomic-BYDZ3ZHX8EDA57AO9GWV8DIB6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_DarwinFoundation3-7H562H5MXOHPUC8PJQ10QW5AP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_Builtin_inttypes-3IMQEKCUN6A3G7NUDBTK14O4N.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/Darwin-54ZUW2F43EOIXPNJZHMRBA423.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/simd-24L94EFNCET1WMPL6OUU1O482.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/MachO-5BMEEXW1SKPNHH2T2ZKVYW7LY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/ObjectiveC-50ERU42FT62AOUSSVRCXWN36N.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/os_object-BZKV21Q7HOPGETA72TZVK6JNN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/os_workgroup-G8I3JRS4R860BBBZFSGVK6WJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/Dispatch-4BDNHBR09ETL882FFY8314EU0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreFoundation-45DJQANYUC9QTWL596S51UD1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/dnssd-3UJPSU7DHUOAK8V3KQ473R4VV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/XPC-EZ0PR4L0AWA317DGG7H5HS5LS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/Spatial-5A8K2QMUV4XDTRV04QSQJOL2P.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/os-DQRKBEW7O912O8TOX0P4MTTAD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CFNetwork-4DGSPXPPT5XD4QLL13JBDVDSF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreAudioTypes-1JSUI36AXM0ILUOLF486KB637.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreGraphics-AH78R4SLBDN5JBBLT9K78CKAT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/Security-AJ23SURWOKODC4MRWBC1O4T03.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreAudio-DEIBJABKL0Z4VZDHECP4NS79V.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/Foundation-BQC2UMOHO5RFE176F5B5MHI71.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/ImageIO-BOVDTH87F4IKIYOF323PE2WDQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreText-A56OGJ6WEGNRNW477L5NU67GX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreTransferable-9QYMGOS7MQXXQ6DDXRBFSS6CZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/_LocationEssentials-58EB4VI9CUQQF93ES1RU8961N.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/RelevanceKit-BEOTBT2K4U2CDIN0YCET6DVNL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/UIUtilities-C6DT169DS33XROVG82Z4TCLOT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/Symbols-DXNW0IUWJHVJ6TQ2PSAZQ99C6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/UserNotifications-59BSQUZTNPGF4A49053KW7TWO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/OpenGLES-1QLLII0LNBJ6X274BED9VWDDM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/AppIntentsTypeSupport-6OPGVJUC161XIOXZLZDL1V5U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/AppIntents-ENWFJQ6LJ6H03T0W7D686FM61.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreData-98P4475R33ZXS27G2PXITAXO6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/DataDetection-1SAQ6JQYHSFL4CVP2S33OSBEE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/IOSurface-47AM5M34XNPJ7FI8AUO3HZ2PW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/Network-19E1G9XH7XXMWYCW2DT2MK1IA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/OSLog-3YZH70YUVAKY4LQOGYR2NH8DT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-6HWY4619F7DPG9X8Z2NQJQRYN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/Metal-18DPB176BL4SNAZFGJLYLIKUY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/LocalAuthentication-81Q2RFK38JQILIHS1EI0IOCC1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/Accessibility-3C4GLILNV9XYJAYQORZNMHREW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreSpotlight-58H4N6LCD1CAD9MWQDYIL6PNX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/FileProvider-B4YN7JYBKFE892P7IOP393N3I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/AVRouting-16EW82MHVQR3WDMVZYY39NB9V.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreLocation-10C3ISB7PM2D1TYAXZW84RQVA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreMIDI-5NTJ1XNE61A0BZRJPFP6VR65.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreVideo-7EIZ35WICXK46XRA308GL81KG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreMotion-4UAM05Q9AATZQB71N5NG8VNPW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/AudioToolbox-5P0YL2WBB0EAP8KAK4EABVDFM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreMedia-6W43WW3549F8MC23H221Q5UNH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/QuartzCore-CHFBEK11TBZEGZ3JYRY2GG9N2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/CoreImage-3BRJNWAGP2OWV5CZKIMHNBJ51.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/MediaToolbox-DAX1UEBZPAA17QVH2AV97VYDD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/VideoToolbox-D9W0FMRSX83JB1IHLIAO51AJB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/SwiftUICore-6QFLFRNFOLK9PRZLIS1Y2XT28.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/AVFAudio-BR0ZECGNPHLP3M5Y0QYZK059V.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/UIKit-D1BD2BAM69K8ZCW0Y7IH10B8X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/AVFoundation-C4R9K64AJX175MLU6LN9EP4VY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/Speech-ETAIGNPXE7AV80LBSRRRHAWOI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules/SwiftUI-C4TSP81PSG32KVYHE4JX3NQQ9.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ CompAnIon (in target 'CompAnIon' from project 'CompAnIon')
+
+SwiftCompile normal arm64 (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    
+
+SwiftCompile normal arm64 Compiling\ AppModel.swift,\ CompAnIonApp.swift,\ L10n.swift,\ DemoGateway.swift,\ TalkIntent.swift,\ Gateway.swift,\ Models.swift,\ RemoteGateway.swift,\ Security.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/App/AppModel.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/App/CompAnIonApp.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/App/L10n.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Demo/DemoGateway.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Intents/TalkIntent.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Net/Gateway.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Net/Models.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Net/RemoteGateway.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Net/Security.swift (in target 'CompAnIon' from project 'CompAnIon')
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/App/AppModel.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile AppModel.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/App/CompAnIonApp.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile CompAnIonApp.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/App/L10n.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile L10n.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Demo/DemoGateway.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile DemoGateway.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Intents/TalkIntent.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile TalkIntent.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Net/Gateway.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile Gateway.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Net/Models.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile Models.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Net/RemoteGateway.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile RemoteGateway.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Net/Security.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile Security.swift
+
+/Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/App/AppModel.swift:498:95: warning: 'weak' ownership of capture 'self' differs from implicitly-captured strong reference in outer scope [#ImplicitStrongCapture]
+495 |         sendError = nil
+496 |         let hints = devices.map(\.label) + ["sug_1", "sug_2", "sug_3"].map { L10n.t($0) }
+497 |         Task {
+    |              |- note: 'self' implicitly strongly captured here
+    |              `- note: add 'self' as a capture list item to silence
+498 |             await voice.start(lang: lang, onDeviceOnly: onDeviceSpeech, hints: hints) { [weak self] text in
+    |                                                                                               |- warning: 'weak' ownership of capture 'self' differs from implicitly-captured strong reference in outer scope [#ImplicitStrongCapture]
+    |                                                                                               `- note: explicitly assign the capture list item to silence
+499 |                 Task { await self?.say(text, voice: true) }
+500 |             }
+
+[#ImplicitStrongCapture]: <https://docs.swift.org/compiler/documentation/diagnostics/implicit-strong-capture>
+SwiftCompile normal arm64 Compiling\ SSE.swift,\ CircuitView.swift,\ Components.swift,\ Face.swift,\ OnboardingView.swift,\ OverviewView.swift,\ QRScanner.swift,\ RecordsView.swift,\ RootView.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Net/SSE.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/CircuitView.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/Components.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/Face.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/OnboardingView.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/OverviewView.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/QRScanner.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/RecordsView.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/RootView.swift (in target 'CompAnIon' from project 'CompAnIon')
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Net/SSE.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile SSE.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/CircuitView.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile CircuitView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/Components.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile Components.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/Face.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile Face.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/OnboardingView.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile OnboardingView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/OverviewView.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile OverviewView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/QRScanner.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile QRScanner.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/RecordsView.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile RecordsView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/RootView.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile RootView.swift
+
+SwiftCompile normal arm64 Compiling\ SettingsView.swift,\ StatsView.swift,\ TalkView.swift,\ Theme.swift,\ WideLayout.swift,\ AudioLine.swift,\ Speaker.swift,\ VoiceInput.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/SettingsView.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/StatsView.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/TalkView.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/Theme.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/WideLayout.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Voice/AudioLine.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Voice/Speaker.swift /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Voice/VoiceInput.swift /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'CompAnIon' from project 'CompAnIon')
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/SettingsView.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile SettingsView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/StatsView.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile StatsView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/TalkView.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile TalkView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/Theme.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile Theme.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/UI/WideLayout.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile WideLayout.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Voice/AudioLine.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile AudioLine.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Voice/Speaker.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile Speaker.swift
+
+SwiftCompile normal arm64 /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Voice/VoiceInput.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile VoiceInput.swift
+
+SwiftCompile normal arm64 /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-SwiftPerFileCompile GeneratedAssetSymbols.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for CompAnIon (in target 'CompAnIon' from project 'CompAnIon')
+
+SwiftDriver\ Compilation\ Requirements CompAnIon normal arm64 com.apple.xcode.tools.swift.compiler (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name CompAnIon -Onone @/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/_temp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/runner/work/_temp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -F /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64 -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/_temp/dd/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/_temp/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/_temp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-generated-files.hmap -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-own-target-headers.hmap -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-project-headers.hmap -Xcc -I/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-Swift.h -working-directory /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling SSE.swift, CircuitView.swift, Components.swift, Face.swift, OnboardingView.swift, OverviewView.swift, QRScanner.swift, RecordsView.swift, RootView.swift (in target 'CompAnIon' from project 'CompAnIon')
+
+SwiftMergeGeneratedHeaders /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/CompAnIon-Swift.h /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-Swift.h (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-Swift.h -o /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/CompAnIon-Swift.h
+
+Copy /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.swiftmodule (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.swiftmodule /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.swiftdoc (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.swiftdoc /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.abi.json (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.abi.json /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.swiftsourceinfo (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.swiftsourceinfo /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling SettingsView.swift, StatsView.swift, TalkView.swift, Theme.swift, WideLayout.swift, AudioLine.swift, Speaker.swift, VoiceInput.swift, GeneratedAssetSymbols.swift (in target 'CompAnIon' from project 'CompAnIon')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AppModel.swift, CompAnIonApp.swift, L10n.swift, DemoGateway.swift, TalkIntent.swift, Gateway.swift, Models.swift, RemoteGateway.swift, Security.swift (in target 'CompAnIon' from project 'CompAnIon')
+
+SwiftDriver\ Compilation CompAnIon normal arm64 com.apple.xcode.tools.swift.compiler (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-Swift-Compilation -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name CompAnIon -Onone @/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/_temp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/runner/work/_temp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -F /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -emit-localized-strings -emit-localized-strings-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64 -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/_temp/dd/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/_temp/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/_temp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-generated-files.hmap -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-own-target-headers.hmap -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-project-headers.hmap -Xcc -I/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon-Swift.h -working-directory /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/CompAnIon.debug.dylib normal (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/_temp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -F/Users/runner/work/_temp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -filelist /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.LinkFileList -install_name @rpath/CompAnIon.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -L/Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -o /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/CompAnIon.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-ExecutorLinkFileList-normal-arm64.txt (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    construct-stub-executor-link-file-list /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/CompAnIon.debug.dylib /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'CompAnIon' from project 'CompAnIon')
+
+Ld /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/CompAnIon normal (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -F/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon-ExecutorLinkFileList-normal-arm64.txt /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/CompAnIon.debug.dylib -o /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/CompAnIon
+
+ExtractAppIntentsMetadata (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.MJzgcy/Metal.xctoolchain --module-name CompAnIon --sdk-root /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier io.github.jjinttaim.companion --output /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/CompAnIon --dependency-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon_dependency_info.dat --stringsdata-file /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.SwiftFileList --metadata-file-list /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/Objects-normal/arm64/CompAnIon.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing
+2026-12-12 12:51:18.527 appintentsmetadataprocessor[7016:26471] Starting App Intents metadata extraction
+2026-12-12 12:51:19.114 appintentsmetadataprocessor[7016:26471] Writing Metadata.appintents
+2026-12-12 12:51:19.115 appintentsmetadataprocessor[7016:26471] Metadata root: /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Metadata.appintents
+
+CopySwiftLibs /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/CompAnIon.debug.dylib --scan-folder /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Frameworks --scan-folder /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/PlugIns --scan-folder /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/SystemExtensions --scan-folder /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.MJzgcy/Metal.xctoolchain --toolchain /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ValidateAppShortcutStringsMetadata (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appshortcutstringsprocessor --source-file /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/en.lproj/AppShortcuts.strings --input-data-path /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Metadata.appintents --platform-family iOS --deployment-target 17.0 --metadata-file-list /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon.DependencyMetadataFileList
+
+AppIntentsSSUTraining (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Info.plist --temp-dir-path /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/ssu --bundle-id io.github.jjinttaim.companion --product-path /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app --extracted-metadata-path /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Metadata.appintents --metadata-file-list /Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/CompAnIon.DependencyMetadataFileList --source-file /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Info.plist --source-file /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios/CompAnIon/Resources/en.lproj/AppShortcuts.strings --archive-ssu-assets
+2026-12-12 12:51:19.404 appintentsnltrainingprocessor[7060:26586] Parsing options for appintentsnltrainingprocessor
+2026-12-12 12:51:19.407 appintentsnltrainingprocessor[7060:26586] Starting AppIntents SSU YAML Generation
+2026-12-12 12:51:19.539 appintentsnltrainingprocessor[7060:26586] Training '${+applicationName}에게 말하기|${+applicationName}한테 말하기|${+applicationName}에게 물어보기' for ko
+2026-12-12 12:51:19.540 appintentsnltrainingprocessor[7060:26586] Training 'Tell ${+applicationName}|Talk to ${+applicationName}|Ask ${+applicationName}' for en
+2026-12-12 12:51:19.540 appintentsnltrainingprocessor[7060:26586] Training Negative Phrases '' for ko
+2026-12-12 12:51:19.540 appintentsnltrainingprocessor[7060:26586] Training Negative Phrases '' for en
+2026-12-12 12:51:19.541 appintentsnltrainingprocessor[7060:26586] Application name 'CompAnIon' for ko
+2026-12-12 12:51:19.541 appintentsnltrainingprocessor[7060:26586] Application name 'CompAnIon' for en
+2026-12-12 12:51:19.585 appintentsnltrainingprocessor[7060:26586] Generated AppIntents SSU YAML files in file:///Users/runner/work/_temp/dd/Build/Intermediates.noindex/CompAnIon.build/Debug-iphonesimulator/CompAnIon.build/ssu/
+2026-12-12 12:51:19.586 appintentsnltrainingprocessor[7060:26586] Copied AppIntents SSU YAML files to file:///Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/Metadata.appintents/
+Archiving all locales.
+[------------------------------------------------------------] 0% archiving en[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢------------------------------] 50% archived en[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢------------------------------] 50% archiving ko[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢] 100% archived ko[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢] 100% archived 2 locales/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/en.lproj/nlu.appintents
+/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/en.lproj/nlu.appintents/33e6bf795b0cdc8d244eb4df31ee3ffa.version
+/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/ko.lproj/nlu.appintents
+/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app/ko.lproj/nlu.appintents/a249390db1b4421712d0622b8f3f929f.version
+
+
+RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+Validate /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    builtin-validationUtility /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app (in target 'CompAnIon' from project 'CompAnIon')
+    cd /Users/runner/work/companion-conrad-macmini/companion-conrad-macmini/build/companion-code-2026-12-12-ios/ios
+    /usr/bin/touch -c /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app
+
+PruneExplicitPrecompiledModules /Users/runner/work/_temp/dd/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/_temp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/_temp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+** BUILD SUCCEEDED **
+
