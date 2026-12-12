@@ -526,7 +526,9 @@ Preferences > AI > Connect with ChatGPT works the same way with OpenAI's "Sign i
 `http://127.0.0.1:8090/ai/chatgpt/callback` (the only return address OpenAI accepts), the executive trades the code for tokens, checks
 the ID token and that plan use was allowed, and keeps the refresh token in `/var/lib/companion/exec/chatgpt.json` (same folder, mode 600).
 Answers then count against that person's ChatGPT Plus or Pro plan, and the executive needs to reach `auth.openai.com` and
-`api.openai.com`. Only one connection is active at a time. Details: `macapp/README.md`, "Connecting the AI".
+`api.openai.com`. Only one connection is active at a time. The model picked in Preferences > AI is kept in `chatgpt.json`, or for
+OpenRouter in `/var/lib/companion/exec/openrouter.key.model` (mode 600); the executive reads OpenRouter's model list from
+`openrouter.ai`. Details: `macapp/README.md`, "Connecting the AI" and "Picking the model".
 
 **A new code.** `sudo bash /opt/companion/deploy/macos/companionctl.sh app-code --new` makes a new code and disconnects every app.
 The running service picks it up by itself.

@@ -43,6 +43,8 @@ API_BASE = "https://openrouter.ai/api"          # Anthropic Messages 모양을 �
 KEY_RE = re.compile(r"sk-or-v1-[A-Za-z0-9]{32,128}")
 CODE_RE = re.compile(r"[A-Za-z0-9_\-.~]{8,512}")
 KEYCHAIN_ACCOUNT = "openrouter-api-key"
+MODEL_KEYCHAIN_ACCOUNT = "openrouter-model"      # 앱에서 고른 OpenRouter 모델 (비밀 아님)
+MODELS_URL = "https://openrouter.ai/api/v1/models"
 SEAL_INFO = b"companion exec keybox v1"
 CODE_TTL_SEC = 600                              # OpenRouter 의 code 는 10분 뒤 못 씀
 
@@ -226,6 +228,7 @@ class KeyStore:
 
     def __init__(self, path: str = "", keychain: bool = False, run=subprocess.run):
         self.path, self.keychain, self._run = path, keychain, run
+        self._model = ""                         # 파일도 키체인도 없을 때 (이번 실행 동안만)
 
     @classmethod
     def for_demo(cls, fallback_path: str) -> "KeyStore":
@@ -274,6 +277,7 @@ class KeyStore:
             return False
 
     def forget(self) -> bool:
+        self.save_model("")
         if self.keychain:
             from .apikey import keychain_forget
             return keychain_forget(self._run, account=KEYCHAIN_ACCOUNT)
@@ -285,6 +289,48 @@ class KeyStore:
         except FileNotFoundError:
             return True
         except OSError:
+            return False
+
+    # 앱에서 고른 OpenRouter 모델 (비밀이 아니어서 키와 따로 둠: 키체인 다른 항목, 또는 키 파일 옆 .model)
+    def load_model(self) -> str:
+        if self.keychain:
+            from .apikey import keychain_get
+            return keychain_get(self._run, account=MODEL_KEYCHAIN_ACCOUNT, valid=lambda v: MODEL_RE.fullmatch(v) is not None)
+        if not self.path:
+            return self._model
+        try:
+            with open(self.path + ".model", "r", encoding="utf-8") as f:
+                mid = f.read(200).strip()
+        except OSError:
+            return ""
+        return mid if MODEL_RE.fullmatch(mid) else ""
+
+    def save_model(self, mid: str) -> bool:
+        if mid and not MODEL_RE.fullmatch(mid):
+            return False
+        if self.keychain:
+            from .apikey import keychain_forget, keychain_put
+            if not mid:
+                return keychain_forget(self._run, account=MODEL_KEYCHAIN_ACCOUNT)
+            return keychain_put(mid, self._run, account=MODEL_KEYCHAIN_ACCOUNT,
+                                valid=lambda v: MODEL_RE.fullmatch(v) is not None)
+        if not self.path:
+            self._model = mid
+            return True
+        target = self.path + ".model"
+        try:
+            if not mid:
+                if os.path.exists(target):
+                    os.unlink(target)
+                return True
+            os.makedirs(os.path.dirname(target) or ".", mode=0o700, exist_ok=True)
+            fd = os.open(target + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(mid + "\n")
+            os.replace(target + ".tmp", target)
+            return True
+        except OSError as e:
+            log.warning("could not save the chosen model: %s", e.strerror or e)
             return False
 
 
@@ -547,8 +593,11 @@ def chatgpt_revoke(record: dict, http: Callable = _http) -> bool:
     return status == 200
 
 
-def chatgpt_models(access: str, http: Callable = _http) -> list[str]:
-    """이 계정이 쓸 수 있는 모델 slug 들 (GET /v1/models 의 models[], visibility == list)."""
+def chatgpt_models(access: str, http: Callable = _http) -> list[dict]:
+    """이 계정이 쓸 수 있는 모델 (GET /v1/models 의 models[], visibility == list, 서버가 준 순서).
+
+    [{"id": slug, "name": display_name}] 로 돌려줍니다. 화면에는 name 을, 요청에는 id 를 씁니다(OpenAI 문서).
+    """
     status, data = http("GET", CG_API_BASE + "/models", None, access)
     if status in (401, 403):
         raise ConnectError("rejected")
@@ -557,19 +606,74 @@ def chatgpt_models(access: str, http: Callable = _http) -> list[str]:
     rows = data.get("models") if isinstance(data.get("models"), list) else data.get("data")
     out = []
     for m in rows if isinstance(rows, list) else []:
-        if not isinstance(m, dict):
+        if not isinstance(m, dict) or m.get("visibility", "list") != "list":
             continue
-        slug = m.get("slug") or m.get("id")
-        if isinstance(slug, str) and MODEL_RE.fullmatch(slug) and m.get("visibility", "list") == "list":
-            out.append(slug)
+        out.append({"id": m.get("slug") or m.get("id"), "name": m.get("display_name") or m.get("name")})
+    out = clean_models(out)
     if not out:
         raise ConnectError("no_models")
     return out
 
 
-def pick_model(models: list[str], wanted: str = "") -> str:
-    """설정에 적은 모델이 목록에 있으면 그것, 아니면 OpenAI 가 보여 주는 첫 모델."""
-    return wanted if wanted and wanted in models else models[0]
+def openrouter_models(http: Callable = _http, key: str = "") -> list[dict]:
+    """OpenRouter 에서 고를 수 있는 Claude 모델 (도구를 쓰는 것만). 목록은 누구나 볼 수 있는 주소입니다."""
+    status, data = http("GET", MODELS_URL, None, key)
+    if status != 200 or not isinstance(data, dict):
+        raise ConnectError("unreachable" if status == 0 or status >= 500 else "error")
+    out = []
+    for m in data.get("data") if isinstance(data.get("data"), list) else []:
+        if not isinstance(m, dict) or not isinstance(m.get("id"), str) or not m["id"].startswith("anthropic/claude-"):
+            continue
+        params = m.get("supported_parameters")
+        if isinstance(params, list) and "tools" not in params:
+            continue
+        name = m.get("name") if isinstance(m.get("name"), str) else ""
+        out.append({"id": m["id"], "name": name.split(": ", 1)[-1] if name.startswith("Anthropic: ") else name})
+    out = clean_models(out)
+    if not out:
+        raise ConnectError("no_models")
+    return out
+
+
+MODELS_MAX = 30
+_NAME_RE = re.compile(r"[^\x00-\x1f\x7f<>]{1,60}")
+
+
+def clean_models(rows) -> list[dict]:
+    """버스와 앱으로 내보내도 되는 모양만: id 는 MODEL_RE, 이름은 60자 안쪽(없으면 id), 같은 id 는 한 번, 30개까지."""
+    out, seen = [], set()
+    for m in rows if isinstance(rows, list) else []:
+        if not isinstance(m, dict):
+            continue
+        mid, name = m.get("id"), m.get("name")
+        if not isinstance(mid, str) or not MODEL_RE.fullmatch(mid) or mid in seen:
+            continue
+        name = name.strip() if isinstance(name, str) else ""
+        seen.add(mid)
+        out.append({"id": mid, "name": name if _NAME_RE.fullmatch(name or "") else mid})
+        if len(out) >= MODELS_MAX:
+            break
+    return out
+
+
+# 행정은 집 기기를 다루고 대화하는 일이라 가장 똑똑한 모델이 필요 없습니다. 고른 것이 없으면 목록에서 가볍고 빠른 것을
+# 이 순서로 찾습니다 (OpenAI: GPT-6.1 Terra 가 빠르고 효율적인 쪽, GPT-6 Luna 가 가장 가벼운 쪽, 2026-12 문서).
+LIGHT_HINTS = ("terra", "mini", "haiku", "luna", "flash", "lite", "nano", "fast")
+
+
+def light_model(models: list[dict]) -> str:
+    ids = [m["id"] for m in models]
+    for hint in LIGHT_HINTS:
+        for mid in ids:
+            if hint in mid.lower():
+                return mid
+    return ids[0]
+
+
+def pick_model(models: list[dict], wanted: str = "") -> str:
+    """설정이나 앱에서 고른 모델이 목록에 있으면 그것, 아니면 목록에서 가볍고 빠른 것."""
+    ids = [m["id"] for m in models]
+    return wanted if wanted and wanted in ids else light_model(models)
 
 
 class ChatGPTSession:
@@ -613,7 +717,7 @@ class ChatGPTSession:
 class ChatGPTStore:
     """행정이 ChatGPT 연결(host, client, refresh, model, sub)을 두는 곳. 맥미니는 행정만 읽는 파일, 데모는 맥 키체인."""
 
-    KEEP = ("v", "host", "client", "refresh", "model", "sub")
+    KEEP = ("v", "host", "client", "refresh", "model", "sub", "models")
 
     def __init__(self, path: str = "", keychain: bool = False, run=subprocess.run):
         self.path, self.keychain, self._run = path, keychain, run
@@ -630,7 +734,9 @@ class ChatGPTStore:
             and isinstance(rec.get("model", ""), str)
 
     def _pack(self, rec: dict) -> str:
-        return json.dumps({k: rec.get(k, "") for k in self.KEEP}, separators=(",", ":"))
+        packed = {k: rec.get(k, "") for k in self.KEEP}
+        packed["models"] = clean_models(rec.get("models"))         # 고를 수 있는 모델 (비밀 아님)
+        return json.dumps(packed, separators=(",", ":"))
 
     def load(self) -> dict:
         text = ""
@@ -652,7 +758,11 @@ class ChatGPTStore:
             rec = json.loads(text) if text else None
         except ValueError:
             return {}
-        return dict(rec) if self._valid(rec) else {}
+        if not self._valid(rec):
+            return {}
+        rec = dict(rec)
+        rec["models"] = clean_models(rec.get("models"))
+        return rec
 
     def save(self, rec: dict) -> bool:
         if not self._valid(rec):

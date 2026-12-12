@@ -367,7 +367,8 @@ def test_no_route_to_change_the_audit_or_command_the_judge(gate):
     routes = {getattr(r, "path", "") for r in gate.gate.app.app.routes}       # _Guard 안의 Starlette
     assert routes == {"/", "/api/hello", "/api/pair", "/api/unpair", "/api/state", "/api/history", "/api/log",
                       "/api/stats", "/api/lines", "/api/events", "/api/say", "/api/ai/connect",
-                      "/ai/callback/{state}", "/ai/chatgpt/callback", "/api/ai/code", "/api/ai/forget", "/static"}
+                      "/ai/callback/{state}", "/ai/chatgpt/callback", "/api/ai/code", "/api/ai/forget", "/api/ai/model",
+                      "/static"}
     for path in ("/api/restore", "/api/cut", "/api/judge", "/api/audit", "/api/config", "/api/approve"):
         assert gate.post(path, {"device": "living"})[0] in (404, 405), path
     assert not [p for p in gate.core._subs if p[0] == "app" and p[1] in ("audit.window", "judge.cmd")]

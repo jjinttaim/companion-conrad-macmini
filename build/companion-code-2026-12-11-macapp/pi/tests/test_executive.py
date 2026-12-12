@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import re
+
 import json
 
 import pytest
@@ -437,7 +439,8 @@ def test_cloud_brain_runs_the_tool_loop(cfg, clock):
         assert first["model"] == "claude-haiku-5-5" and first["max_tokens"] == 1024
         assert first["output_config"] == {"effort": "low"}
         assert "temperature" not in first and "top_p" not in first and "thinking" not in first
-        assert first["system"].startswith("You are CompAnIon") and "Reply in English." in first["system"]
+        assert first["system"].startswith("You are CompAnIon") and "If you cannot tell, reply in English." in first["system"]
+        assert re.search(r"\nNow: \w+day \d{4}-\d\d-\d\d \d\d:\d\d, local time on this home's device \(UTC[+-]\d\d:\d\d", first["system"])
         assert first["messages"] == [{"role": "user", "content": "Could you switch on the lamp on my desk?"}]
         assert {t["name"] for t in first["tools"]} >= {"turn_on", "request_remote_view", "restore_power"}
         assert all(t["strict"] is True for t in first["tools"])
@@ -556,7 +559,18 @@ def test_korean_system_prompt(cfg):
     cfg.executive.language = "ko"
     server, brain = make_cloud(cfg, [])
     server.close()
-    assert "Reply in Korean" in brain.system
+    assert "reply in Korean, in polite 해요체." in brain.system
+    # 사람이 쓴 말로 답하고, 지금 날짜와 시각을 안다 (재민이 "지금 몇시임?" 에 영어로 "모른다"고 들음)
+    assert "Reply in the language of the person's latest message" in brain.system
+
+
+def test_system_prompt_carries_the_local_time():
+    import datetime as dt
+    from companion.executive.brain import now_line, with_now
+    seoul = dt.datetime(2026, 12, 12, 9, 38, tzinfo=dt.timezone(dt.timedelta(hours=9)))
+    line = now_line(seoul)
+    assert line.startswith("Now: Saturday 2026-12-12 09:38, local time on this home's device (UTC+09:00")
+    assert with_now("base", seoul) == "base\n\n" + line
 
 
 # ---------------------------------------------------------------------------
