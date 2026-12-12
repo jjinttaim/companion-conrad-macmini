@@ -13,7 +13,7 @@
     GET  /api/events       바뀔 때마다 밀어 주는 줄 (Server-Sent Events)
     GET  /api/speech       행정의 대답 하나를 이 컴퓨터 안에서 읽은 소리 (?n=대답 번호&style=F1, WAV). 아무 글이나는 안 됨
                            (?sample=1&lang=ko 는 목소리 고르기용 정해진 인사말). 모델이 없으면 503 (speech.py).
-                           폰 창구가 열려 있으면 새 대답은 나오자마자 미리 읽어 둡니다 (AppGate._speak_ahead)
+                           폰에서 말로 물은 것의 대답은 나오자마자 미리 읽어 둡니다 (AppGate._speak_ahead)
     POST /api/say          앱에 친 글을 행정 AI 에게 전합니다 (user.say)
     POST /api/ai/connect   OpenRouter 나 ChatGPT 로그인 주소를 만듭니다 (PKCE, 10분). 본문 {"via": "chatgpt"}
     GET  /ai/callback/{s}  OpenRouter 가 로그인 뒤 돌려보내는 곳 (같은 맥의 브라우저)
@@ -724,6 +724,9 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
     return _Guard(app, bind_host if bind_host is not None else cfg.app.host)
 
 
+VOICE_REPLY_WAIT = 120.0     # 폰에서 말로 물은 뒤 이 안에 온 첫 대답만 미리 읽음 (초)
+
+
 class AppGate:
     """창구 하나: 기록, 연결 코드, 버스 구독, 웹 서버를 묶어 켜고 끕니다."""
 
@@ -763,12 +766,25 @@ class AppGate:
             self.phone_server = uvicorn.Server(uvicorn.Config(
                 phone_app, host=self.phone_host, port=self.phone_port, log_level="warning", access_log=False,
                 timeout_graceful_shutdown=1, ssl_certfile=cert, ssl_keyfile=key))
+        self._voice_asked = 0.0                  # 폰에서 말로 물은 때 (time.monotonic, 대답이 오면 0)
         self.store.listeners.append(self._speak_ahead)
 
     def _speak_ahead(self, event: str, rec: dict) -> None:
-        """폰 창구가 열려 있으면 행정의 새 대답을 맥미니가 미리 읽어 둡니다. 폰이 대답 목소리를 기다리지 않게."""
-        if event == "talk" and rec.get("kind") == "reply" and rec.get("text") and self.phone_server is not None:
-            self.speech.prefetch(rec["text"])
+        """폰에서 말로 물었으면 그 뒤 첫 대답을 맥미니가 미리 읽어 둡니다. 폰이 대답 목소리를 기다리지 않게.
+
+        폰은 말로 물은 것의 대답만 소리로 읽으므로 다른 대답(데모 장면, 맥 앱, 홀로그램)은 미리 읽지 않습니다.
+        아무도 듣지 않을 소리를 만드느라 CPU 를 쓰면 창구가 느려집니다 (12/12 CI: 데모 장면을 읽느라 폰 요청이 끊김).
+        """
+        if event != "talk" or self.phone_server is None:
+            return
+        kind, via = rec.get("kind"), rec.get("via")
+        if kind == "said" and via in ("voice", "phone"):
+            self._voice_asked = time.monotonic() if via == "voice" else 0.0
+        elif kind == "reply" and rec.get("text") and self._voice_asked:
+            fresh = time.monotonic() - self._voice_asked < VOICE_REPLY_WAIT
+            self._voice_asked = 0.0
+            if fresh:
+                self.speech.prefetch(rec["text"])
 
     def start(self, wait_sec: float = 5.0) -> bool:
         self.feed.start()

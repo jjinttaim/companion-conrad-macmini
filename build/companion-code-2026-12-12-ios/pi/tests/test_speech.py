@@ -322,15 +322,20 @@ def test_phone_reads_only_the_executives_replies(pgate):  # noqa: F811
     assert status == 200 and sp._engine.read[-1] == (speech.SAMPLES["ko"], "F2")
     assert pgate.said == []                                       # 소리 듣기는 행정에게 아무것도 보내지 않음
 
-    # 폰 창구가 열려 있으면 새 대답은 나오자마자 맥미니가 미리 읽어 둠 (폰이 마지막에 고른 목소리 F2 로)
+    # 폰에서 말로 물은 것의 대답은 나오자마자 맥미니가 미리 읽어 둠 (폰이 마지막에 고른 목소리 F2 로)
+    n_read = len(sp._engine.read)
+    store.add_talk("reply", "Scene 1 reply.")                                     # 아무도 말로 묻지 않은 대답(데모 장면 등)
+    store.add_talk("said", "turn off the hall light", via="phone")                # 폰에서 친 글의 대답은 폰이 소리로 읽지 않음
+    store.add_talk("reply", "Typed reply.")
+    sp._todo.join()
+    assert len(sp._engine.read) == n_read
+    store.add_talk("said", "turn off the hall light", via="voice")
     later = store.add_talk("reply", "Hall light is off.")
+    store.add_talk("reply", "And one more thing.")                               # 말로 물은 뒤 첫 대답만
     sp._todo.join()
-    assert sp._engine.read[-1] == ("Hall light is off.", "F2")
+    assert sp._engine.read[n_read:] == [("Hall light is off.", "F2")]
     status, data = pgate.request("GET", f"/api/speech?n={later['n']}&style=F2")
-    assert status == 200 and sp._engine.read[-1] == ("Hall light is off.", "F2")   # 다시 읽지 않고 기억해 둔 것
-    store.add_talk("said", "turn off the hall light")                             # 사람의 말은 읽지 않음
-    sp._todo.join()
-    assert sp._engine.read[-1] == ("Hall light is off.", "F2")
+    assert status == 200 and len(sp._engine.read) == n_read + 1                    # 다시 읽지 않고 기억해 둔 것
 
 
 def test_voice_check_scores_characters_not_spacing():
