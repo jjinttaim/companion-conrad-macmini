@@ -363,7 +363,7 @@ def test_chatgpt_brain_runs_tools_through_the_responses_api(cfg):
     url, token, body = t.sent[0]
     assert url == "https://api.openai.com/v1/responses" and token == "at-1"
     assert body["store"] is False and body["stream"] is True and body["model"] == "gpt-6.2-sol"
-    assert body["instructions"].startswith("You are CompAnIon") and body["include"] == ["reasoning.encrypted_content"]
+    assert body["instructions"].startswith("You are Ion (in Korean, 이온), the voice of CompAnIon") and body["include"] == ["reasoning.encrypted_content"]
     for banned in ("max_output_tokens", "temperature", "top_p", "previous_response_id", "metadata", "user", "truncation"):
         assert banned not in body
     assert all(i.get("role") != "system" for i in body["input"])

@@ -24,7 +24,7 @@
 
     // 권력과 등장인물
     exec: "Executive", audit: "Audit", judge: "Judge chip", hub: "Hub", you: "You", app_node: "This app",
-    button: "Button", devices: "Devices", companion: "CompAnIon",
+    button: "Button", devices: "Devices", companion: "Ion",
     exec_who: "Cloud AI and Home Assistant", audit_who: "Number auditor, then two AI auditors",
     judge_who: "ESP32-S3 on the power relays",
     exec_role: "Does what you ask, through Home Assistant.",
@@ -78,8 +78,8 @@
     src_reported_tip: "Reported by Home Assistant", src_recorded_tip: "Recorded by this app while it was running",
 
     // 대화
-    talk_empty: "Say hello, or ask CompAnIon to turn something on.",
-    talk_place: "Message the executive",
+    talk_empty: "Say hello to Ion, or ask it to turn something on.",
+    talk_place: "Message Ion, the executive",
     talk_send: "Send",
     talk_hint: "Enter to send. Shift and Enter for a new line.",
     talk_off: "Typing is turned off on this CompAnIon.",
@@ -206,7 +206,7 @@
     // 처음 설정
     su_steps: ["Language", "About you", "Display", "Connect", "Rights"],
     su_lang_t: "Choose a language", su_lang_b: "You can change it later in Preferences.",
-    su_you_t: "What should we call you?", su_you_b: "Your name stays in this app. Leave it empty if you like.",
+    su_you_t: "I'm Ion. What should I call you?", su_you_b: "Your name stays in this app. Leave it empty if you like.",
     su_disp_t: "Make it comfortable", su_disp_b: "Text size, motion and clock style.",
     su_pair_t: "Connect to CompAnIon", su_pair_b: "Type the connection code. You get it on the Mac mini with this command:",
     su_pair_code: "Connection code", su_pair_go: "Connect",
@@ -240,7 +240,7 @@
     simulation_note: "시연용으로 흉내 낸 숫자입니다. 집에서 CompAnIon 을 켜면 진짜 숫자가 쌓입니다.",
 
     exec: "행정", audit: "감사", judge: "판사 칩", hub: "허브", you: "나", app_node: "이 앱",
-    button: "버튼", devices: "기기", companion: "CompAnIon",
+    button: "버튼", devices: "기기", companion: "이온",
     exec_who: "클라우드 AI 와 홈 어시스턴트", audit_who: "숫자 감사관, 그다음 AI 감사관 둘",
     judge_who: "전원 릴레이 위의 ESP32-S3",
     exec_role: "시킨 일을 홈 어시스턴트로 합니다.",
@@ -289,8 +289,8 @@
     src_measured_tip: "판사 칩이 전파로 잰 값", src_judged_tip: "감사가 숫자로 판정한 값",
     src_reported_tip: "홈 어시스턴트가 알려 준 값", src_recorded_tip: "이 앱이 켜져 있던 동안 기록한 값",
 
-    talk_empty: "인사하거나, 무언가 켜 달라고 말해 보세요.",
-    talk_place: "행정에게 말하기",
+    talk_empty: "이온에게 인사하거나, 무언가 켜 달라고 말해 보세요.",
+    talk_place: "이온(행정)에게 말하기",
     talk_send: "보내기",
     talk_hint: "Enter 로 보내고, Shift + Enter 로 줄을 바꿉니다.",
     talk_off: "이 CompAnIon 은 글 입력이 꺼져 있어요.",
@@ -410,7 +410,7 @@
 
     su_steps: ["언어", "내 정보", "화면", "연결", "권한"],
     su_lang_t: "언어를 고르세요", su_lang_b: "나중에 환경설정에서 바꿀 수 있어요.",
-    su_you_t: "어떻게 불러 드릴까요?", su_you_b: "이름은 이 앱 안에만 남아요. 비워 둬도 됩니다.",
+    su_you_t: "저는 이온이에요. 어떻게 불러 드릴까요?", su_you_b: "이름은 이 앱 안에만 남아요. 비워 둬도 됩니다.",
     su_disp_t: "보기 편하게", su_disp_b: "글자 크기, 움직임, 시계 방식.",
     su_pair_t: "CompAnIon 에 연결", su_pair_b: "연결 코드를 입력하세요. 코드는 맥미니에서 이 명령으로 받습니다:",
     su_pair_code: "연결 코드", su_pair_go: "연결",

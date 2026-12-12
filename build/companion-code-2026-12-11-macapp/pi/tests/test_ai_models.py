@@ -10,7 +10,7 @@ import os
 import stat
 import time
 
-from test_aiconnect import KEY, ExecRig
+from test_aiconnect import KEY, ExecRig, FakeHome
 from test_chatgpt import bundle, cg_gate, chatgpt_rig
 
 from companion import aiconnect
@@ -18,6 +18,7 @@ from companion.aiconnect import ConnectError, KeyStore
 from companion.aiconnect import openrouter_models as real_openrouter_models   # conftest 가 바꿔 끼우기 전의 진짜
 from companion.appgate.server import FACE_SVG, callback_page
 from companion.executive.brain import ChatGPTBrain, OpenRouterBrain, brain_info, make_brain
+from companion.executive.service import ExecutiveService
 
 
 def test_openrouter_model_list_keeps_claude_models_that_use_tools():
@@ -132,10 +133,12 @@ def test_sign_in_tab_shows_the_character():
     assert FACE_SVG.startswith('<svg class="face"') and 'class="f-e1"' in FACE_SVG and 'class="f-e2"' in FACE_SVG
     page = callback_page("sent", "ko", "chatgpt")
     assert FACE_SVG in page and 'data-mood="calm"' in page and "<script" not in page
+    assert "<figcaption>이온</figcaption>" in page                     # 캐릭터 이름 (팀 결정)
     assert '<li class="done"><i aria-hidden="true"></i>ChatGPT 로그인</li>' in page
     assert '<li class="now"><i aria-hidden="true"></i>행정이 확인하는 중</li>' in page
     bad = callback_page("expired", "en", "openrouter")
     assert 'data-mood="alert"' in bad and "callback-steps" not in bad and FACE_SVG in bad
+    assert "<figcaption>Ion</figcaption>" in bad
 
 
 def test_chatgpt_model_from_the_config_wins(cfg, tmp_path):
@@ -143,3 +146,51 @@ def test_chatgpt_model_from_the_config_wins(cfg, tmp_path):
     rig = chatgpt_rig(cfg, tmp_path)
     rig.send(bundle())
     assert isinstance(rig.svc.brain, ChatGPTBrain) and rig.svc.brain.model == "gpt-6.2-sol"
+
+
+def test_a_sign_in_saved_without_a_list_gets_one_and_the_light_model(cfg, tmp_path):
+    """이전 판에서 연결한 ChatGPT (목록 없이 첫 모델이 저절로 골라짐): 켜지면 목록을 받고 가벼운 모델로 바꿉니다."""
+    from companion.aiconnect import ChatGPTSession
+    from companion.bus import LocalBus
+    rig = chatgpt_rig(cfg, tmp_path)
+    rig.send(bundle())
+    store = rig.svc.chatgpt_store
+    old = store.load()
+    old.pop("models")
+    old["model"] = "gpt-6.3-astra"                     # 이전 판은 목록의 첫 모델을 썼음
+    assert store.save(old) and store.load()["models"] == []
+    brain, code = make_brain(cfg, "", ChatGPTSession(store.load(), store, rig.iss.http))
+    bus = LocalBus(cfg.device_names)
+    heard = []
+    bus.as_role("tool").subscribe("exec.health", lambda t, p: heard.append(p))
+    svc = ExecutiveService(cfg, bus.as_role("exec"), FakeHome(cfg.home_assistant.allow_entities), brain,
+                           brain_health=code, chatgpt_store=store)
+    svc._cg_http = rig.iss.http
+    assert svc._models == [] and svc._models_due
+    svc.tick()
+    assert not svc._models_due and svc.brain.model == "gpt-6.1-terra"
+    saved = store.load()
+    assert saved["model"] == "gpt-6.1-terra" and [m["id"] for m in saved["models"]] == [
+        "gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"]
+    assert heard and [m["id"] for m in heard[-1]["models"]] == ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"]
+    # 목록이 있으면 다시 받지 않고, 사람이 고른 모델은 그대로
+    svc._set_model("gpt-6.2-sol")
+    calls = len(rig.iss.calls)
+    svc2 = ExecutiveService(cfg, LocalBus(cfg.device_names).as_role("exec"), FakeHome(cfg.home_assistant.allow_entities),
+                            make_brain(cfg, "", ChatGPTSession(store.load(), store, rig.iss.http))[0],
+                            brain_health="ok", chatgpt_store=store)
+    svc2._cg_http = rig.iss.http
+    svc2.tick()
+    assert svc2.brain.model == "gpt-6.2-sol" and not [c for c in rig.iss.calls[calls:] if c[1].endswith("/models")]
+
+
+def test_the_stand_in_says_its_name(cfg):
+    """캐릭터 이름은 이온 (팀 결정). AI 가 연결되지 않아도 이름을 물으면 답합니다."""
+    from companion.executive.brain import ScriptedBrain, line
+    rig = ExecRig(cfg)
+    brain = ScriptedBrain(cfg)
+    assert brain.respond("What's your name?", rig.svc.toolbox) == line("name", "en")
+    assert line("name", "en").startswith("I'm Ion") and line("name", "ko").startswith("저는 이온이에요")
+    brain.lang = "ko"
+    assert brain.respond("넌 이름이 뭐야?", rig.svc.toolbox) == line("name", "ko")
+    assert brain.respond("너는 누구야", rig.svc.toolbox) == line("name", "ko")
