@@ -221,9 +221,9 @@ def test_phone_needs_the_bearer_key_and_never_gets_a_cookie(pgate):
     # 브라우저에서 온 듯한 요청(출처 머리말)은 거절
     status, _ = pgate.request("POST", "/api/say", {"text": "hi"}, headers={"Origin": "https://evil.example"})
     assert status == 403 and pgate.said == []
-    # 화면 파일과 AI 연결(OpenRouter, ChatGPT 로그인)은 폰 창구에 없다. 연결된 폰이라도
+    # 화면 파일과 AI 연결(OpenRouter, ChatGPT 로그인, 모델 고르기)은 폰 창구에 없다. 연결된 폰이라도
     assert pgate.request("GET", "/static/app.css")[0] == 404
-    for path in ("/api/ai/connect", "/api/ai/code", "/api/ai/forget"):
+    for path in ("/api/ai/connect", "/api/ai/code", "/api/ai/forget", "/api/ai/model"):
         assert pgate.request("POST", path, {"code": "x"})[0] == 404, path
     assert pgate.request("GET", "/ai/callback/abc?code=x")[0] == 404
     assert pgate.request("GET", "/ai/chatgpt/callback?code=x&state=abc")[0] == 404

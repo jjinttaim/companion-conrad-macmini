@@ -299,7 +299,7 @@ struct LogRow: View {
         HStack(alignment: .top, spacing: 10) {
             Rectangle().fill(item.isCut ? Theme.block : Theme.color(of: item.branch)).frame(width: 7, height: 7).padding(.top, 7)
             VStack(alignment: .leading, spacing: 3) {
-                Text(model.lineFor(code: item.code, device: item.device, health: item.health, brain: item.brain))
+                Text(model.lineFor(item))
                     .font(Theme.sans(15, item.isImportant ? .medium : .regular, relativeTo: .body))
                     .foregroundStyle(item.isCut ? Theme.block : Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)

@@ -190,19 +190,50 @@ def _host_port(host_header: str, fallback: int) -> int:
     return fallback
 
 
+CALLBACK_STEPS = {     # 로그인 완료 탭에 보이는 세 단계 (끝난 것, 지금, 남은 것)
+    "en": ("Signed in to {via}", "The executive checks it", "See the result in CompAnIon"),
+    "ko": ("{via} 로그인", "행정이 확인하는 중", "CompAnIon 에서 결과 보기"),
+}
+
+
+def _face_svg() -> str:
+    """앱의 캐릭터 얼굴(index.html 의 t-face 틀)을 그대로 가져옵니다. 한 곳에서만 그리도록."""
+    try:
+        with open(os.path.join(STATIC_DIR, "index.html"), "r", encoding="utf-8") as f:
+            page = f.read()
+    except OSError:
+        return ""
+    m = re.search(r'<template id="t-face">\s*(<svg.*?</svg>)\s*</template>', page, re.S)
+    return m.group(1) if m else ""
+
+
+FACE_SVG = _face_svg()
+
+
 def callback_page(kind: str, lang: str, via: str = "openrouter") -> str:
-    words = CALLBACK_WORDS["ko" if lang == "ko" else "en"]
+    """브라우저 로그인 뒤 돌아오는 탭. 캐릭터 얼굴(왼눈 행정, 오른눈 감사, 입 사법)과 결과. 스크립트 없음."""
+    lang = "ko" if lang == "ko" else "en"
+    words = CALLBACK_WORDS[lang]
     name = VIA_NAMES.get(via, "OpenRouter")
     head, body = (part.replace("{via}", name) for part in words[kind])
-    mark = "ok" if kind == "sent" else "warn"
+    ok = kind == "sent"
+    steps = ""
+    if ok:
+        items = zip(("done", "now", ""), CALLBACK_STEPS[lang])
+        steps = "<ol class=\"callback-steps\">\n%s</ol>\n" % "".join(
+            "<li%s><i aria-hidden=\"true\"></i>%s</li>\n" % (' class="%s"' % c if c else "", html.escape(t.replace("{via}", name)))
+            for c, t in items)
     return ("<!doctype html>\n<html lang=\"%s\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
             "<meta name=\"color-scheme\" content=\"dark\">\n<title>%s</title>\n"
             "<link rel=\"stylesheet\" href=\"/static/app.css\">\n</head>\n"
-            "<body class=\"callback-page\">\n<main class=\"callback\">\n"
-            "<p class=\"callback-brand\">CompAnIon</p>\n<h1 class=\"callback-%s\">%s</h1>\n<p>%s</p>\n"
-            "</main>\n</body>\n</html>\n") % (
-        "ko" if lang == "ko" else "en", html.escape(words["title"]), mark, html.escape(head), html.escape(body))
+            "<body class=\"callback-page\">\n<div class=\"callback-wrap\">\n"
+            "<div class=\"face-slot callback-face\" data-mood=\"%s\">%s</div>\n"
+            "<main class=\"callback\">\n"
+            "<p class=\"callback-brand\">CompAnIon</p>\n<h1 class=\"callback-%s\">%s</h1>\n<p>%s</p>\n%s"
+            "</main>\n</div>\n</body>\n</html>\n") % (
+        lang, html.escape(words["title"]), "calm" if ok else "alert", FACE_SVG,
+        "ok" if ok else "warn", html.escape(head), html.escape(body), steps)
 
 
 def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: Bus,
@@ -604,6 +635,23 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
             return JSONResponse({"ok": False, "code": "hub_unreachable"}, status_code=503)
         return JSONResponse({"ok": True})
 
+    async def ai_model(request: Request) -> Response:
+        """앱에서 모델 고르기. 행정이 알린 목록에 있는 것만 받고, 다른 AI 명령처럼 봉인해 행정에게 넘깁니다."""
+        if session(request) is None:
+            return denied()
+        bad = guard_post(request) or ai_refuse()
+        if bad:
+            return bad
+        data = await read_json(request, 512)
+        mid = data.get("model") if isinstance(data, dict) else None
+        if not isinstance(mid, str) or not aiconnect.MODEL_RE.fullmatch(mid):
+            return JSONResponse({"ok": False, "code": "bad_request"}, status_code=400)
+        if mid not in [m["id"] for m in feed.ai_part().get("models", [])]:
+            return JSONResponse({"ok": False, "code": "unknown_model"}, status_code=400)
+        if not ai_hand_over({"model": mid}):
+            return JSONResponse({"ok": False, "code": "hub_unreachable"}, status_code=503)
+        return JSONResponse({"ok": True})
+
     async def phone_root(request: Request) -> Response:
         return JSONResponse({"product": "CompAnIon", "api": APP_API_VERSION})
 
@@ -628,6 +676,7 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
             Route(aiconnect.CG_CALLBACK_PATH, chatgpt_callback),
             Route("/api/ai/code", ai_code, methods=["POST"]),
             Route("/api/ai/forget", ai_forget, methods=["POST"]),
+            Route("/api/ai/model", ai_model, methods=["POST"]),
             Mount("/static", StaticFiles(directory=STATIC_DIR), name="static"),
         ]
     app = Starlette(routes=routes)

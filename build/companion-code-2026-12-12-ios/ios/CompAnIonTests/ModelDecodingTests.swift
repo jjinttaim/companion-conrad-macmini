@@ -59,6 +59,19 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertNotEqual(L10n.t("pr_ai_phone_info"), "pr_ai_phone_info")
     }
 
+    func testAILogLines() async throws {
+        // 맥 앱이 AI 를 연결하거나 모델을 바꾼 기록: 아이폰 사건 로그에도 빈칸({via}, {model}) 없이 나와야 함
+        let items = try JSONDecoder().decode([LogItem].self, from: Data(#"""
+            [{"ts": 1, "branch": "exec", "kind": "ai", "code": "ai_connected", "via": "chatgpt"},
+             {"ts": 2, "branch": "exec", "kind": "ai", "code": "ai_model_set", "via": "openrouter", "model": "anthropic/claude-sonnet-5.5"},
+             {"ts": 3, "branch": "exec", "kind": "ai", "code": "ai_failed", "why": "unknown_model"}]
+            """#.utf8))
+        XCTAssertEqual(items[1].model, "anthropic/claude-sonnet-5.5")
+        let lines = await MainActor.run { items.map { AppModel.shared.lineFor($0) } }
+        for l in lines { XCTAssertFalse(l.contains("{"), l) }
+        XCTAssertTrue(lines[1].contains("anthropic/claude-sonnet-5.5"), lines[1])
+    }
+
     func testLines() throws {
         let l = try JSONDecoder().decode([String: LineEntry].self, from: fixture("lines"))
         XCTAssertNotNil(l["cut_unapproved_upload"])

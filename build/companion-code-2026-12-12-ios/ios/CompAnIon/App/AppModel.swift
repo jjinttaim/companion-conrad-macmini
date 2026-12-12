@@ -569,8 +569,15 @@ final class AppModel {
         return (L10n.t("nothing_to_report"), "")
     }
 
+    /// 사건 기록 한 줄을 문장으로 (AI 연결 사건의 길, 까닭, 모델까지)
+    func lineFor(_ item: LogItem) -> String {
+        lineFor(code: item.code, device: item.device, health: item.health, brain: item.brain,
+                via: item.via, why: item.why, aiModel: item.model)
+    }
+
     /// 사건 코드를 사람이 읽을 문장으로 (맥 앱의 lineFor 와 같음)
-    func lineFor(code raw: String, device: String?, health: String? = nil, brain: String? = nil) -> String {
+    func lineFor(code raw: String, device: String?, health: String? = nil, brain: String? = nil,
+                 via: String? = nil, why: String? = nil, aiModel: String? = nil) -> String {
         let code = AppModel.normalize(code: raw, known: lines.isEmpty ? AppModel.bundledLines : lines)
         let label = self.label(of: device)
         let dev = label.isEmpty ? (lang == "ko" ? "기기" : "A device") : label
@@ -581,7 +588,10 @@ final class AppModel {
         }
         let vars = ["dev": label.isEmpty ? (lang == "ko" ? "기기" : "the device") : label, "code": raw,
                     "health": health.map { L10n.t(or: "health_" + $0, $0) } ?? "",
-                    "brain": brain.map { L10n.t(or: "brain_" + $0, $0) } ?? ""]
+                    "brain": brain.map { L10n.t(or: "brain_" + $0, $0) } ?? "",
+                    "why": why.map { L10n.t(or: "ai_why_" + $0, L10n.t(or: "ai_why_error", $0)) } ?? "",
+                    "via": via.map { L10n.t(or: "pr_ai_via_" + $0, $0) } ?? "",
+                    "model": aiModel ?? ""]
         if L10n.raw("c_" + raw) != nil { return L10n.t("c_" + raw, vars) }
         return raw.replacingOccurrences(of: "_", with: " ")
     }

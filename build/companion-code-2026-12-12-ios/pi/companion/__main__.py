@@ -575,7 +575,7 @@ def cmd_demo(args) -> int:
             try:
                 if or_key:
                     from .executive.brain import OpenRouterBrain
-                    brain = scene_aware(OpenRouterBrain(cfg, or_key))
+                    brain = scene_aware(OpenRouterBrain(cfg, or_key, model=ai_store.load_model()))
                 else:
                     cfg.executive.provider = "anthropic"
                     brain = scene_aware(real_brain(cfg, key))

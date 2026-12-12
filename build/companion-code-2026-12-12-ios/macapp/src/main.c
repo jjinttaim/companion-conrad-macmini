@@ -171,7 +171,9 @@ static void build_menu(id del) {
 /* ------------------------------------------------------------------ 메뉴 막대(상단바)의 상태 */
 /* 네모 셋: 행정(초록), 감사(보라), 판사 칩(흰색, 밝은 메뉴 막대에서는 검정). 채운 네모 = 정상, 빈 네모 = 멈춤 또는 연결 안 됨.
    끊긴 기기가 있으면 빨간 네모가 하나 더 붙습니다. 상태는 창구 화면(app.js)이 보내 준 그대로이고, 앱이 따로 묻지 않습니다. */
-static id status_item, status_lines, tick_timer;
+static id status_item, status_lines, status_rows, status_map, tick_timer;
+static Size status_map_size;
+static long num_of(id dict, const char *key);
 static struct { long live, exec, audit, judge, cut; } st_now;
 static int eject_left, ticks;
 
@@ -228,22 +230,81 @@ static id menu_text(id s) {      /* 화면이 보낸 글: 120자까지 */
     return s;
 }
 
+/* 메뉴 줄 앞의 작은 네모: 켜졌으면 채움, 아니면 테두리만. 메뉴는 늘 어두운 모양이라 판사는 흰색 */
+static id swatch(const char *c, int on) {
+    id color = !strcmp(c, "exec") ? rgba(0x2c / 255.0, 1, 0x05 / 255.0, 1)
+             : !strcmp(c, "audit") ? rgba(0xbf / 255.0, 0, 1, 1)
+             : !strcmp(c, "judge") ? rgba(0.95, 0.95, 0.95, 1)
+             : !strcmp(c, "block") ? rgba(1, 0x4d / 255.0, 0x4d / 255.0, 1)
+             : rgba(1, 1, 1, 0.45);
+    id img = M1(id, Size)(M0(id)(C("NSImage"), S("alloc")), S("initWithSize:"), (Size){12, 12});
+    M0(void)(img, S("lockFocus"));
+    Rect r = {1.5, 1.5, 9, 9};
+    if (on) {
+        M0(void)(color, S("setFill"));
+        M1(void, Rect)(C("NSBezierPath"), S("fillRect:"), r);
+    } else {
+        M0(void)(rgba(1, 1, 1, 0.45), S("setStroke"));
+        M1(void, Rect)(C("NSBezierPath"), S("strokeRect:"), r);
+    }
+    M0(void)(img, S("unlockFocus"));
+    return M0(id)(img, S("autorelease"));
+}
+
+static const char *dict_str(id d, const char *key) {
+    id v = M1(id, id)(d, S("objectForKey:"), str(key));
+    return (v && M1(B, Class)(v, S("isKindOfClass:"), rt_getClass("NSString"))) ? cstr(v) : "";
+}
+
 static void build_status_menu(void) {
     if (!status_item) return;
     id menu = new_("NSMenu");
     M1(void, B)(menu, S("setAutoenablesItems:"), 0);
+    /* 앱 창과 같은 어두운 메뉴 (행정 초록, 감사 보라, 판사 흰색이 잘 보이게) */
+    id dark = M1(id, id)(C("NSAppearance"), S("appearanceNamed:"), str("NSAppearanceNameDarkAqua"));
+    if (dark && responds(menu, "setAppearance:")) M1(void, id)(menu, S("setAppearance:"), dark);
     id first = NULL;
     unsigned long n = status_lines ? M0(unsigned long)(status_lines, S("count")) : 0;
-    if (!st_now.live || n == 0) {
+    unsigned long nr = status_rows ? M0(unsigned long)(status_rows, S("count")) : 0;
+    if (!st_now.live || (n == 0 && nr == 0)) {
         first = str(st_now.live ? "CompAnIon" : L("Not connected to CompAnIon", "CompAnIon 에 연결되지 않음"));
         M1(void, B)(add_item(menu, cstr(first), NULL, "", NULL), S("setEnabled:"), 0);
     }
-    for (unsigned long i = 0; st_now.live && i < n && i < 12; i++) {
-        id t = menu_text(M1(id, unsigned long)(status_lines, S("objectAtIndex:"), i));
-        if (!t) continue;
-        if (!first) first = t;
-        id item = M3(id, id, SEL, id)(menu, S("addItemWithTitle:action:keyEquivalent:"), t, NULL, str(""));
-        M1(void, B)(item, S("setEnabled:"), 0);
+    /* 삼권과 기기를 잇는 작은 구조도 (화면이 그려 보낸 그림) */
+    if (st_now.live && status_map) {
+        double w = status_map_size.w, h = status_map_size.h;
+        id box = M1(id, Rect)(M0(id)(C("NSView"), S("alloc")), S("initWithFrame:"), (Rect){0, 0, w + 28, h + 12});
+        id iv = M1(id, id)(C("NSImageView"), S("imageViewWithImage:"), status_map);
+        if (iv) {
+            M1(void, Rect)(iv, S("setFrame:"), (Rect){14, 6, w, h});
+            M1(void, id)(box, S("addSubview:"), iv);
+        }
+        id item = new_("NSMenuItem");
+        M1(void, id)(item, S("setView:"), box);
+        M1(void, id)(menu, S("addItem:"), item);
+        M0(void)(item, S("release"));
+        M0(void)(box, S("release"));
+        add_sep(menu);
+    }
+    if (st_now.live && nr > 0) {
+        /* 색이 있는 줄: 누르면 앱 창이 열림 (흐린 회색 글이 아니게) */
+        for (unsigned long i = 0; i < nr && i < 12; i++) {
+            id row = M1(id, unsigned long)(status_rows, S("objectAtIndex:"), i);
+            if (!row || !M1(B, Class)(row, S("isKindOfClass:"), rt_getClass("NSDictionary"))) continue;
+            id t = menu_text(M1(id, id)(row, S("objectForKey:"), str("t")));
+            if (!t) continue;
+            if (!first) first = t;
+            id item = add_item(menu, cstr(t), "showMain:", "", del_obj);
+            M1(void, id)(item, S("setImage:"), swatch(dict_str(row, "c"), num_of(row, "on") != 0));
+        }
+    } else {
+        for (unsigned long i = 0; st_now.live && i < n && i < 12; i++) {
+            id t = menu_text(M1(id, unsigned long)(status_lines, S("objectAtIndex:"), i));
+            if (!t) continue;
+            if (!first) first = t;
+            id item = M3(id, id, SEL, id)(menu, S("addItemWithTitle:action:keyEquivalent:"), t, NULL, str(""));
+            M1(void, B)(item, S("setEnabled:"), 0);
+        }
     }
     add_sep(menu);
     add_item(menu, L("Open CompAnIon", "CompAnIon 열기"), "showMain:", "", del_obj);
@@ -281,6 +342,28 @@ static void on_status(id dict) {
     id lines = M1(id, id)(dict, S("objectForKey:"), str("lines"));
     if (status_lines) M0(void)(status_lines, S("release"));
     status_lines = (lines && M1(B, Class)(lines, S("isKindOfClass:"), rt_getClass("NSArray"))) ? M0(id)(lines, S("copy")) : NULL;
+    id rows = M1(id, id)(dict, S("objectForKey:"), str("rows"));
+    if (status_rows) M0(void)(status_rows, S("release"));
+    status_rows = (rows && M1(B, Class)(rows, S("isKindOfClass:"), rt_getClass("NSArray"))) ? M0(id)(rows, S("copy")) : NULL;
+    /* 구조도: data:image/png;base64,... 300 KB 까지, 크기는 점 단위 40~400 x 20~300 */
+    if (status_map) { M0(void)(status_map, S("release")); status_map = NULL; }
+    id map = M1(id, id)(dict, S("objectForKey:"), str("map"));
+    long mw = num_of(dict, "map_w"), mh = num_of(dict, "map_h");
+    const char *pre = "data:image/png;base64,";
+    if (map && M1(B, Class)(map, S("isKindOfClass:"), rt_getClass("NSString")) && mw >= 40 && mw <= 400 && mh >= 20 && mh <= 300
+        && M0(unsigned long)(map, S("length")) < 300000 && M1(B, id)(map, S("hasPrefix:"), str(pre))) {
+        id b64 = M1(id, unsigned long)(map, S("substringFromIndex:"), strlen(pre));
+        id data = M2(id, id, unsigned long)(M0(id)(C("NSData"), S("alloc")), S("initWithBase64EncodedString:options:"), b64, 0);
+        if (data) {
+            id img = M1(id, id)(M0(id)(C("NSImage"), S("alloc")), S("initWithData:"), data);
+            if (img) {
+                M1(void, Size)(img, S("setSize:"), (Size){(double)mw, (double)mh});
+                status_map = img;
+                status_map_size = (Size){(double)mw, (double)mh};
+            }
+            M0(void)(data, S("release"));
+        }
+    }
     draw_status();
     build_status_menu();
 }

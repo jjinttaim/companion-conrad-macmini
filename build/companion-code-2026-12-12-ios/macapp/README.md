@@ -9,8 +9,8 @@ A Mac app that opens CompAnIon in its own window. With it a person can:
 - look at graphs: traffic per device, audit scores against the threshold, protection events, executive activity,
   when people give commands, who decided, how healthy each power was, how long the audit took;
 - connect the executive's AI by signing in, with no key to copy (Preferences > AI): Claude through OpenRouter, or GPT on the
-  person's own ChatGPT Plus or Pro plan;
-- see the three powers in the Mac's menu bar, even with the window closed.
+  person's own ChatGPT Plus or Pro plan, and pick which model it uses;
+- see the three powers and a small map of the home in the Mac's menu bar, even with the window closed.
 
 The app can only **look, talk to the executive, and hand the executive an AI sign-in**. It cannot change the audit's settings, give the
 judge chip a command or bring a cut device back. Bringing a device back stays with the button on the judge box.
@@ -18,8 +18,9 @@ judge chip a command or bring a cut device back. Bringing a device back stays wi
 On-screen text is in English or Korean (chosen on the first run, changeable in Settings).
 
 Pictures from the headless Chrome check, with simulated data: `macapp/previews/` (overview in Korean, talk and statistics in English,
-`ai_connect_ko.png`: Preferences > AI before, while waiting for the sign-in, connected, and after Disconnect, and `chatgpt_connect_ko.png`:
-the same with ChatGPT, including the paste box an app on another Mac shows).
+`ai_connect_ko.png`: Preferences > AI before, while waiting for the sign-in, connected, and after Disconnect, `chatgpt_connect_ko.png`:
+the same with ChatGPT, including the paste box an app on another Mac shows, `ai_model_ko.png`: the model list and the page the browser
+shows after signing in, and `menubar_map.png`: the picture in the menu bar's menu in three states).
 
 ## Installing
 
@@ -49,8 +50,8 @@ Preferences > AI has two buttons. Only one connection is active at a time; conne
 
 | Button | Model | Who pays |
 |---|---|---|
-| Connect with OpenRouter | Claude (`anthropic/claude-haiku-5.5`) | the credit on your OpenRouter account |
-| Connect with ChatGPT | GPT (a model your ChatGPT account offers) | your ChatGPT Plus or Pro plan limits, no extra charge |
+| Connect with OpenRouter | Claude (`anthropic/claude-haiku-5.5` first; any Claude model OpenRouter lists with tools) | the credit on your OpenRouter account |
+| Connect with ChatGPT | GPT (a light model your ChatGPT account offers first; any model it lists) | your ChatGPT Plus or Pro plan limits, no extra charge |
 
 Anthropic does not let other apps offer a "sign in with Claude" button (since February 2026, Claude Free, Pro and Max logins are for
 Anthropic's own apps; other apps must use an API key), so Claude comes through OpenRouter. OpenAI does offer "Sign in with ChatGPT"
@@ -80,8 +81,9 @@ instead, and you paste it into the box that appears under the button.
 
 1. Preferences > AI > **Connect with ChatGPT**. Your browser opens OpenAI's sign-in page (`auth.openai.com`).
 2. Sign in with a ChatGPT Plus or Pro account and allow CompAnIon to use your plan. A free account cannot share its plan.
-3. The browser comes back to `http://127.0.0.1:8090/ai/chatgpt/callback`, a CompAnIon page that says "Signed in to ChatGPT". Close
-   the tab. In a few seconds Preferences shows "GPT on your ChatGPT plan" with the model's name, and the executive says so.
+3. The browser comes back to `http://127.0.0.1:8090/ai/chatgpt/callback`, a CompAnIon page with the CompAnIon face that says "Signed
+   in to ChatGPT" and what happens next. Close the tab. In a few seconds Preferences shows "GPT on your ChatGPT plan" with the model
+   list, and the executive says so.
 
 Each answer counts against your ChatGPT plan's usage limits (you can see them in ChatGPT Settings > Usage, and limit or disconnect
 CompAnIon there). When the limit is reached the executive's status reads "ChatGPT plan limit reached" and simple commands fall back to
@@ -89,17 +91,38 @@ the stand-in. **Disconnect AI** revokes the sign-in at OpenAI and deletes it on 
 
 How it travels: the same as OpenRouter, with OpenAI's rules. The gateway makes the sign-in link (PKCE S256, `state`, `nonce`, the
 scopes `openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`, `resource=https://api.openai.com/v1`, and
-`ext_agent_host_id`, a fixed name for the executive). The first sign-in registers CompAnIon with `client_id=dynamic_agent_client`;
+`ext_agent_host_id`, a fixed name for the executive in the form `urn:uuid:` plus a random UUIDv4, which is a format OpenAI
+accepts). The first sign-in registers CompAnIon with `client_id=dynamic_agent_client`;
 OpenAI returns a client id that later sign-ins reuse. The gateway seals the returned code for the executive. The executive trades it
 at `auth.openai.com`, checks the ID token's signature against OpenAI's published keys, its issuer, audience, expiry and nonce, checks
 that plan use was allowed, lists the account's models, and keeps the client id and the refresh token in
 `/var/lib/companion/exec/chatgpt.json` (mode 600). The access token lasts an hour and stays in memory; the executive renews it with the
 refresh token, which OpenAI replaces on each renewal. Requests go to `https://api.openai.com/v1/responses` with `store: false` and
-`stream: true`, as OpenAI requires for plan usage. The model is the first one your account lists, or `executive.chatgpt_model`.
+`stream: true`, as OpenAI requires for plan usage. The model is `executive.chatgpt_model` if your account has it, otherwise a light one
+from your account's list (looked for in this order: a name with `terra`, `mini`, `haiku`, `luna`, `flash`, `lite`, `nano`, `fast`),
+otherwise the first one listed.
 
 OpenAI accepts only `http://127.0.0.1:<port>/ai/chatgpt/callback` as the return address. When the app runs on another Mac, the browser
 goes to that Mac's own 127.0.0.1, where nothing answers, and shows an error page. That is expected: copy the whole address from the
 browser's address bar and paste it into the box under the button.
+
+### Picking the model
+
+Once connected, Preferences > AI shows a **Model** list: the models your ChatGPT account offers, or the Claude models OpenRouter lists
+that can use tools. The executive starts on a light, fast model, because a lighter model answers sooner and uses less of the plan or
+credit, and that is enough for running the home and for conversation. Pick another one from the list and the executive switches at
+once and says so in the event log. The choice is kept: in `chatgpt.json` for ChatGPT, and next to the OpenRouter key
+(`openrouter.key.model`, mode 600, or the Keychain account `openrouter-model` in `demo`) for OpenRouter. Connecting again starts from
+the light model. The app sends only the model's id, sealed for the executive like the sign-in; the executive takes it only if it is on
+the list it got from OpenAI or OpenRouter.
+
+### What the executive talks about
+
+With a model connected the executive is also a general assistant: it answers everyday questions, explains things, helps with plans and
+makes small talk. The separation of powers stays: it still cannot change the audit, command the judge chip or bring back a cut device,
+and it says so. It reads the date, the time and the time zone from the Mac mini's clock with every message, so "what time is it?"
+works, and it answers in the language of the message (Korean in polite 해요체), whatever the app's language. It cannot look things up
+on the web, so it says so for weather, news or prices.
 
 ### Both
 
@@ -110,8 +133,16 @@ works; a connection made from the app comes first.
 
 A small group of squares sits in the menu bar while the app runs: green for the executive, purple for the audit, white (black on a light
 menu bar) for the judge chip. A filled square is healthy; an empty one is down or not connected. A red square appears while any device
-is cut. Click it for the same in words, **Open CompAnIon** and **Quit CompAnIon**. Closing the window keeps the app and its squares
-running; click the Dock icon or Open CompAnIon to bring the window back.
+is cut. Click it for a dark menu with:
+
+- a small map: the three powers on the left, each joined to the home's devices by a cable in its own color (solid green for the
+  executive, dashed purple for the audit, white for the judge chip; dotted gray while that power is down), and one square per device
+  (gray, red with a slash when cut);
+- the same in words, each line with its power's colored square (filled when healthy, empty when not) and the home's mode first;
+- **Open CompAnIon** and **Quit CompAnIon**.
+
+The page in the window draws the map and sends it to the menu as a picture with the lines; the native side only checks its size and
+shows it. Closing the window keeps the app and its squares running; click the Dock icon or Open CompAnIon to bring the window back.
 
 ## Removing it
 
@@ -254,7 +285,8 @@ Checked (on Linux):
   (session, app header, one use per link, 10 minutes, at most four waiting, paste mode for another Mac, the off switch).
   In headless Chrome, English and Korean: the button, the wait, the return page, "connected", the event log line, Disconnect.
   OpenRouter itself was replaced by a stand-in: this computer cannot reach openrouter.ai.
-- ChatGPT connection (`pi/tests/test_chatgpt.py`, 21 tests): the sign-in link has exactly the parameters OpenAI's docs list (first
+- ChatGPT connection (`pi/tests/test_chatgpt.py`, 22 tests): the sign-in link has exactly the parameters OpenAI's docs list, with the
+  executive's name in the `urn:uuid:` form (first
   registration and reuse of the issued client id); the returned values are checked (state, cancel, missing or different client id);
   the ID token is checked with RS256 and ES256 keys (wrong key, nonce, audience, issuer, expiry); the code exchange and the refresh
   send the documented form with no client secret; refresh tokens are replaced and saved; a sign-in without plan use is refused; the
@@ -266,6 +298,12 @@ Checked (on Linux):
   paste mode for another Mac, one use per link, no crossing between the OpenRouter and ChatGPT links.
   OpenAI itself was replaced by a stand-in built from its documentation: this computer cannot reach auth.openai.com or api.openai.com.
 - The menu bar, the disk eject and the "open from Applications" notice compile for both architectures with no warnings.
+- Picking the model (`pi/tests/test_ai_models.py`, 7 tests): OpenRouter's model list is read down to Claude models with tools; the
+  choice is kept next to the key and cleared on reconnect; the executive switches the ChatGPT and the OpenRouter model, refuses a model
+  not on its list or with nothing connected; the gateway passes only listed models and logs the change. The executive's instructions
+  carry the date, time and time zone (`test_executive.py`). In headless Chrome, English and Korean: the list after connecting with the
+  light model chosen, switching to another, the new return page with the face. The menu's map was drawn in headless Chrome in three
+  states (all three powers up with one device cut, the audit down, the hub not reachable).
 - The Mac mini install: `setup_mac.sh`, `companionctl.sh` (including `app-code`) and `check_install_mac.sh` against stand-ins for the
   macOS tools, with the real gateway answering the install check.
 
@@ -285,8 +323,11 @@ Not checked (needs a real Mac):
   exchange, ID token keys, the model list's shape and order, and GPT answering through the Responses API with tools on a real plan.
   OpenAI's docs name the endpoints and fields but not every response shape (for example the JWKS address comes from OpenAI's
   OpenID configuration, and which model comes first). The Keychain item's length limit for `security -i` with a long refresh token.
-- The menu bar squares (drawn with `NSImage lockFocus`), the menu, keeping the window's page alive while the window is closed (WebKit
-  may slow a hidden page down), and the disk eject (`unmountAndEjectDeviceAtURL:error:`) on a real Mac.
+- The menu bar squares (drawn with `NSImage lockFocus`), the menu with its map picture and colored squares (an `NSImageView` inside a
+  menu item, the dark appearance), keeping the window's page alive while the window is closed (WebKit may slow a hidden page down),
+  and the disk eject (`unmountAndEjectDeviceAtURL:error:`) on a real Mac.
+- The real model lists: which models OpenAI lists for a given plan and in what order, OpenRouter's current Claude ids, and how well each
+  model answers in Korean.
 - WebKit (Safari's engine) drawing the page: only Chrome was used here.
 - The gateway as a launchd service under `_companion_app` on real macOS.
 

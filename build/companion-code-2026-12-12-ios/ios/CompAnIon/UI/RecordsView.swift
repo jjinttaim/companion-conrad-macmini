@@ -248,7 +248,7 @@ struct LogDetail: View {
                     }
                     .accessibilityLabel(L10n.t("close"))
                 }
-                Text(model.lineFor(code: item.code, device: item.device, health: item.health, brain: item.brain))
+                Text(model.lineFor(item))
                     .font(Theme.sans(20, .medium, relativeTo: .title3))
                     .foregroundStyle(item.isCut ? Theme.block : Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)

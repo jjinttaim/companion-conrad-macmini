@@ -221,6 +221,9 @@ struct LogItem: Codable, Identifiable, Equatable {
     var brain: String?
     var home: String?
     var n: Int?
+    var via: String?          // AI 연결 사건: openrouter, chatgpt 등
+    var why: String?          // AI 연결 실패 까닭
+    var model: String?        // 행정이 모델을 바꿨을 때 새 모델 id
 
     var id: String { n.map { "n\($0)" } ?? "\(ts)-\(code)-\(device ?? "")" }
 

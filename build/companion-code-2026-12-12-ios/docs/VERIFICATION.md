@@ -565,6 +565,44 @@ Not checked: a real ChatGPT sign-in and consent, OpenAI's real responses (the JW
 list's order, whether the Responses route accepts reasoning items sent back without ids), GPT answering with tools on a real plan,
 plan limits, and a long refresh token in a Keychain item through `security -i`.
 
+Fix after the first real try (2026-12-12): OpenAI's sign-in page answered `invalid_authorize_request` with
+`param: ext_agent_host_id`. The first version named the executive `companion-` plus random letters. OpenAI's docs ("Accounts and
+sessions") accept only `urn:uuid:` with a hyphenated UUIDv4, a JWK thumbprint URI (`urn:ietf:params:oauth:jwk-thumbprint:`) or
+`did:key:`. `new_host_id()` now makes `urn:uuid:` plus a random UUIDv4 and `HOST_ID_RE` accepts only that form; a saved sign-in with
+the old form is ignored (none can exist, because no sign-in got through). New test `test_host_id_is_a_uuid_urn`:
+`test_chatgpt.py` 22 passed. Only Python files changed, so the disk image and the zip stay the same.
+
+### 15.7 Picking the model, the time, conversation, the return page and the menu's map (2026-12-12)
+
+After the first real ChatGPT sign-in the team asked for four things: pick the model (the executive had taken the first model the
+account listed, the largest and slowest), a return page that is not empty, an executive that knows the time and can hold a
+conversation, and a menu bar menu with the powers' colors and a picture of the home.
+
+| | Change |
+| --- | --- |
+| Model choice | `pi/companion/aiconnect.py`: the ChatGPT model list keeps the display name (`[{id, name}]`, at most 30, checked ids); new `openrouter_models()` reads `GET https://openrouter.ai/api/v1/models` down to `anthropic/claude-*` models that take tools; `light_model()` and `pick_model()` start on a light model (a name with `terra`, `mini`, `haiku`, `luna`, `flash`, `lite`, `nano` or `fast`, in that order) unless the config names one on the list; `KeyStore` keeps the OpenRouter model next to the key (`openrouter.key.model`, or the Keychain account `openrouter-model` in `demo`) |
+| Executive service | `executive/service.py`: announces `models` in `exec.health`; a sealed `{"model": id}` in `user.ai_connect` switches the model if it is on the list (`exec.ai` state `model_set`, or `failed` with `unknown_model` or `not_connected`); the ChatGPT choice is kept in `chatgpt.json`; OpenRouter's list is read after connecting and on start. Replies to the app may now be 1,200 characters (the device screen still shows 400) |
+| Executive brain | `executive/brain.py`: the instructions now ask for a friendly general assistant besides running the home (the separation of powers and the tool rules are unchanged), say that it cannot look things up on the web, ask it to answer in the language of the person's latest message (Korean in polite 해요체; the app's language only when it cannot tell), and end with a line such as `Now: Saturday 2026-12-12 09:38, local time on this home's device (UTC+09:00, Asia/Seoul).`, made fresh for each request from the Mac mini's clock and time zone. The same for Claude, OpenRouter and ChatGPT |
+| App gateway | `appgate/server.py`: new `POST /api/ai/model` (`{"model": id}`; session, app header, same origin; only a model in the executive's list; sealed for the executive like a sign-in). The return page shows the CompAnIon face (the same drawing as the app's) and three steps: signed in, the executive checks it, see the result in CompAnIon. No script on that page |
+| Page | Preferences > AI: a Model list once connected (names shown, ids sent), "switching", "now uses", the reason when it fails, a note that a lighter model is faster and cheaper; the event log line for the change. For the menu bar: the page draws a 268 x 100 map (the three powers joined to the devices by curved cables in their colors; dashed for the audit; dotted gray when down; red squares with a slash for cut devices) and sends it with colored lines |
+| Mac app | `macapp/src/main.c`: the menu is dark, starts with the map picture (an image in a menu item; a PNG data address under 300,000 characters and a sane size, or it is left out), then one line per power with a filled or empty square in its color, then Open and Quit. Older pages that send only words still work |
+
+Results:
+
+| What | Result |
+| --- | --- |
+| New `test_ai_models.py` | 7 passed: OpenRouter's list (filtering, names, errors), keeping the OpenRouter model, switching the ChatGPT model, switching the OpenRouter model (refusals, kept after a restart, back to the light model after reconnecting), the gateway passing only listed models and logging the change, the face on the return page, a configured model winning |
+| Changed tests | `test_executive.py`: the language line and the new `test_system_prompt_carries_the_local_time`; `test_chatgpt.py`: the model list with names, the light model chosen (22 passed); `test_appgate.py`: the new route. `conftest.py` replaces OpenRouter's model list with a fixed one so no test reaches the internet |
+| All Python automated tests, Python 3.13.18 | 851 passed (287 s): the 842 of 15.6, plus the host id test of 15.6, 7 in `test_ai_models.py` and 1 in `test_executive.py` |
+| All Python automated tests, Python 3.11.18 | 850 passed, 1 failed (286 s). The failure was `test_sink_tool.py`, which this change does not touch: the traffic sink took longer than 10 seconds to stop after Ctrl-C while the disk image was being built at the same time. Run again on its own it passed; `test_docs.py` passed (61) after this section was written |
+| Page in headless Chrome | English and Korean: after connecting ChatGPT (stand-in) the Model list shows four names with the light one chosen; choosing another switches it and says so; no console errors. The return page in both languages at 1200 pixels wide, in Korean at 420, and the "sign-in failed" form. The menu's map in three states. `macapp/previews/ai_model_ko.png`, `macapp/previews/menubar_map.png` |
+| Native app | Both architectures compile with `-Wall -Wextra` and no warnings |
+| Disk image | 774,144 bytes, read back as in 15.4 |
+
+Not checked: the menu on a real Mac (the picture inside a menu item, the dark menu, the colored squares), the real model lists from
+OpenAI and OpenRouter (names, order, which ones a plan allows), and how each model answers in Korean or keeps to the rules in a long
+conversation.
+
 ## 16. iPhone app (2026-12-12)
 
 On 2026-12-12 an iPhone app was added (`ios/`, `ios/README.md`), with a second, phone-only server inside the app gateway.
@@ -578,14 +616,14 @@ driven by `.github/workflows/ios-app.yml`. It has still not run on a real iPhone
 | New, iPhone app | `ios/`: SwiftUI app (`CompAnIon/`: overview with the power circuit, talk with voice, history and event log, statistics, preferences, first setup, demo, Siri phrase), unit tests (`CompAnIonTests/`), screenshot tour (`CompAnIonUITests/`), project generator and strings, icon and demo data tools (`tools/`), store text and privacy policy (`AppStore/`) |
 | New, phone gateway | `pi/companion/appgate/phone.py` (self-signed certificate, the pairing proof, the Bearer key, the QR link), `pi/tests/test_phone_gateway.py` (13) |
 | Changed | `appgate/server.py` (`create_app(..., phone_fp=...)`: HTTPS on 8443, Bearer key, signed pairing, only the view and talk routes: no `/static`, `/api/ai` or `/ai`), `pairing.py` (phone sessions), `store.py` (`via` phone and voice, history search `q`), `config.py` and `config.example.yaml` (section `phone:`), `__main__.py` (`demo --phone`, `phone-code`), `make_mac_config.py` (now eleven lines: also `phone.enabled`), `companionctl.sh` (`phone-qr`), `deploy/router/` (`phone-port on|off`), `deploy/macos/README.md` section 17 |
-| Brought in from the Mac app | The 12-11-macapp changes of sections 15.5 (OpenRouter sign-in) and 15.6 (ChatGPT sign-in), so this folder is the newest whole copy. The phone server opens none of their routes, including `/ai/chatgpt/callback` |
+| Brought in from the Mac app | The 12-11-macapp changes of sections 15.5 (OpenRouter sign-in), 15.6 (ChatGPT sign-in) and 15.7 (picking the model), so this folder is the newest whole copy. The phone server opens none of their routes, including `/ai/chatgpt/callback` and `/api/ai/model`: the iPhone shows which AI the executive uses but cannot change it |
 
 ### 16.2 Results
 
 | What | Result |
 | --- | --- |
-| All Python automated tests, Python 3.13.18 | 856 passed (269 s), including the 13 phone gateway tests and the ChatGPT tests of section 15.6 |
-| All Python automated tests, Python 3.11.18 | 856 passed (270 s) |
+| All Python automated tests, Python 3.13.18 | 865 passed (291 s), including the 13 phone gateway tests and the tests of sections 15.6 and 15.7 |
+| All Python automated tests, Python 3.11.18 | 865 passed (288 s) |
 | PC unit tests for the judge chip rules and the fake device | passed (the firmware did not change) |
 | iPhone app build | Debug for the simulator and Release for `generic/platform=iOS` (unsigned) both build with Xcode 26.6 |
 | iPhone app tests | 32 passed, 0 failed, 0 skipped (commit ff80624, and again on d2207e6 after the bottom bar became the system tab bar, drawn in Liquid Glass on iOS 26): 28 unit tests, the live test against `demo --phone` on the runner (5 s), and three screenshot tours (English 1 min 23 s, Korean 1 min 8 s, first setup 42 s) |
