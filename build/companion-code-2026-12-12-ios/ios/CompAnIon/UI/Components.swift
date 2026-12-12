@@ -252,20 +252,29 @@ struct TalkRow: View {
             }
             .accessibilityElement(children: .combine)
         case "action":
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.turn.down.right").font(.system(size: 11, weight: .semibold))
-                Text(actionText).font(Theme.mono(12, .medium)).lineLimit(2)
-                Spacer(minLength: 0)
+            if let name = item.device, let d = model.devices.first(where: { $0.name == name }) {
+                // 행정이 기기에 한 일을 그림으로: 기기 그림, 이름, 켜짐/꺼짐
+                DeviceActionCard(label: d.label, kind: d.kind, action: item.action ?? "",
+                                 animate: Date().timeIntervalSince1970 - item.ts < 10)
+                    .padding(.leading, 28)
+            } else {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.turn.down.right").font(.system(size: 11, weight: .semibold))
+                    Text(actionText).font(Theme.mono(12, .medium)).lineLimit(2)
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Theme.exec)
+                .padding(.leading, 28)
+                .accessibilityElement(children: .combine)
             }
-            .foregroundStyle(Theme.exec)
-            .padding(.leading, 28)
-            .accessibilityElement(children: .combine)
         default:
             HStack(alignment: .top, spacing: 10) {
                 Rectangle().fill(Theme.exec).frame(width: 2)
                     .padding(.leading, 8).padding(.trailing, 8)
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
+                        FaceView(mood: FaceMood(rawValue: item.mood ?? "") ?? .calm, still: true)
+                            .frame(width: 18, height: 18)
                         Text(L10n.t("companion")).font(Theme.sans(12, .semibold, relativeTo: .caption)).foregroundStyle(Theme.exec)
                         Spacer(minLength: 4)
                         Text(Fmt.time(item.ts)).font(Theme.mono(11)).foregroundStyle(Theme.faint)
@@ -286,6 +295,57 @@ struct TalkRow: View {
         let what = L10n.t(or: "act_" + (item.action ?? "none"), item.action ?? "")
         if let d = item.device, !d.isEmpty { return L10n.t("did_dev", ["what": what, "dev": model.label(of: d)]) }
         return L10n.t("did", ["what": what])
+    }
+}
+
+/// 대화 안의 기기 카드. 켤 때는 그림 칸이 초록으로 차오르고, 끌 때는 꺼짐 (방금 온 것만 움직임)
+struct DeviceActionCard: View {
+    let label: String
+    let kind: String
+    let action: String
+    var animate = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var lit: Bool? = nil
+
+    private var power: String? {
+        switch action {
+        case "turn_on", "set_light": return "on"
+        case "turn_off": return "off"
+        default: return nil
+        }
+    }
+    private var filled: Bool { lit ?? (power == "on") }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: Theme.r6).fill(filled ? Theme.exec : Theme.raised)
+                Image(systemName: Icons.kind(kind) + (filled && kind == "light" ? ".fill" : ""))
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(filled ? Color.black : Theme.muted)
+            }
+            .frame(width: 40, height: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(Theme.sans(15, .semibold, relativeTo: .body)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(L10n.t(or: "kind_" + kind, kind)).font(Theme.sans(12, relativeTo: .caption)).foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 8)
+            switch power ?? "" {
+            case "on": Badge(text: L10n.t("on"), icon: "power", color: Theme.exec, fill: true)
+            case "off": Badge(text: L10n.t("off"), icon: "power", color: Theme.muted)
+            default: Badge(text: L10n.t(or: "act_" + action, action), icon: "bolt.fill", color: Theme.exec)
+            }
+        }
+        .padding(8)
+        .padding(.trailing, 4)
+        .frame(maxWidth: 380, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: Theme.r6).stroke(power == "on" ? Theme.exec : Theme.line, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .onAppear {
+            guard animate, !reduce, let power else { return }
+            lit = power == "off"                      // 끄기 전 / 켜기 전 모습에서
+            withAnimation(.easeOut(duration: 0.5).delay(0.15)) { lit = power == "on" }
+        }
     }
 }
 

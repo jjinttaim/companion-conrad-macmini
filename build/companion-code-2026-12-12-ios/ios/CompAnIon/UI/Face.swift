@@ -11,12 +11,14 @@ enum FaceMood: String {
 struct FaceView: View {
     var mood: FaceMood
     var level: Float = 0
+    /// 대화의 이름 옆 작은 얼굴처럼 여러 개가 함께 보일 때: 움직이지 않음 (깜빡임도 없음)
+    var still = false
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce)) { ctx in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce || still)) { ctx in
             Canvas { gc, size in
-                draw(&gc, size, t: reduce ? 0 : ctx.date.timeIntervalSinceReferenceDate)
+                draw(&gc, size, t: reduce || still ? 0 : ctx.date.timeIntervalSinceReferenceDate)
             }
         }
         .aspectRatio(1, contentMode: .fit)

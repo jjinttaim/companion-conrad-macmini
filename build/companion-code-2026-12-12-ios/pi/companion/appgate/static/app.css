@@ -379,6 +379,33 @@ a { color: inherit; }
 .turn.action { padding: 6px 0; border-bottom-style: dashed; }
 .turn.action .text { font-size: .93rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .turn.action .text .ic { color: var(--exec); width: 15px; height: 15px; }
+/* 대화 안의 기기 카드: 행정이 켜고 끈 기기를 그림과 함께. 켜짐은 그림 칸이 초록으로 참 */
+.turn.action.has-card { padding: 10px 0; align-items: center; }
+.dev-card {
+  display: inline-flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; max-width: 100%;
+  border: 1px solid var(--line); border-radius: var(--r2); background: var(--surface); justify-self: start;
+}
+.dev-card .dev-ico {
+  width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--r2);
+  background: var(--raised); color: var(--muted); transition: background-color 420ms var(--ease), color 420ms var(--ease);
+}
+.dev-card .dev-ico .ic { width: 22px; height: 22px; }
+.dev-card .dev-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.dev-card .dev-txt b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-card .dev-txt small { color: var(--muted); font-size: .8rem; }
+.dev-card .badge { margin-left: 8px; }
+.dev-card.on { border-color: var(--exec); }
+.dev-card.on .dev-ico { background: var(--exec); color: #000; }
+.dev-card.off .dev-ico { background: var(--raised); color: var(--muted); }
+.dev-card.in { animation: pop-in 360ms var(--ease) both; }
+.dev-card.on.in .dev-ico { animation: dev-fill-on 620ms var(--ease) 120ms both; }
+.dev-card.off.in .dev-ico { animation: dev-fill-off 620ms var(--ease) 120ms both; }
+@keyframes dev-fill-on { from { background: var(--raised); color: var(--muted); } to { background: var(--exec); color: #000; } }
+@keyframes dev-fill-off { from { background: var(--exec); color: #000; } to { background: var(--raised); color: var(--muted); } }
+/* 이름 옆 작은 얼굴: 많이 보이므로 깜빡이지 않게 */
+.mini-face { width: 20px; height: 20px; flex: none; display: inline-block; }
+.mini-face .face .f-eye { animation: none; }
+.who.ion { gap: 7px; }
 .turn.day { display: block; padding: 18px 0 6px; border-bottom: 0; color: var(--muted); font-size: .86rem; font-weight: 600; }
 .turn.waiting .text { color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .dots { display: inline-flex; gap: 4px; }
@@ -678,7 +705,7 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
   .power { border-left: 0; border-top: 1px solid #000; }
   .turn, .hist { grid-template-columns: 52px minmax(0, 1fr); }
   .turn .who, .hist .who { grid-column: 2; }
-  .turn .text, .hist .body { grid-column: 2; }
+  .turn .text, .hist .body, .turn .dev-card { grid-column: 2; }
   .rights, .rule-big { grid-template-columns: minmax(0, 1fr); }
   .rights > div + div, .rule-big > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
   .pref { grid-template-columns: minmax(0, 1fr); gap: 10px; }

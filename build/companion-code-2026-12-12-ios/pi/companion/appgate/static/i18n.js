@@ -240,7 +240,7 @@
     simulation_note: "시연용으로 흉내 낸 숫자입니다. 집에서 CompAnIon 을 켜면 진짜 숫자가 쌓입니다.",
 
     exec: "행정", audit: "감사", judge: "판사 칩", hub: "허브", you: "나", app_node: "이 앱",
-    button: "버튼", devices: "기기", companion: "이온",
+    button: "버튼", devices: "기기", companion: "Ion",
     exec_who: "클라우드 AI 와 홈 어시스턴트", audit_who: "숫자 감사관, 그다음 AI 감사관 둘",
     judge_who: "전원 릴레이 위의 ESP32-S3",
     exec_role: "시킨 일을 홈 어시스턴트로 합니다.",

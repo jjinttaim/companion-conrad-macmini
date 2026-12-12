@@ -584,7 +584,7 @@
   "app_node": "이 아이폰",
   "button": "버튼",
   "devices": "기기",
-  "companion": "이온",
+  "companion": "Ion",
   "exec_who": "클라우드 AI 와 홈 어시스턴트",
   "audit_who": "숫자 감사관, 그다음 AI 감사관 둘",
   "judge_who": "전원 릴레이 위의 ESP32-S3",

@@ -66,6 +66,12 @@
     if (!slot || slot.firstChild) return;
     slot.appendChild(document.getElementById("t-face").content.cloneNode(true));
   }
+  // 대화의 이름 옆 작은 얼굴. 대답의 기분(calm, asking, alert, blocked)을 그대로 보여 줌
+  function miniFace(mood) {
+    const slot = h("span", { class: "face-slot mini-face", dataset: { mood: mood || "calm" } });
+    faceInto(slot);
+    return slot;
+  }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // ------------------------------------------------------------------ 설정 (이 맥의 브라우저 저장소에만)
@@ -682,6 +688,22 @@
     const what = tOr("act_" + r.action, r.action || "");
     return r.device ? t("did_dev", { what, dev: devLabel(r.device) }) : what;
   }
+  // 행정이 기기에 한 일을 대화 안에서 한눈에: 기기 그림, 이름, 켜짐/꺼짐. 켤 때는 그림 칸이 초록으로 차오름
+  const DEV_POWER = { turn_on: "on", set_light: "on", turn_off: "off" };
+  function devCard(r, animate) {
+    const d = r.device ? devInfo(r.device) : null;
+    if (!d) return null;
+    const power = DEV_POWER[r.action] || "";
+    const state = power === "on" ? h("span", { class: "badge exec fill" }, icon("power"), h("span", { text: t("on") }))
+      : power === "off" ? h("span", { class: "badge ghost" }, icon("power"), h("span", { text: t("off") }))
+      : h("span", { class: "badge exec" }, icon("exec"), h("span", { text: tOr("act_" + r.action, r.action || "") }));
+    const what = tOr("kind_" + d.kind, d.kind || "");
+    return h("div", { class: "dev-card" + (power ? " " + power : "") + (animate ? " in" : ""),
+                      role: "img", "aria-label": d.label + ", " + state.textContent },
+      h("span", { class: "dev-ico" }, icon(kindIcon(d.kind))),
+      h("span", { class: "dev-txt" }, h("b", { text: d.label }), h("small", { text: what })),
+      state);
+  }
   function typeText(el, text) {
     el.replaceChildren();
     if (reduced() || !text) { el.textContent = text; return; }
@@ -742,9 +764,11 @@
       }
       if (r.kind === "reply") {
         return h("div", { class: cls }, time,
-          h("span", { class: "who exec" }, icon("exec"), h("span", { text: t("companion") })),
+          h("span", { class: "who exec ion" }, miniFace(r.mood), h("span", { text: t("companion") })),
           h("div", { class: "text", text: r.text }));
       }
+      const card = devCard(r, animate);
+      if (card) return h("div", { class: cls + " has-card" }, time, h("span"), card);
       return h("div", { class: cls }, time, h("span"), h("div", { class: "text" }, icon("exec"), h("span", { text: actText(r) })));
     },
     render() {
@@ -767,7 +791,7 @@
     },
     waitingEl() {
       return h("div", { class: "turn waiting in", id: "talk-wait" }, h("time", { text: fmtTime(Date.now() / 1000) }),
-        h("span", { class: "who exec" }, icon("exec"), h("span", { text: t("companion") })),
+        h("span", { class: "who exec ion" }, miniFace("asking"), h("span", { text: t("companion") })),
         h("div", { class: "text" }, h("span", { class: "dots" }, h("i"), h("i"), h("i")), t("talk_waiting")));
     },
     add(r) {
@@ -856,10 +880,13 @@
         if (dk !== last) { list.appendChild(h("div", { class: "hist-day", text: fmtDay(g.ts) })); last = dk; }
         const body = h("div", { class: "body" });
         if (g.said) body.appendChild(h("div", { class: "said" }, mark(g.said.text, this.q)));
-        for (const a of g.acts) body.appendChild(h("div", { class: "acts" }, h("span", { class: "badge exec" }, icon("exec"), h("span", { text: actText(a) }))));
+        for (const a of g.acts) {
+          const d = a.device ? devInfo(a.device) : null;
+          body.appendChild(h("div", { class: "acts" }, h("span", { class: "badge exec" }, icon(d ? kindIcon(d.kind) : "exec"), h("span", { text: actText(a) }))));
+        }
         for (const r of g.replies) body.appendChild(h("div", { class: "rep" + (r.mood === "blocked" ? " blocked" : "") }, mark(r.text, this.q)));
         const who = g.said ? h("span", { class: "who none" }, icon(viaIcon(g.said.via)), h("span", { text: tOr("via_" + g.said.via, g.said.via || "") }))
-          : h("span", { class: "who exec" }, icon("exec"), h("span", { text: t("companion") }));
+          : h("span", { class: "who exec ion" }, miniFace(g.replies.length ? g.replies[0].mood : "calm"), h("span", { text: t("companion") }));
         list.appendChild(h("div", { class: "hist" + (i < 30 && !reduced() ? " in" : ""), style: i < 30 ? `animation-delay:${i * 18}ms` : "" },
           h("time", { text: fmtTime(g.ts), "data-tip-text": fmtDateTime(g.ts) }), who, body));
       });
