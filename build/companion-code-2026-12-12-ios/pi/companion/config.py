@@ -183,6 +183,20 @@ class PhoneConfig:
 
 
 @dataclass
+class SpeechConfig:
+    """행정의 대답을 이 컴퓨터 안에서 소리로 만들기 (appgate/speech.py, Supertonic 3, 약 400 MB).
+
+    앱과 폰은 대답 번호만 보내고 소리를 받습니다. 모델이 없으면 폰은 아이폰 안 목소리로 읽습니다.
+    모델 받기: python -m companion voice-model fetch (맥미니: companionctl.sh voice-model).
+    """
+    enabled: bool = True
+    model_dir: str = ""                 # 비우면 ~/.companion/voice/supertonic-3. 맥미니는 /var/lib/companion/voice/supertonic-3
+    style: str = "F1"                   # 앱이 고르지 않았을 때의 목소리: F1..F5 (여성), M1..M5 (남성)
+    steps: int = 8                      # 소리를 다듬는 횟수 (2..16). 줄이면 빨라지고 조금 거칠어집니다
+    speed: float = 1.05                 # 말 빠르기 (0.7..1.5)
+
+
+@dataclass
 class Config:
     devices: list = field(default_factory=list)
     judge: JudgeConfig = field(default_factory=JudgeConfig)
@@ -194,6 +208,7 @@ class Config:
     screen: ScreenConfig = field(default_factory=ScreenConfig)
     app: AppConfig = field(default_factory=AppConfig)
     phone: PhoneConfig = field(default_factory=PhoneConfig)
+    speech: SpeechConfig = field(default_factory=SpeechConfig)
     data_dir: str = "data"
     # 보호 방식. separation(삼권분립)이 제품의 동작이고, 나머지 둘은 비교 실험용입니다.
     protection: str = "separation"      # separation | single_ai | none
@@ -313,6 +328,7 @@ def parse_config(raw: Optional[dict], base_dir: str = ".") -> Config:
     cfg.screen = _build(ScreenConfig, raw.get("screen"), "screen")
     cfg.app = _build(AppConfig, raw.get("app"), "app")
     cfg.phone = _build(PhoneConfig, raw.get("phone"), "phone")
+    cfg.speech = _build(SpeechConfig, raw.get("speech"), "speech")
     cfg.data_dir = str(raw.get("data_dir", "data"))
     cfg.protection = str(raw.get("protection", "separation"))
 
@@ -381,6 +397,17 @@ def parse_config(raw: Optional[dict], base_dir: str = ".") -> Config:
         raise ConfigError("phone.host must be an address such as 0.0.0.0 (every network of this computer)") from None
     if not isinstance(cfg.phone.cert_dir, str):
         raise ConfigError("phone.cert_dir must be a folder path (or empty)")
+    if not isinstance(cfg.speech.enabled, bool):
+        raise ConfigError("speech.enabled must be true or false")
+    if not isinstance(cfg.speech.model_dir, str):
+        raise ConfigError("speech.model_dir must be a folder path (or empty)")
+    if cfg.speech.style not in ("F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"):
+        raise ConfigError("speech.style must be one of F1 to F5 or M1 to M5")
+    if isinstance(cfg.speech.steps, bool) or not isinstance(cfg.speech.steps, int) or not 2 <= cfg.speech.steps <= 16:
+        raise ConfigError("speech.steps must be a whole number from 2 to 16")
+    if isinstance(cfg.speech.speed, bool) or not isinstance(cfg.speech.speed, (int, float)) \
+            or not 0.7 <= float(cfg.speech.speed) <= 1.5:
+        raise ConfigError("speech.speed must be a number from 0.7 to 1.5")
 
     # 행정 AI 가 만질 수 있는 것은 조명과 플러그뿐. 카메라를 넣으면 설계가 깨지므로 여기서 막는다.
     by_entity = {d.ha_entity: d for d in cfg.devices if d.ha_entity}

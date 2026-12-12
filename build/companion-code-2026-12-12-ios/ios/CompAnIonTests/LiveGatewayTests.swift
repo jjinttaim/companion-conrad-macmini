@@ -35,16 +35,39 @@ final class LiveGatewayTests: XCTestCase {
         XCTAssertNotNil(first)
         try await gw.say("turn on the desk lamp", voice: true)
         var sawSaid = false, sawReply = false
+        var replyN: Int?
         let deadline = Date().addingTimeInterval(20)
         while let e = try await events.next() {
             if case .talk(let t) = e {
                 if t.kind == "said" && t.text == "turn on the desk lamp" { sawSaid = true; XCTAssertEqual(t.via, "voice") }
-                if t.kind == "reply" && sawSaid { sawReply = true; break }
+                if t.kind == "reply" && sawSaid { sawReply = true; replyN = t.n; break }
             }
             if Date() > deadline { break }
         }
         XCTAssertTrue(sawSaid)
         XCTAssertTrue(sawReply)
+
+        // 대답 목소리: CI 가 모델을 받아 두었으면(COMPANION_LIVE_VOICE=1) 맥미니가 읽은 WAV, 아니면 503 으로 알려 줌
+        let voiceExpected = ProcessInfo.processInfo.environment["COMPANION_LIVE_VOICE"] == "1"
+        XCTAssertEqual(doc.speech?.ready, voiceExpected)
+        let n = try XCTUnwrap(replyN)
+        if voiceExpected {
+            let wav = try await gw.speech(reply: n, style: "F1")
+            XCTAssertGreaterThan(wav.count, 44_100)                 // 16비트 44.1 kHz 로 0.5초 넘게
+            let sample = try await gw.speechSample(lang: "ko", style: "M1")
+            XCTAssertEqual(sample.prefix(4), Data("RIFF".utf8))
+            let attachment = XCTAttachment(data: sample, uniformTypeIdentifier: "com.microsoft.waveform-audio")
+            attachment.name = "voice-sample-ko-M1.wav"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        } else {
+            do {
+                _ = try await gw.speech(reply: n, style: "F1")
+                XCTFail("speech without a model")
+            } catch let e as GateError {
+                XCTAssertEqual(e, .server("speech_unavailable", 503))
+            }
+        }
 
         let page = try await gw.history(before: nil, limit: 10, via: "voice", query: "desk lamp")
         XCTAssertTrue(page.items.contains { $0.text == "turn on the desk lamp" })

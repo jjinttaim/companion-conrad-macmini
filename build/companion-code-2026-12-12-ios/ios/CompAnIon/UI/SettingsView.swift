@@ -1,5 +1,6 @@
 // 설정: 언어, 이름, 목소리, 연결, 이 앱이 할 수 있는 일, 개인정보.
 
+import AVFoundation
 import SwiftUI
 
 struct SettingsView: View {
@@ -33,6 +34,8 @@ struct SettingsView: View {
                 // 목소리
                 BandHeader(title: L10n.t("pr_voice"))
                 toggleRow("pr_speak", "pr_speak_info", $model.speakReplies)
+                Rule()
+                replyVoice
                 Rule()
                 toggleRow("pr_on_device", "pr_on_device_info", $model.onDeviceSpeech)
                 Rule()
@@ -82,6 +85,7 @@ struct SettingsView: View {
             Button(L10n.t("pr_unpair_yes"), role: .destructive) { Task { await model.forget() } }
             Button(L10n.t("cancel"), role: .cancel) {}
         }
+        .task(id: model.lang) { await model.speaker.prepare(lang: model.lang, fresh: true) }
         .sheet(isPresented: $showRights) { RightsView().presentationBackground(Theme.surface) }
         .sheet(isPresented: $showPrivacy) { TextPage(title: L10n.t("pr_privacy"), paragraphs: L10n.list("privacy_body")).presentationBackground(Theme.surface) }
         .sheet(isPresented: $showLicense) { LicensePage().presentationBackground(Theme.surface) }
@@ -130,6 +134,79 @@ struct SettingsView: View {
             .buttonStyle(PrimaryButtonStyle())
             .padding(.top, 10)
         }
+    }
+
+    // 대답 목소리: 맥미니 목소리(있으면)와 이 아이폰의 목소리
+    @ViewBuilder
+    private var replyVoice: some View {
+        @Bindable var model = model
+        let hubReady = (model.speech?.ready ?? false) && !model.demo
+        VStack(alignment: .leading, spacing: 0) {
+            if hubReady {
+                toggleRow("pr_hub_voice", "pr_hub_voice_info", $model.hubVoice)
+                if model.hubVoice {
+                    VStack(alignment: .leading, spacing: 8) {
+                        voiceRow("pr_voice_f", prefix: "F")
+                        voiceRow("pr_voice_m", prefix: "M")
+                        listenButton(hub: true)
+                    }
+                    .padding(.bottom, 12)
+                }
+            } else if !model.demo, model.isConnected {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "waveform.badge.exclamationmark").foregroundStyle(Theme.muted)
+                        Text(L10n.t("pr_hub_voice")).font(Theme.sans(15, .medium, relativeTo: .body)).foregroundStyle(Theme.ink)
+                    }
+                    InfoText(text: L10n.t(model.speech?.state == "broken" ? "pr_hub_voice_broken" : "pr_hub_voice_missing"))
+                }
+                .padding(.vertical, 12)
+            }
+            if hubReady && model.hubVoice { Rule() }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "iphone.gen3").foregroundStyle(Theme.muted)
+                    Text(L10n.t("pr_phone_voice")).font(Theme.sans(15, .medium, relativeTo: .body)).foregroundStyle(Theme.ink)
+                    Spacer(minLength: 8)
+                    Text(phoneVoiceLabel).font(Theme.mono(12)).foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("phone-voice-name")
+                }
+                InfoText(text: L10n.t(model.speaker.voiceQuality == .default ? "pr_phone_voice_get" : "pr_phone_voice_info"))
+                listenButton(hub: false)
+            }
+            .padding(.vertical, 12)
+        }
+    }
+
+    private var phoneVoiceLabel: String {
+        let q: String
+        switch model.speaker.voiceQuality {
+        case .premium: q = L10n.t("pr_voice_q_premium")
+        case .enhanced: q = L10n.t("pr_voice_q_enhanced")
+        default: q = L10n.t("pr_voice_q_default")
+        }
+        let name = model.speaker.voiceName
+        return name.isEmpty ? q : "\(name) (\(q))"
+    }
+
+    private func voiceRow(_ key: String, prefix: String) -> some View {
+        @Bindable var model = model
+        return HStack(spacing: 10) {
+            Text(L10n.t(key)).font(Theme.sans(13, .medium, relativeTo: .subheadline)).foregroundStyle(Theme.muted)
+                .frame(width: 56, alignment: .leading)
+            Segmented(items: (1...5).map { ("\(prefix)\($0)", "\($0)") }, selection: $model.voiceStyle,
+                      id: "voice-\(prefix)")
+        }
+    }
+
+    private func listenButton(hub: Bool) -> some View {
+        Button {
+            model.previewVoice(hub: hub)
+        } label: {
+            Label(L10n.t("pr_voice_try"), systemImage: "play")
+        }
+        .buttonStyle(LineButtonStyle())
+        .accessibilityIdentifier(hub ? "voice-try-hub" : "voice-try-phone")
     }
 
     @ViewBuilder

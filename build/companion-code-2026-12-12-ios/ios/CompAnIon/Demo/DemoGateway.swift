@@ -446,6 +446,10 @@ final class DemoGateway: Gateway, @unchecked Sendable {
 
     func unpair() async {}
 
+    /// 데모에는 맥미니가 없으므로 대답은 아이폰 목소리로 읽음
+    func speech(reply n: Int, style: String) async throws -> Data { throw GateError.server("speech_unavailable", 503) }
+    func speechSample(lang: String, style: String) async throws -> Data { throw GateError.server("speech_unavailable", 503) }
+
     func events() -> AsyncThrowingStream<ServerEvent, Error> {
         AsyncThrowingStream { continuation in
             let id = UUID()

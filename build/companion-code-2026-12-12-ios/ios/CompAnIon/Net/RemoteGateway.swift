@@ -10,6 +10,7 @@ final class RemoteGateway: Gateway, @unchecked Sendable {
     private let pinning: PinningDelegate
     private let session: URLSession
     private let streamSession: URLSession
+    private let slowSession: URLSession            // 대답 목소리: 맥미니가 소리를 만드는 동안 기다림
     private let lock = NSLock()
     private var preferred = 0
 
@@ -27,11 +28,13 @@ final class RemoteGateway: Gateway, @unchecked Sendable {
         let stream = RemoteGateway.configuration(timeout: 45)      // 서버가 15초마다 keep-alive 를 보냄
         stream.timeoutIntervalForResource = 7 * 24 * 3600
         streamSession = URLSession(configuration: stream, delegate: pinning, delegateQueue: nil)
+        slowSession = URLSession(configuration: RemoteGateway.configuration(timeout: 25), delegate: pinning, delegateQueue: nil)
     }
 
     deinit {
         session.invalidateAndCancel()
         streamSession.invalidateAndCancel()
+        slowSession.invalidateAndCancel()
     }
 
     static func configuration(timeout: TimeInterval) -> URLSessionConfiguration {
@@ -78,7 +81,9 @@ final class RemoteGateway: Gateway, @unchecked Sendable {
         }
     }
 
-    private func send(_ path: String, method: String = "GET", body: [String: Any]? = nil) async throws -> Data {
+    private func send(_ path: String, method: String = "GET", body: [String: Any]? = nil,
+                      slow: Bool = false) async throws -> Data {
+        let session = slow ? slowSession : self.session
         var mismatch = false
         for i in order() {
             let req = try request(gate.addresses[i], path, method: method, body: body)
@@ -143,6 +148,22 @@ final class RemoteGateway: Gateway, @unchecked Sendable {
 
     func unpair() async {
         _ = try? await send("/api/unpair", method: "POST", body: [:])
+    }
+
+    func speech(reply n: Int, style: String) async throws -> Data {
+        try RemoteGateway.wav(await send("/api/speech?n=\(n)&style=\(RemoteGateway.q(style))", slow: true))
+    }
+
+    func speechSample(lang: String, style: String) async throws -> Data {
+        try RemoteGateway.wav(await send("/api/speech?sample=1&lang=\(RemoteGateway.q(lang))&style=\(RemoteGateway.q(style))",
+                                         slow: true))
+    }
+
+    /// WAV 인지 (RIFF....WAVE) 만 보고 넘김. 다르면 아이폰 목소리로 읽게 오류
+    static func wav(_ data: Data) throws -> Data {
+        guard data.count > 44, data.prefix(4) == Data("RIFF".utf8), data.subdata(in: 8..<12) == Data("WAVE".utf8)
+        else { throw GateError.badResponse }
+        return data
     }
 
     func events() -> AsyncThrowingStream<ServerEvent, Error> {

@@ -89,7 +89,7 @@ final class AppModel {
     private enum K {
         static let lang = "lang", name = "name", onboarded = "onboarded", speak = "speakReplies",
                    onDevice = "onDeviceSpeech", demo = "demo", gate = "gate", token = "session",
-                   aiConsent = "aiConsent"
+                   aiConsent = "aiConsent", hubVoice = "hubVoice", voiceStyle = "voiceStyle"
     }
 
     // ------------------------------------------------------------------ 설정
@@ -104,6 +104,10 @@ final class AppModel {
     var onboarded: Bool { didSet { defaults.set(onboarded, forKey: K.onboarded) } }
     var speakReplies: Bool { didSet { defaults.set(speakReplies, forKey: K.speak) } }
     var onDeviceSpeech: Bool { didSet { defaults.set(onDeviceSpeech, forKey: K.onDevice) } }
+    /// 대답을 맥미니가 만든 목소리(Supertonic 3)로 읽을지. 맥미니에 모델이 없으면 켜져 있어도 아이폰 목소리로 읽음
+    var hubVoice: Bool { didSet { defaults.set(hubVoice, forKey: K.hubVoice) } }
+    /// 맥미니 목소리 중 고른 것 (F1..F5, M1..M5)
+    var voiceStyle: String { didSet { defaults.set(voiceStyle, forKey: K.voiceStyle) } }
     /// 내 말이 맥미니의 행정 AI 를 거쳐 그곳에 연결된 클라우드 AI 로 갈 수 있다는 것에 동의했는지 (App Review 5.1.2(i)).
     /// 끄면 보기는 되고 말하기만 멈춤
     var aiConsent: Bool { didSet { defaults.set(aiConsent, forKey: K.aiConsent) } }
@@ -133,6 +137,8 @@ final class AppModel {
     private(set) var recentLog: [LogItem] = []
     private(set) var version: String?
     private(set) var ai: AIInfo?
+    /// 맥미니의 대답 목소리 상태 (모델이 있는지)
+    private(set) var speech: SpeechInfo?
     private(set) var simulation = false
     private(set) var lines: [String: LineEntry] = [:]
     private(set) var pulses: [Pulse] = []
@@ -165,6 +171,8 @@ final class AppModel {
             onboarded = !args.contains("-uiSetup")
             speakReplies = false
             onDeviceSpeech = true
+            hubVoice = true
+            voiceStyle = "F1"
             aiConsent = args.contains("-uiConsent")
             demo = !args.contains("-uiSetup")
             gate = nil
@@ -175,11 +183,16 @@ final class AppModel {
             onboarded = d.bool(forKey: K.onboarded)
             speakReplies = d.object(forKey: K.speak) as? Bool ?? true
             onDeviceSpeech = d.object(forKey: K.onDevice) as? Bool ?? true
+            hubVoice = d.object(forKey: K.hubVoice) as? Bool ?? true
+            voiceStyle = d.string(forKey: K.voiceStyle) ?? "F1"
             aiConsent = d.bool(forKey: K.aiConsent)
             demo = d.bool(forKey: K.demo)
             if let data = d.data(forKey: K.gate) { gate = try? JSONDecoder().decode(PairedGate.self, from: data) }
         }
         L10n.lang = lang
+        // -uiDemo ko -uiTab talk 처럼 처음 열 탭 (시뮬레이터에서 화면만 찍을 때, 예: iPhone Duo 안쪽 화면)
+        if args.contains("-uiDemo"), let j = args.firstIndex(of: "-uiTab"), j + 1 < args.count,
+           let t = Tab(rawValue: args[j + 1]) { tab = t }
         if demo {
             gateway = DemoGateway()
         } else if let gate, let token = Keychain.get(account: K.token) {
@@ -302,6 +315,7 @@ final class AppModel {
         health = doc.health
         healthNow = doc.healthNow
         ai = doc.ai
+        speech = demo ? nil : doc.speech
         live = doc.live ?? []
     }
 
@@ -360,7 +374,7 @@ final class AppModel {
             if let text = item.text, !text.isEmpty {
                 for (_, waiter) in replyWaiters { waiter.resume(returning: text) }
                 replyWaiters.removeAll()
-                if speakNextReply && speakReplies { speaker.speak(text, lang: lang) }
+                if speakNextReply && speakReplies { readAloud(item, text: text) }
             }
             speakNextReply = false
         default: break
@@ -444,6 +458,31 @@ final class AppModel {
             sendError = message
             return message
         }
+    }
+
+    // ------------------------------------------------------------------ 대답 읽기
+    /// 맥미니 목소리를 쓸 수 있는지 (켜 두었고, 맥미니에 모델이 있고, 데모가 아님)
+    var usesHubVoice: Bool { hubVoice && !demo && (speech?.ready ?? false) }
+
+    /// 대답 읽기: 맥미니 목소리로 받고, 못 받으면 아이폰 목소리로
+    private func readAloud(_ item: TalkItem, text: String) {
+        guard usesHubVoice, let n = item.n, let gw = gateway else {
+            speaker.speak(text, lang: lang)
+            return
+        }
+        let style = voiceStyle
+        speaker.play(lang: lang, fallback: text) { try await gw.speech(reply: n, style: style) }
+    }
+
+    /// 설정 화면의 "들어 보기"
+    func previewVoice(hub: Bool) {
+        let sample = L10n.t("pr_voice_sample")
+        guard hub, usesHubVoice, let gw = gateway else {
+            speaker.speak(sample, lang: lang)
+            return
+        }
+        let style = voiceStyle, language = lang
+        speaker.play(lang: lang, fallback: sample) { try await gw.speechSample(lang: language, style: style) }
     }
 
     /// 마이크: 듣고, 다 들으면 목소리로 한 말로 보냄. 기기 이름을 힌트로 주면 더 잘 알아들음.

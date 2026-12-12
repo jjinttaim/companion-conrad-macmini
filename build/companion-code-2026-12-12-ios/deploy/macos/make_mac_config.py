@@ -16,6 +16,7 @@
     app.data_dir           /var/lib/companion/app             (맥 앱 창구만 쓸 수 있는 폴더: 대화 기록, 연결 코드)
     executive.key_file     /var/lib/companion/exec/...        (앱의 "AI 연결"로 받은 OpenRouter 키: 행정만 읽고 씀)
     phone.enabled          true                               (iPhone 앱 창구를 켭니다. 집 와이파이에서 닿으려면 router_ctl.sh phone-port on)
+    speech.model_dir       /var/lib/companion/voice/supertonic-3 (대답 목소리 모델: root 가 companionctl.sh voice-model 로 받고, 앱 창구는 읽기만)
 
 라즈베리파이판의 make_pi_config.py 와 같은 방식입니다: 주석을 지우지 않으려고 YAML 로 읽어 다시 쓰지 않고,
 정확히 그 줄만 찾아 바꿉니다. 줄을 못 찾으면 멈춥니다.
@@ -68,6 +69,7 @@ def convert(text: str, operator: str = "", brain_ip: str = BRAIN_IP, iot_net: st
         (r"^  data_dir: data/app(\s+#.*)?$", f"  data_dir: {STATE}/app"),
         (r"^  key_file: data/exec/openrouter\.key(\s+#.*)?$", f"  key_file: {STATE}/exec/openrouter.key"),
         (r"^  enabled: false(\s+# iPhone app gateway.*)$", r"  enabled: true\1"),
+        (r'^  model_dir: ""(\s+#.*)?$', f"  model_dir: {STATE}/voice/supertonic-3"),
     ]
     for pattern, replacement in edits:
         text, n = re.subn(pattern, replacement, text, flags=re.M)

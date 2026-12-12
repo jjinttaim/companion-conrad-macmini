@@ -49,7 +49,10 @@ The Mac mini sits behind the small OpenWrt router (`192.168.8.2`), and the phone
 
 - Speech is recognized **on the iPhone** by default (`requiresOnDeviceRecognition`). Audio is never stored or sent. Only the text goes to the Mac mini, labelled `voice` in the history (typed text from the phone is `phone`).
 - It stops by itself after 1.4 s of silence. Device names are given to the recognizer as hints.
-- The answer is read aloud with the system voice (only when you spoke, can be turned off).
+- The answer is read aloud (only when you spoke, can be turned off) in one of two voices:
+  - **The Mac mini's voice** (default when available). The Mac mini reads the reply with Supertonic 3, an on-device speech model, and the phone plays the sound (`GET /api/speech?n=<reply>&style=F1`, a WAV). The phone sends only the reply's number, never text to be read, and holds no model or key. Ten voices: F1 to F5 and M1 to M5 (Preferences, Voice). The model is about 400 MB and is fetched once on the Mac mini: `sudo bash deploy/macos/companionctl.sh voice-model` (or, for the demo, `python -m companion voice-model fetch`).
+  - **The iPhone's own voice**, used when the Mac mini has no model, does not answer in time, or the switch is off. The app picks the best voice installed for the language (Premium, then Enhanced, then the default), ignores the Accessibility "Spoken Content" voice setting, and leaves novelty and Personal Voices out. Better voices are downloaded in Settings, Accessibility, Spoken Content (or Read & Speak), Voices. Siri's own voices are not available to apps.
+- One audio session for listening and speaking (`Voice/AudioLine.swift`): the category is `.playAndRecord` with the speaker, set once while the session is inactive, and every listen gets a fresh `AVAudioEngine`. Switching to `.playback` for the answer and back used to leave the microphone silent from the second time on ("Abandoning I/O cycle because reconfig pending"). All session work runs off the main thread.
 - Siri: "Tell CompAnIon" (Korean: "컴패니언에게 말하기"), then say the request. Siri reads the executive's answer. The app does not open.
 
 ### Demo mode
@@ -66,7 +69,7 @@ ios/
     App/                     entry point, AppModel (all state), L10n (strings, Korean particles)
     Net/                     models, SSE parser, pinning + pairing proof + Keychain, HTTPS gateway
     Demo/                    the in-phone demo
-    Voice/                   speech to text, text to speech
+    Voice/                   speech to text, the audio session (AudioLine), reading replies (Mac mini voice or iPhone voice)
     Intents/                 Siri and Shortcuts
     UI/                      Face, Overview (power circuit), Talk, Records, Stats (Swift Charts), Settings, first setup, QR scanner
     Resources/               IBM Plex fonts (OFL), strings.json, demo data, en/ko .lproj
@@ -76,6 +79,7 @@ ios/
   CompAnIonUITests/          screenshot tour in English and Korean, first setup
   tools/                     make_project.py, make_strings.mjs (+ ios_strings.json), make_demo_data.py, make_icon.py
   ci/export_results.py       used by .github/workflows/ios-app.yml
+  ci/duo_shots.sh            photographs every tab on the iPhone Duo simulator, folded, open and rotated
 ```
 
 Design follows the CompAnIon design system: black, executive green `#2CFF05`, audit purple `#BF00FF`, judge white, red only for a cut; no bubbles, no glow, no gradients; corners 2, 6 or 12; IBM Plex Sans, Mono and Sans KR. Motion follows the system "Reduce Motion" setting.

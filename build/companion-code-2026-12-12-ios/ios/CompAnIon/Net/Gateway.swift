@@ -47,6 +47,10 @@ protocol Gateway: AnyObject, Sendable {
     func stats(range: String, device: String) async throws -> Stats
     func lines() async throws -> [String: LineEntry]
     func say(_ text: String, voice: Bool) async throws
+    /// 맥미니가 읽은 대답 소리 (WAV). 대답 번호만 보내므로 아무 글이나 읽게 할 수는 없음
+    func speech(reply n: Int, style: String) async throws -> Data
+    /// 목소리 고르기용 정해진 인사말을 그 목소리로
+    func speechSample(lang: String, style: String) async throws -> Data
     /// 실시간 줄. 끊기면 오류로 끝납니다 (다시 잇는 것은 부르는 쪽)
     func events() -> AsyncThrowingStream<ServerEvent, Error>
     func unpair() async

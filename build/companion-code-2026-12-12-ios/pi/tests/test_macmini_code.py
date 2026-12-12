@@ -714,13 +714,13 @@ def test_scripts_use_the_same_experiment_file_as_the_python_side():
 # 설치용 설정 만들기 (deploy/macos/make_mac_config.py)
 # ---------------------------------------------------------------------------
 
-def test_mac_config_changes_exactly_eleven_lines(tmp_path):
+def test_mac_config_changes_exactly_twelve_lines(tmp_path):
     example = (ROOT / "pi" / "config.example.yaml").read_text(encoding="utf-8")
     made = make_mac_config.convert(example, operator="teamuser")
     before, after = example.splitlines(), made.splitlines()
     assert len(before) == len(after)
     changed = [(b, a) for b, a in zip(before, after) if b != a]
-    assert len(changed) == 11
+    assert len(changed) == 12
     path = tmp_path / "config.yaml"
     path.write_text(made, encoding="utf-8")
     cfg = load_config(str(path))
@@ -732,6 +732,7 @@ def test_mac_config_changes_exactly_eleven_lines(tmp_path):
     assert cfg.app.data_dir == "/var/lib/companion/app"
     assert cfg.resolve(cfg.executive.key_file) == "/var/lib/companion/exec/openrouter.key"
     assert cfg.phone.enabled is True and cfg.phone.port == 8443 and cfg.phone.host == "0.0.0.0"
+    assert cfg.speech.model_dir == "/var/lib/companion/voice/supertonic-3"     # companionctl.sh voice-model 이 받는 곳
     assert cfg.network.source == "router"
     assert cfg.network.home_net == "192.168.50.0/24,192.168.8.2/32"
     assert cfg.audit.model_path == "/var/lib/companion/audit/number_auditor.npz"

@@ -62,6 +62,7 @@ def raw_config(**over) -> dict:
                       "routines": {"good_night": [{"device": "desk_lamp", "action": "turn_off"},
                                                   {"device": "desk_plug", "action": "turn_off"}]}},
         "audit": {"llm": {"enabled": False}},
+        "speech": {"model_dir": "voice"},        # 시험마다 빈 폴더 (개발 기계에 받아 둔 모델을 읽지 않게)
     }
     raw.update(over)
     return raw

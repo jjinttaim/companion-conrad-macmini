@@ -4,6 +4,8 @@
 //   기기가 그 언어를 기기 안에서 알아듣지 못하면, 설정에서 끈 경우에만 Apple 서버 인식을 씁니다.
 // - 말이 끝나고 1.4초 조용하면 저절로 멈추고 보냅니다. 버튼을 다시 눌러도 멈춥니다.
 // - 녹음된 소리는 저장하지 않습니다. 받아 적은 글만 행정에게 갑니다 (맥미니에도 글만 감).
+// - 오디오 세션과 마이크 엔진은 AudioLine 이 메인 스레드 밖에서 다룹니다. 엔진은 들을 때마다 새로 만듭니다
+//   (같은 엔진을 다시 쓰면 대답을 읽은 뒤 두 번째 듣기부터 소리가 안 들어왔음).
 
 import AVFoundation
 import Observation
@@ -25,7 +27,7 @@ final class VoiceInput {
     private(set) var levels: [Float] = Array(repeating: 0, count: 32)
     private(set) var problem: Problem?
 
-    @ObservationIgnored private let engine = AVAudioEngine()
+    @ObservationIgnored private var starting = false
     @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
     @ObservationIgnored private var task: SFSpeechRecognitionTask?
     @ObservationIgnored private var watch: Task<Void, Never>?
@@ -42,7 +44,9 @@ final class VoiceInput {
 
     /// 듣기 시작. 다 들으면 onDone(받아 적은 글)을 부릅니다.
     func start(lang: String, onDeviceOnly: Bool, hints: [String], onDone: @escaping (String) -> Void) async {
-        guard !isListening else { return }
+        guard !isListening, !starting else { return }
+        starting = true
+        defer { starting = false }
         problem = nil
         partial = ""
         guard await AVAudioApplication.requestRecordPermission() else { problem = .micDenied; return }
@@ -51,14 +55,6 @@ final class VoiceInput {
               recognizer.isAvailable else { problem = .unavailable; return }
         if onDeviceOnly && !recognizer.supportsOnDeviceRecognition { problem = .onDeviceMissing; return }
 
-        let session = AVAudioSession.sharedInstance()
-        do {
-            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .duckOthers])
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
-        } catch {
-            problem = .failed
-            return
-        }
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
         req.taskHint = .dictation
@@ -66,18 +62,16 @@ final class VoiceInput {
         req.contextualStrings = Array(hints.prefix(50))
         if onDeviceOnly { req.requiresOnDeviceRecognition = true }
 
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { problem = .unavailable; return }
-        input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format,
-                         block: VoiceInput.makeTap(request: req) { [weak self] level in
-                             Task { @MainActor in self?.heard(level) }
-                         })
-        engine.prepare()
-        do { try engine.start() } catch {
-            input.removeTap(onBus: 0)
-            problem = .failed
+        do {
+            try await AudioLine.shared.startMic(
+                tap: VoiceInput.makeTap(request: req) { [weak self] level in
+                    Task { @MainActor in self?.heard(level) }
+                },
+                onBreak: VoiceInput.makeBreak { [weak self] in
+                    Task { @MainActor in self?.audioBroke() }
+                })
+        } catch {
+            problem = (error as? AudioLine.Failure) == .noInput ? .unavailable : .failed
             return
         }
         request = req
@@ -113,9 +107,11 @@ final class VoiceInput {
 
     /// 보내지 않고 그만둠
     func cancel() {
+        guard isListening else { return }
         onDone = nil
         finishing = true
         stopAudio()
+        request?.endAudio()
         task?.cancel()
         cleanup()
     }
@@ -150,6 +146,12 @@ final class VoiceInput {
         }
     }
 
+    /// 듣는 중에 소리 장치가 바뀜 (이어폰을 빼거나 전화가 옴 등): 지금까지 들은 것으로 끝냄
+    private func audioBroke() {
+        guard isListening, !finishing else { return }
+        if partial.isEmpty { cancel() } else { stop() }
+    }
+
     private func checkSilence() {
         guard isListening, !finishing else { return }
         let now = Date()
@@ -169,11 +171,12 @@ final class VoiceInput {
     }
 
     private func stopAudio() {
-        if engine.isRunning { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
+        AudioLine.shared.stopMic()
     }
 
     private func cleanup() {
+        // 인식기가 먼저 끝낸 경우(isFinal, 오류)에도 마이크와 세션을 꼭 놓음. 여러 번 불러도 됨
+        stopAudio()
         watch?.cancel()
         watch = nil
         task = nil
@@ -196,6 +199,10 @@ final class VoiceInput {
             let db = 20 * log10(max(rms, 0.000_001))
             sink(max(0, min(1, (db + 55) / 45)))
         }
+    }
+
+    nonisolated private static func makeBreak(_ sink: @escaping @Sendable () -> Void) -> @Sendable () -> Void {
+        return { sink() }
     }
 
     nonisolated private static func makeHandler(_ sink: @escaping @Sendable (String?, Bool, Bool) -> Void)

@@ -21,6 +21,7 @@ Setup and checks
     app-code       show the code that connects the Mac app (--new makes a new one and disconnects every app)
     phone-code     show the QR and code that connect the iPhone app (same code as the Mac app)
     api-key        check the executive's cloud key, or save it in a key file (the key is read from standard input)
+    voice-model    fetch or check the reply voice model (Supertonic 3, about 400 MB, read on this computer only)
 
 Watching and experiments
     say            send one sentence instead of using the screen
@@ -412,6 +413,12 @@ def start_app_gate(core, cfg: Config, port: Optional[int] = None, out: Callable[
         out(f"Note: the app gateway could not open port {gate.port}. Another program may be using it (--app-port).")
         return None
     out(f"App gateway: http://{gate.host}:{gate.bound_port}   code for the Mac app: {gate.pairing.code}")
+    voice = gate.speech.info()
+    if voice["state"] == "missing":
+        out("Reply voice: the model is not here yet, so the iPhone reads replies with its own voice. "
+            "For the natural voice: python -m companion voice-model fetch (about 400 MB, once).")
+    elif voice["ready"]:
+        out(f"Reply voice: {voice['engine']} on this computer ({gate.speech.folder}).")
     if phone_port is not None or cfg.phone.enabled:
         if gate.phone_server is None:
             out(f"Note: the iPhone gateway could not open port {gate.phone_port}. Another program may be using it (--phone-port).")
@@ -628,6 +635,33 @@ def cmd_demo(args) -> int:
             gate.stop()
         stack.stop()
     return 0
+
+
+def cmd_voice_model(args) -> int:
+    """대답 목소리 모델을 받거나(fetch) 온전한지 봅니다(check). 정해 둔 판만, 파일마다 SHA 를 확인합니다."""
+    from .appgate import speech
+
+    folder = args.dir or ""
+    if not folder and args.config:
+        cfg = _load(args.config)
+        folder = cfg.resolve(cfg.speech.model_dir) if cfg.speech.model_dir else ""
+    folder = speech.model_dir(folder)
+    if args.action == "check":
+        bad = speech.check_model(folder)
+        if bad:
+            print(f"The voice model in {folder} is missing or different: {', '.join(bad)}")
+            print("Fetch it: python -m companion voice-model fetch" + (f" --dir {folder}" if args.dir else ""))
+            return 1
+        print(f"The voice model ({speech.MODEL_NAME}) in {folder} is complete.")
+        return 0
+    print(f"Fetching {speech.MODEL_NAME} ({speech.MODEL_REPO} at {speech.MODEL_REV[:12]}, about 400 MB) into {folder}")
+    print("Only the model files come from the internet. Replies are turned into sound on this computer.")
+    try:
+        ok = speech.fetch_model(folder)
+    except OSError as e:
+        print(f"Problem: could not fetch the voice model ({e}). Nothing was installed; run the same command again.")
+        return 1
+    return 0 if ok else 1
 
 
 def cmd_virtual_judge(args) -> int:
@@ -849,6 +883,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("action", choices=("check", "save"))
     p.add_argument("--env-file", help="for save: the key file (on the Mac mini: /etc/companion/exec.env)")
     p.add_argument("--config", help="for save: take the variable name from this config")
+    p = add("voice-model", cmd_voice_model, "fetch or check the reply voice model (Supertonic 3, about 400 MB)",
+            config=False)
+    p.add_argument("action", choices=("fetch", "check"))
+    p.add_argument("--config", help="take speech.model_dir from this config")
+    p.add_argument("--dir", help="folder for the model (default: speech.model_dir, or ~/.companion/voice/supertonic-3)")
     p = add("verify-log", cmd_verify_log, "check the signatures in the judge chip's case log")
     p.add_argument("--log", help="log file (default: data/judge_lines.log)")
     p.add_argument("--pubkey", help="public key as 128 hex characters, or a file with it (default: data/judge_pubkey.hex)")

@@ -589,4 +589,17 @@ a QR with the Mac's own address. The phone must be on the same Wi-Fi. macOS may 
 **Away from home.** The gateway is not meant to be opened to the internet. To use the app outside, put the Mac mini and the phone in one private
 network such as Tailscale, and add that address to the QR: `sudo bash /opt/companion/deploy/macos/companionctl.sh phone-qr ADDRESS`.
 
+**The reply voice.** The phone reads the executive's replies aloud. With the voice model on the Mac mini it uses a natural voice made there
+(Supertonic 3 by Supertone: an on-device speech model, about 400 MB, code MIT, weights OpenRAIL-M, run with ONNX Runtime on the CPU).
+Without it, the phone falls back to its own system voice. Fetch the model once (needs internet; every file is checked against a pinned hash):
+
+```bash
+sudo bash /opt/companion/deploy/macos/companionctl.sh voice-model
+```
+
+It goes to `/var/lib/companion/voice/supertonic-3` (owned by root, readable by the services) and only the app service restarts.
+The phone asks `GET /api/speech?n=<reply number>&style=F1` and gets a WAV. It can only ask for replies the executive already wrote
+(and one fixed sample sentence in Preferences), so the gateway still only shows and talks. Nothing leaves the Mac mini.
+`cd /opt/companion/pi && sudo venv/bin/python -m companion voice-model check --config /etc/companion/config.yaml` tells whether the model is complete. Turn the voice off with `speech: enabled: false` in the config.
+
 How the app is built, signed and sent to the App Store: `ios/README.md`.

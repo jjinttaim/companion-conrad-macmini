@@ -11,6 +11,7 @@
 #   sudo bash deploy/macos/companionctl.sh app-code --new   # a new code: every connected app has to connect again
 #   sudo bash deploy/macos/companionctl.sh set-key          # paste the executive's Anthropic key (hidden), checked, saved, exec restarted
 #   sudo bash deploy/macos/companionctl.sh phone-qr         # QR and code that connect the iPhone app (same code as app-code)
+#   sudo bash deploy/macos/companionctl.sh voice-model      # fetch the reply voice (Supertonic 3, about 400 MB, once), app restarted
 #   Put --dry-run first to only show what would be done.
 #
 # 라즈베리파이판의 systemctl start/stop/status companion.target 과 journalctl -u 에 해당합니다.
@@ -23,6 +24,8 @@
 # set-key 는 키를 화면에 보이지 않게 받아(붙여 넣기, 또는 pbpaste | sudo bash ... set-key) Anthropic 에 한 번 물어 확인하고,
 # /etc/companion/exec.env 의 ANTHROPIC_API_KEY 줄만 바꾼 뒤(다른 줄과 권한은 그대로) 행정만 다시 켭니다.
 # 키는 명령줄 인자로 넘기지 않습니다(ps 와 셸 기록에 남지 않게). 파이썬에는 표준 입력으로 넘깁니다.
+# voice-model 은 대답 목소리 모델을 정해 둔 판으로 받아 파일마다 SHA 를 확인하고 /var/lib/companion/voice 에 둡니다.
+# root 것이고 다른 사용자는 읽기만 합니다(앱 창구가 모델을 바꿀 수 없게). 받은 뒤 앱 창구만 다시 켭니다.
 #
 # 주의: Claude 가 작성했고 실제 맥에서는 아직 돌려 보지 못했습니다.
 
@@ -46,7 +49,7 @@ if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
 action=${1:-}
 role=${2:-}
 
-usage() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; }
 note() { printf '   %s\n' "$*"; }
 fail() { printf 'Problem: %s\n' "$*" >&2; exit 1; }
 run()  {                        # 명령을 보여 주고, --dry-run 이 아니면 실행한다
@@ -147,7 +150,7 @@ status_all() {
 }
 
 if [ -n "$role" ] && [ "$action" != logs ] && [ "$action" != app-code ] && [ "$action" != set-key ] \
-    && [ "$action" != phone-qr ]; then check_role "$role"; fi
+    && [ "$action" != phone-qr ] && [ "$action" != voice-model ]; then check_role "$role"; fi
 case "$action" in
   start)
     need_root
@@ -291,12 +294,29 @@ case "$action" in
     if [ -r "$LOGDIR/exec.log" ]; then grep "executive up" "$LOGDIR/exec.log" | tail -n 1 | sed 's/^/   /' || true; fi
     echo "Done. Say something to CompAnIon; if the executive cannot use the key, the app and the screen show it."
     ;;
+  voice-model)
+    need_root
+    if [ -n "$role" ]; then echo "voice-model takes no options (got: $role)" >&2; exit 2; fi
+    py="$PREFIX/venv/bin/python"
+    voice="$STATE/voice/supertonic-3"
+    if [ "$DRY" = 0 ]; then
+      [ -x "$py" ] || fail "$py not found (run deploy/macos/setup_mac.sh first)"
+      cd "$PREFIX/pi" 2>/dev/null || fail "$PREFIX/pi not found (run deploy/macos/setup_mac.sh first)"
+    fi
+    run install -d -o root -g wheel -m 755 "$STATE/voice"
+    run "$py" -m companion voice-model fetch --dir "$voice"
+    run chmod -R a+rX,go-w "$voice"
+    note "restarting the app gateway so it reads the voice model"
+    stop_one app
+    start_one app
+    echo "Done. Speak to CompAnIon from the iPhone; the reply is read with the new voice (Preferences > Voice shows it)."
+    ;;
   -h|--help|"")
     usage
     [ -n "$action" ] || exit 2
     ;;
   *)
-    echo "Unknown command: $action (start, stop, restart, status, logs, app-code, set-key, phone-qr)" >&2
+    echo "Unknown command: $action (start, stop, restart, status, logs, app-code, set-key, phone-qr, voice-model)" >&2
     usage >&2
     exit 2
     ;;

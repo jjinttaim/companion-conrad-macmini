@@ -10,6 +10,7 @@ starlette>=0.40        # 화면 서버 (1.7.0)
 uvicorn>=0.30          # 화면 서버 (0.54.0)
 anthropic>=2.18,<3     # 행정 AI 의 클라우드 모델 (2.18.0). executive.provider 를 scripted 로 두면 쓰이지 않습니다
 cryptography>=42       # 판사 칩 사건 기록의 서명 확인, 앱의 AI 연결 봉인 (50.0.1). 없으면 서명을 확인하지 못하고 앱의 AI 연결 버튼이 꺼집니다
+onnxruntime>=1.22      # 대답 목소리 (Supertonic 3, appgate/speech.py). 모델은 python -m companion voice-model fetch 로 따로 받습니다. 없으면 폰이 아이폰 목소리로 읽습니다 (1.32.0)
 
 # 맥미니판을 위한 줄입니다 (라즈베리파이에서는 이 줄을 건너뜁니다). 감사 B 로 가는 HTTPS 를 맥의 인증서 저장소로 확인합니다 (companion/certs.py)
 # 지금은 anthropic 꾸러미가 스스로 truststore 를 데려와서 라즈베리파이에도 깔리지만, 거기서는 우리 코드가 쓰지 않습니다 (파이썬에 인증서가 있으므로)

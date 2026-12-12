@@ -1,6 +1,9 @@
 # iPhone 앱 (build/companion-code-2026-12-12-ios/ios) 을 맥에서 빌드하고 시험합니다.
-# - 맥미니 쪽 파이썬 데모를 --phone 으로 띄워, 시뮬레이터의 앱이 진짜 HTTPS 창구와 연결되는지도 시험합니다.
-# - 화면 사진, 시험 요약, 빌드 기록은 ios-ci-output 가지에 올립니다 (Actions 화면을 못 보는 곳에서도 읽을 수 있게).
+# - Xcode 27.2 러너(macOS 27). iPhone Duo 시뮬레이터가 있는 판이라 Duo 화면도 찍습니다.
+# - 맥미니 쪽 파이썬 데모를 --phone 으로 띄워, 시뮬레이터의 앱이 진짜 HTTPS 창구와 연결되는지,
+#   맥미니가 만든 대답 목소리(Supertonic 3)를 받는지도 시험합니다.
+# - voice 일은 리눅스에서 목소리 모델을 받아(고정한 해시로 확인) 문장을 읽게 하고, Whisper 로 다시 받아 적어 견줍니다.
+# - 화면 사진, 시험 요약, 빌드 기록, 목소리 파일은 ios-ci-output 가지에 올립니다 (Actions 화면을 못 보는 곳에서도 읽을 수 있게).
 name: iOS app
 on:
   push:
@@ -14,30 +17,69 @@ permissions:
 concurrency:
   group: ios-app
   cancel-in-progress: true
+env:
+  CODE_DIR: build/companion-code-2026-12-12-ios
+  XCODE_APP: /Applications/Xcode_27.2.app
+  # artemnovichkov/hinge v0.3.1 (MIT). 읽어 본 판으로 고정. Duo 시뮬레이터를 접고 펴는 데만 씀
+  HINGE_REPO: https://github.com/artemnovichkov/hinge.git
+  HINGE_REV: 06cb720276281da7f1aadd3874acb0d0ae5eb2b5
 jobs:
-  build-and-test:
-    runs-on: macos-latest
-    timeout-minutes: 60
-    env:
-      CODE_DIR: build/companion-code-2026-12-12-ios
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Start the CompAnIon demo with the iPhone gateway
+      - name: Fetch the reply voice model (every file checked against the pinned hashes)
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/report/speech"
+          cd "$CODE_DIR/pi"
+          python -m venv venv
+          venv/bin/pip install -q -r requirements.txt faster-whisper
+          venv/bin/python -m companion voice-model fetch --dir "$RUNNER_TEMP/voice/supertonic-3" 2>&1 | tee "$RUNNER_TEMP/report/speech/fetch.log"
+          venv/bin/python -m companion voice-model check --dir "$RUNNER_TEMP/voice/supertonic-3"
+      - name: Read sentences aloud and hear them back (Whisper)
+        run: |
+          set -o pipefail
+          cd "$CODE_DIR/pi"
+          venv/bin/python tools/voice_check.py --dir "$RUNNER_TEMP/voice/supertonic-3" --out "$RUNNER_TEMP/report/speech" 2>&1 | tee "$RUNNER_TEMP/report/speech/check.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: speech
+          path: ${{ runner.temp }}/report/speech
+          if-no-files-found: ignore
+
+  build-and-test:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Xcode 27.2
+        run: |
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Start the CompAnIon demo with the iPhone gateway and the reply voice
         run: |
           cd "$CODE_DIR/pi"
           python -m venv venv
           venv/bin/pip install -q -r requirements.txt
+          # 기본 자리(~/.companion/voice/supertonic-3)에 받으면 데모가 그대로 씀
+          venv/bin/python -m companion voice-model fetch > "$RUNNER_TEMP/voice-fetch.log" 2>&1 || echo "VOICE_FETCH=failed" >> "$GITHUB_ENV"
+          tail -3 "$RUNNER_TEMP/voice-fetch.log"
           PYTHONUNBUFFERED=1 nohup venv/bin/python -u -m companion demo --no-key --phone --app-port 18090 --port 18091 > "$RUNNER_TEMP/demo.log" 2>&1 &
           for i in $(seq 1 60); do grep -q "Code:" "$RUNNER_TEMP/demo.log" && break; sleep 1; done
           CODE=$(sed -n 's/.*Code: \([A-Z0-9-]*\).*/\1/p' "$RUNNER_TEMP/demo.log" | head -1)
           echo "LIVE_CODE=$CODE" >> "$GITHUB_ENV"
-          tail -5 "$RUNNER_TEMP/demo.log"
+          tail -8 "$RUNNER_TEMP/demo.log"
       - name: Pick a simulator
         run: |
-          xcodebuild -version
           SIM=$(xcrun simctl list devices available -j | python3 -c '
           import json,sys
           d=json.load(sys.stdin)["devices"]
@@ -56,6 +98,7 @@ jobs:
           cd "$CODE_DIR/ios"
           set +e
           TEST_RUNNER_COMPANION_LIVE_ADDR=127.0.0.1:8443 TEST_RUNNER_COMPANION_LIVE_CODE="$LIVE_CODE" \
+          TEST_RUNNER_COMPANION_LIVE_VOICE=$([ "${VOICE_FETCH:-}" = failed ] && echo 0 || echo 1) \
           xcodebuild -project CompAnIon.xcodeproj -scheme CompAnIon -destination "id=$SIM" \
             -resultBundlePath "$RUNNER_TEMP/out/Tests.xcresult" CODE_SIGNING_ALLOWED=NO \
             -skip-testing:CompAnIonUITests/WalkthroughVideoTests test \
@@ -109,11 +152,113 @@ jobs:
           grep -E "warning: .*\.swift" "$RUNNER_TEMP/out/xcodebuild.log" | sort -u > "$RUNNER_TEMP/report/warnings.txt" || true
           tail -c 400000 "$RUNNER_TEMP/out/xcodebuild.log" > "$RUNNER_TEMP/report/xcodebuild-tail.log"
           cp "$RUNNER_TEMP/out/demo.log" "$RUNNER_TEMP/report/" || true
+          cp "$RUNNER_TEMP/voice-fetch.log" "$RUNNER_TEMP/report/" || true
+          xcodebuild -version > "$RUNNER_TEMP/report/xcode.txt" 2>&1 || true
           echo "${GITHUB_SHA}" > "$RUNNER_TEMP/report/commit.txt"
-      - name: Publish results to the ios-ci-output branch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone
+          path: ${{ runner.temp }}/report
+          if-no-files-found: ignore
+
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Xcode 27.2 and boot an iPhone Duo
+        run: |
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+          DUO=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          best=None
+          for rt,devs in d.items():
+              if "iOS" not in rt: continue
+              for x in devs:
+                  if x["name"]=="iPhone Duo":
+                      best=(rt,x["udid"]) if best is None or rt>best[0] else best
+          print(best[1]); print("iPhone Duo "+best[0], file=sys.stderr)')
+          echo "DUO=$DUO" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DUO" || true
+          xcrun simctl bootstatus "$DUO" -b
+          git clone -q "$HINGE_REPO" "$RUNNER_TEMP/hinge"
+          git -C "$RUNNER_TEMP/hinge" checkout -q "$HINGE_REV"
+      - name: Build the app for the Duo simulator
+        run: |
+          mkdir -p "$RUNNER_TEMP/duo/report"
+          cd "$CODE_DIR/ios"
+          set +e
+          xcodebuild -project CompAnIon.xcodeproj -scheme CompAnIon -destination "id=$DUO" \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/duo/build.log" 2>&1
+          STATUS=$?
+          grep -E "error:|\*\* " "$RUNNER_TEMP/duo/build.log" | head -100
+          grep -E "warning: .*\.swift" "$RUNNER_TEMP/duo/build.log" | sort -u > "$RUNNER_TEMP/duo/report/warnings.txt" || true
+          exit $STATUS
+      - name: Photograph every tab folded, open and rotated
+        run: |
+          bash "$CODE_DIR/ios/ci/duo_shots.sh" "$DUO" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app" \
+            "$RUNNER_TEMP/hinge/skills/hinge/scripts/hinge" "$RUNNER_TEMP/duo/report"
+      - name: Korean screenshot tour on the Duo (UI test, outer display)
         if: always()
         run: |
-          cd "$RUNNER_TEMP/report"
+          cd "$CODE_DIR/ios"
+          bash "$RUNNER_TEMP/hinge/skills/hinge/scripts/hinge" -d "$DUO" -t 5 close || true
+          set +e
+          xcodebuild -project CompAnIon.xcodeproj -scheme CompAnIon -destination "id=$DUO" CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/duo/Tour.xcresult" \
+            -only-testing:CompAnIonUITests/ScreenshotTests/testTourKorean test > "$RUNNER_TEMP/duo/tour.log" 2>&1
+          echo "tour exit $?"
+          grep -E "error:|Test Case .*(passed|failed)|\*\* " "$RUNNER_TEMP/duo/tour.log" | head -40
+          python3 "$CODE_DIR/ios/ci/export_results.py" "$RUNNER_TEMP/duo/Tour.xcresult" "$RUNNER_TEMP/duo/tour.log" "$RUNNER_TEMP/duo/report/tour"
+          rm -rf "$RUNNER_TEMP/duo/report/tour/_raw"
+          exit 0
+      - name: Collect Duo results
+        if: always()
+        run: |
+          tail -c 200000 "$RUNNER_TEMP/duo/build.log" > "$RUNNER_TEMP/duo/report/build-tail.log" || true
+          xcodebuild -version > "$RUNNER_TEMP/duo/report/xcode.txt" 2>&1 || true
+          xcrun simctl list devices "$DUO" >> "$RUNNER_TEMP/duo/report/xcode.txt" 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duo
+          path: ${{ runner.temp }}/duo/report
+          if-no-files-found: ignore
+
+  publish:
+    needs: [voice, build-and-test, duo]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: phone
+          path: report
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: duo
+          path: report/duo
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: speech
+          path: report/speech
+      - name: Publish results to the ios-ci-output branch
+        run: |
+          mkdir -p report
+          cd report
+          rm -rf _raw
+          {
+            echo "commit ${GITHUB_SHA}"
+            echo "voice ${{ needs.voice.result }}"
+            echo "build-and-test ${{ needs.build-and-test.result }}"
+            echo "duo ${{ needs.duo.result }}"
+          } > jobs.txt
           git init -q -b ios-ci-output
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

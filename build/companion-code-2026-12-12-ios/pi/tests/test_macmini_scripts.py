@@ -569,3 +569,24 @@ def test_set_key_keeps_the_old_file_when_the_key_is_refused(tmp_path, mac):
     assert dry.returncode == 0 and "would ask for the key" in dry.stdout
     extra = ctl(mac, "set-key", FAKE_KEY)                                                # 키를 인자로 주면 받지 않는다
     assert extra.returncode == 2 and "takes no options" in extra.stderr
+
+
+# ---------------------------------------------------------------------------
+# companionctl.sh voice-model: 대답 목소리 모델을 root 폴더에 받고, 앱 창구만 다시 켠다
+# ---------------------------------------------------------------------------
+
+def test_voice_model_fetches_into_a_root_folder_and_restarts_only_the_app(tmp_path, mac):
+    register(mac, loaded=ROLES)
+    before = verbs(tmp_path, "bootstrap", "bootout")
+    dry = ctl(mac, "--dry-run", "voice-model", STUB_UID="501")
+    assert dry.returncode == 0, dry.stderr
+    state = mac.get("STATE", "/var/lib/companion")
+    assert f"-m companion voice-model fetch --dir {state}/voice/supertonic-3" in dry.stdout
+    assert f"+ install -d -o root -g wheel -m 755 {state}/voice" in dry.stdout
+    assert "+ launchctl bootout system/com.companion.app" in dry.stdout
+    assert "com.companion.hub" not in dry.stdout and "com.companion.exec" not in dry.stdout
+    assert verbs(tmp_path, "bootstrap", "bootout") == before                  # --dry-run 은 보여 주기만
+    user = ctl(mac, "voice-model", STUB_UID="501")
+    assert user.returncode == 1 and "Root is required" in user.stderr
+    extra = ctl(mac, "voice-model", "--fast")
+    assert extra.returncode == 2 and "takes no options" in extra.stderr

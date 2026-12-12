@@ -356,4 +356,5 @@ cat <<EOF
    8. Screen autostart: $PREFIX/deploy/macos/README.md
    9. Mac app:          open CompAnIon.dmg, drag CompAnIon to Applications, and connect with the code from
                         sudo bash $PREFIX/deploy/macos/companionctl.sh app-code      (guide: $SRC/macapp/README.md)
+  10. Reply voice:      sudo bash $PREFIX/deploy/macos/companionctl.sh voice-model   (about 400 MB, once; replies are read on this Mac)
 EOF

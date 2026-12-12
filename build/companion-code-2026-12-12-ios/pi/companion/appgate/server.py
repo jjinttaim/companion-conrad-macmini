@@ -11,6 +11,8 @@
     GET  /api/stats        그래프용 숫자 (?range=1h|24h|7d|30d&device=)
     GET  /api/lines        사건 코드를 사람 말로 바꾸는 표 (영어, 한국어)
     GET  /api/events       바뀔 때마다 밀어 주는 줄 (Server-Sent Events)
+    GET  /api/speech       행정의 대답 하나를 이 컴퓨터 안에서 읽은 소리 (?n=대답 번호&style=F1, WAV). 아무 글이나는 안 됨
+                           (?sample=1&lang=ko 는 목소리 고르기용 정해진 인사말). 모델이 없으면 503 (speech.py)
     POST /api/say          앱에 친 글을 행정 AI 에게 전합니다 (user.say)
     POST /api/ai/connect   OpenRouter 나 ChatGPT 로그인 주소를 만듭니다 (PKCE, 10분). 본문 {"via": "chatgpt"}
     GET  /ai/callback/{s}  OpenRouter 가 로그인 뒤 돌려보내는 곳 (같은 맥의 브라우저)
@@ -26,7 +28,7 @@
 iPhone 앱용 창구(phone.enabled)는 같은 기록과 같은 연결 표를 쓰는 두 번째 서버입니다. 다른 점은 넷:
 HTTPS 로만 받고(phone.py 의 인증서), 세션 열쇠는 쿠키 대신 Authorization: Bearer 머리말로 받고,
 연결은 코드 대신 "코드로 서명한 값"으로 합니다. 화면 파일(/, /static)과 AI 연결(/api/ai, /ai)은 열지 않고
-보기와 말하기용 /api 만 엽니다. 그래서 폰 쪽에서 내는 것은 user.say 하나뿐입니다.
+보기와 말하기용 /api 만 엽니다(대답 목소리 /api/speech 는 보기에 듭니다). 그래서 폰 쪽에서 내는 것은 user.say 하나뿐입니다.
 
 바깥 인터넷에는 아무것도 요청하지 않습니다 (글꼴도 이 폴더 안의 파일). OpenRouter 와 ChatGPT 로그인 화면은
 사람의 브라우저가 엽니다.
@@ -62,6 +64,7 @@ from ..screen.server import SECURITY_HEADERS, _sse
 from . import phone as phone_tls
 from .pairing import Pairing
 from .recorder import AppFeed
+from .speech import SAMPLES, STYLES, Speech
 from .store import RANGES, Store
 
 log = logging.getLogger("companion.appgate")
@@ -240,7 +243,8 @@ def callback_page(kind: str, lang: str, via: str = "openrouter") -> str:
 
 def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: Bus,
                phone_fp: Optional[str] = None, bind_host: Optional[str] = None,
-               last_say: Optional[dict] = None, say_lock: Optional[threading.Lock] = None) -> Starlette:
+               last_say: Optional[dict] = None, say_lock: Optional[threading.Lock] = None,
+               speech: Optional[Speech] = None) -> Starlette:
     """phone_fp 가 있으면 iPhone 용 창구(HTTPS, Bearer 열쇠, 코드로 서명한 연결)를 만듭니다. 그 값은 이 서버 인증서의 SHA-256."""
     last_say = {"t": -1e9} if last_say is None else last_say      # 맥 앱과 폰이 같은 속도 제한을 나눠 씀
     say_lock = say_lock or threading.Lock()
@@ -358,6 +362,7 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
         doc["live"] = store.live_samples(600)
         doc["health_now"] = store.health_now()
         doc["ai"] = feed.ai_part()
+        doc["speech"] = speech.info() if speech is not None else {"ready": False, "state": "off"}
         doc["session"] = {"name": sess.get("name", ""), "since": sess.get("created")}
         doc["server_time"] = round(time.time(), 3)
         return JSONResponse(doc)
@@ -424,6 +429,38 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
 
         return StreamingResponse(stream(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    async def speech_audio(request: Request) -> Response:
+        """대답 하나를 소리로. 기록에 있는 행정의 대답(kind=reply)만, 또는 정해진 인사말만 읽습니다."""
+        if session(request) is None:
+            return denied()
+        q = request.query_params
+        style = q.get("style", "")
+        if style and style not in STYLES:
+            return JSONResponse({"ok": False, "code": "bad_style"}, status_code=400)
+        if q.get("sample") == "1":
+            text = SAMPLES["ko" if q.get("lang") == "ko" else "en"]
+        else:
+            try:
+                n = int(q.get("n", ""))
+            except ValueError:
+                return JSONResponse({"ok": False, "code": "bad_request"}, status_code=400)
+            rec = store.talk_item(n)
+            if rec is None or rec.get("kind") != "reply" or not rec.get("text"):
+                return JSONResponse({"ok": False, "code": "not_found"}, status_code=404)
+            text = rec["text"]
+        if speech is None or not speech.info()["ready"]:
+            state = speech.info()["state"] if speech is not None else "off"
+            return JSONResponse({"ok": False, "code": "speech_unavailable", "state": state}, status_code=503)
+        try:
+            data = await asyncio.to_thread(speech.wav, text, style)
+        except Exception:
+            log.exception("speech failed")
+            data = None
+        if not data:
+            return JSONResponse({"ok": False, "code": "speech_unavailable", "state": speech.info()["state"]},
+                                status_code=503)
+        return Response(data, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
     async def say(request: Request) -> Response:
         if session(request) is None:
@@ -668,6 +705,7 @@ def create_app(cfg: Config, feed: AppFeed, store: Store, pairing: Pairing, bus: 
         Route("/api/stats", stats),
         Route("/api/lines", lines),
         Route("/api/events", events),
+        Route("/api/speech", speech_audio),
         Route("/api/say", say, methods=["POST"]),
     ]
     if not is_phone:
@@ -701,8 +739,9 @@ class AppGate:
         self.pairing = pairing or Pairing(data_dir)
         self.feed = AppFeed(cfg, bus, self.store)
         self._last_say, self._say_lock = {"t": -1e9}, threading.Lock()
+        self.speech = Speech.from_config(cfg)      # 맥 앱 창구와 폰 창구가 같은 목소리(모델 한 벌)를 씀
         self.app = create_app(cfg, self.feed, self.store, self.pairing, bus,
-                              last_say=self._last_say, say_lock=self._say_lock)
+                              last_say=self._last_say, say_lock=self._say_lock, speech=self.speech)
         self.host = host or cfg.app.host or "127.0.0.1"
         self.port = cfg.app.port if port is None else port
         self._server = uvicorn.Server(uvicorn.Config(
@@ -718,13 +757,15 @@ class AppGate:
             cert_dir = cfg.resolve(cfg.phone.cert_dir) if cfg.phone.cert_dir else os.path.join(data_dir, "tls")
             cert, key, self.phone_fp = phone_tls.ensure_cert(cert_dir)
             phone_app = create_app(cfg, self.feed, self.store, self.pairing, bus, phone_fp=self.phone_fp,
-                                   bind_host=self.phone_host, last_say=self._last_say, say_lock=self._say_lock)
+                                   bind_host=self.phone_host, last_say=self._last_say, say_lock=self._say_lock,
+                                   speech=self.speech)
             self.phone_server = uvicorn.Server(uvicorn.Config(
                 phone_app, host=self.phone_host, port=self.phone_port, log_level="warning", access_log=False,
                 timeout_graceful_shutdown=1, ssl_certfile=cert, ssl_keyfile=key))
 
     def start(self, wait_sec: float = 5.0) -> bool:
         self.feed.start()
+        self.speech.warm()
         self._thread = threading.Thread(target=self._server.run, name="appgate-web", daemon=True)
         self._thread.start()
         if not self._wait(self._server, self._thread, wait_sec):

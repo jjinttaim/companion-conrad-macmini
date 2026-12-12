@@ -166,6 +166,15 @@ struct AuditDetail: Codable {
     }
 }
 
+/// 맥미니의 대답 목소리 (Supertonic 3). ready 면 대답을 맥미니가 읽은 소리(WAV)로 받을 수 있음
+struct SpeechInfo: Decodable, Equatable {
+    var ready: Bool
+    var state: String?
+    var engine: String?
+    var styles: [String]?
+    var style: String?
+}
+
 struct StateDoc: Decodable {
     var config: GateConfig?
     var state: Snapshot?
@@ -176,9 +185,10 @@ struct StateDoc: Decodable {
     var session: SessionInfo?
     var serverTime: Double?
     var ai: AIInfo?
+    var speech: SpeechInfo?
 
     enum CodingKeys: String, CodingKey {
-        case config, state, details, health, live, session, ai
+        case config, state, details, health, live, session, ai, speech
         case healthNow = "health_now"
         case serverTime = "server_time"
     }

@@ -419,6 +419,14 @@ class Store:
                     del items[:drop]
 
     # ------------------------------------------------------------------ 꺼내기
+    def talk_item(self, n: int) -> Optional[dict]:
+        """번호로 대화 한 줄 (대답 목소리가 읽을 글을 찾을 때). 최근 것부터 찾습니다."""
+        with self._lock:
+            for rec in reversed(self.talk):
+                if rec.get("n") == n:
+                    return dict(rec)
+        return None
+
     def history(self, before: Optional[float] = None, limit: int = 100, via: str = "", q: str = "") -> dict:
         limit = max(1, min(500, int(limit)))
         q = q.strip().lower()
