@@ -625,17 +625,17 @@ driven by `.github/workflows/ios-app.yml`. It has still not run on a real iPhone
 | New, iPhone app | `ios/`: SwiftUI app (`CompAnIon/`: overview with the power circuit, talk with voice, history and event log, statistics, preferences, first setup, demo, Siri phrase), unit tests (`CompAnIonTests/`), screenshot tour (`CompAnIonUITests/`), project generator and strings, icon and demo data tools (`tools/`), store text and privacy policy (`AppStore/`) |
 | New, phone gateway | `pi/companion/appgate/phone.py` (self-signed certificate, the pairing proof, the Bearer key, the QR link), `pi/tests/test_phone_gateway.py` (13) |
 | Changed | `appgate/server.py` (`create_app(..., phone_fp=...)`: HTTPS on 8443, Bearer key, signed pairing, only the view and talk routes: no `/static`, `/api/ai` or `/ai`), `pairing.py` (phone sessions), `store.py` (`via` phone and voice, history search `q`), `config.py` and `config.example.yaml` (section `phone:`), `__main__.py` (`demo --phone`, `phone-code`), `make_mac_config.py` (now eleven lines: also `phone.enabled`), `companionctl.sh` (`phone-qr`), `deploy/router/` (`phone-port on|off`), `deploy/macos/README.md` section 17 |
-| Brought in from the Mac app | The 12-11-macapp changes of sections 15.5 (OpenRouter sign-in), 15.6 (ChatGPT sign-in) and 15.7 (picking the model), so this folder is the newest whole copy. The phone server opens none of their routes, including `/ai/chatgpt/callback` and `/api/ai/model`: the iPhone shows which AI the executive uses but cannot change it |
+| Brought in from the Mac app | The 12-11-macapp changes of sections 15.5 (OpenRouter sign-in), 15.6 (ChatGPT sign-in) and 15.7 (picking the model, the character's name Ion), so this folder is the newest whole copy. The phone server opens none of their routes, including `/ai/chatgpt/callback` and `/api/ai/model`: the iPhone shows which AI the executive uses but cannot change it |
 
 ### 16.2 Results
 
 | What | Result |
 | --- | --- |
-| All Python automated tests, Python 3.13.18 | 865 passed (291 s), including the 13 phone gateway tests and the tests of sections 15.6 and 15.7 |
-| All Python automated tests, Python 3.11.18 | 865 passed (288 s) |
+| All Python automated tests, Python 3.13.18 | 867 passed (299 s), including the 13 phone gateway tests and the tests of sections 15.6 and 15.7 |
+| All Python automated tests, Python 3.11.18 | 867 passed (291 s) |
 | PC unit tests for the judge chip rules and the fake device | passed (the firmware did not change) |
 | iPhone app build | Debug for the simulator and Release for `generic/platform=iOS` (unsigned) both build with Xcode 26.6 |
-| iPhone app tests | 33 passed, 0 failed, 0 skipped (commit b6fdce3; 32 of them also on ff80624, and on d2207e6 after the bottom bar became the system tab bar, drawn in Liquid Glass on iOS 26): 29 unit tests, the live test against `demo --phone` on the runner (5 s), and three screenshot tours (English 1 min 23 s, Korean 1 min 8 s, first setup 42 s) |
+| iPhone app tests | 33 passed, 0 failed, 0 skipped (commits b6fdce3 and b7aeb41, the second with the character's name, Ion; 32 of them also on ff80624, and on d2207e6 after the bottom bar became the system tab bar, drawn in Liquid Glass on iOS 26): 29 unit tests, the live test against `demo --phone` on the runner (5 s), and three screenshot tours (English 1 min 23 s, Korean 1 min 8 s, first setup 42 s) |
 | Screenshots | 33 (12 screens plus the AI consent screen in each language, and 7 first-setup steps), 1206 × 2622, kept on the `ios-ci-output` branch |
 
 What the iPhone tests cover: the pairing proof against the same known vector as the Python tests, code typing forgiveness, the QR link and addresses,
