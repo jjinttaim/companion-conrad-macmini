@@ -31,6 +31,7 @@ import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from typing import Callable, Optional
 
 log = logging.getLogger("companion.aiconnect")
@@ -317,7 +318,8 @@ CG_CALLBACK_PATH = "/ai/chatgpt/callback"
 CG_KEYCHAIN_ACCOUNT = "chatgpt-session"
 CG_REFRESH_EARLY_SEC = 300                      # 접근 토큰이 끝나기 5분 전에 미리 바꿈
 CLIENT_RE = re.compile(r"[A-Za-z0-9_\-.]{4,128}")
-HOST_ID_RE = re.compile(r"[A-Za-z0-9_\-]{16,64}")
+# OpenAI 가 받는 기기 이름 형식 중 하나: urn:uuid: 뒤에 하이픈 붙은 UUIDv4 (그 밖의 글은 authorize 가 거절함)
+HOST_ID_RE = re.compile(r"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 TOKEN_RE = re.compile(r"[A-Za-z0-9_\-.~+/=]{8,16384}")
 REDIRECT_RE = re.compile(r"http://127\.0\.0\.1:(\d{1,5})" + re.escape(CG_CALLBACK_PATH))
 NONCE_RE = re.compile(r"[A-Za-z0-9_\-]{16,128}")
@@ -327,7 +329,8 @@ PLAN_LIMIT_CODES = ("subscription_sharing_usage_limit_exceeded", "subscription_s
 
 
 def new_host_id() -> str:
-    return "companion-" + secrets.token_urlsafe(18)
+    """이 기기의 ext_agent_host_id. 사람을 알아볼 수 없는 값이어야 해서 무작위 UUIDv4 로 만듭니다."""
+    return "urn:uuid:" + str(uuid.uuid4())
 
 
 def chatgpt_redirect(port: int) -> str:

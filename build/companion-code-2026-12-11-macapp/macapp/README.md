@@ -89,7 +89,8 @@ the stand-in. **Disconnect AI** revokes the sign-in at OpenAI and deletes it on 
 
 How it travels: the same as OpenRouter, with OpenAI's rules. The gateway makes the sign-in link (PKCE S256, `state`, `nonce`, the
 scopes `openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`, `resource=https://api.openai.com/v1`, and
-`ext_agent_host_id`, a fixed name for the executive). The first sign-in registers CompAnIon with `client_id=dynamic_agent_client`;
+`ext_agent_host_id`, a fixed name for the executive in the form `urn:uuid:` plus a random UUIDv4, which is a format OpenAI
+accepts). The first sign-in registers CompAnIon with `client_id=dynamic_agent_client`;
 OpenAI returns a client id that later sign-ins reuse. The gateway seals the returned code for the executive. The executive trades it
 at `auth.openai.com`, checks the ID token's signature against OpenAI's published keys, its issuer, audience, expiry and nonce, checks
 that plan use was allowed, lists the account's models, and keeps the client id and the refresh token in
@@ -254,7 +255,8 @@ Checked (on Linux):
   (session, app header, one use per link, 10 minutes, at most four waiting, paste mode for another Mac, the off switch).
   In headless Chrome, English and Korean: the button, the wait, the return page, "connected", the event log line, Disconnect.
   OpenRouter itself was replaced by a stand-in: this computer cannot reach openrouter.ai.
-- ChatGPT connection (`pi/tests/test_chatgpt.py`, 21 tests): the sign-in link has exactly the parameters OpenAI's docs list (first
+- ChatGPT connection (`pi/tests/test_chatgpt.py`, 22 tests): the sign-in link has exactly the parameters OpenAI's docs list, with the
+  executive's name in the `urn:uuid:` form (first
   registration and reuse of the issued client id); the returned values are checked (state, cancel, missing or different client id);
   the ID token is checked with RS256 and ES256 keys (wrong key, nonce, audience, issuer, expiry); the code exchange and the refresh
   send the documented form with no client secret; refresh tokens are replaced and saved; a sign-in without plan use is refused; the

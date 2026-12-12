@@ -16,6 +16,7 @@ import stat
 import threading
 import time
 import urllib.parse
+import uuid
 
 import pytest
 from conftest import raw_config
@@ -35,7 +36,7 @@ from cryptography.hazmat.primitives import hashes, serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature  # noqa: E402
 
-HOST = "companion-" + "h" * 24
+HOST = "urn:uuid:3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b"
 CLIENT = "oaiapp_test0123456789"
 NONCE = "n" * 32
 NOW = 1_800_000_000.0
@@ -141,6 +142,18 @@ def test_sign_in_url_follows_the_openai_docs():
     assert q2["redirect_uri"] == "http://127.0.0.1:9000/ai/chatgpt/callback"   # 포트만 바뀜
 
 
+def test_host_id_is_a_uuid_urn():
+    # OpenAI 는 urn:uuid:<UUIDv4> (또는 JWK 지문 URI, did:key) 만 받음. 다른 글이면 authorize 가 ext_agent_host_id 로 거절
+    ids = {aiconnect.new_host_id() for _ in range(50)}
+    assert len(ids) == 50
+    for h in ids:
+        assert aiconnect.HOST_ID_RE.fullmatch(h) and h.startswith("urn:uuid:")
+        assert uuid.UUID(h[len("urn:uuid:"):]).version == 4
+    assert not aiconnect.HOST_ID_RE.fullmatch("companion-" + "h" * 24)      # 처음 판의 형식 (거절당한 것)
+    q = urllib.parse.urlsplit(chatgpt_auth_url("c" * 43, "s" * 32, NONCE, chatgpt_redirect(8090), HOST)).query
+    assert "ext_agent_host_id=urn%3Auuid%3A" in q
+
+
 def test_callback_values_are_checked():
     st = "s" * 32
     assert parse_callback({"code": "good-code-1", "state": st, "client_id": CLIENT}, st, "") == ("good-code-1", CLIENT)
@@ -195,7 +208,7 @@ def test_exchange_sends_the_documented_form_and_checks_everything():
     assert form == {"grant_type": "authorization_code", "client_id": CLIENT, "code": "good-code-1",
                     "code_verifier": "v" * 64, "redirect_uri": REDIRECT, "resource": "https://api.openai.com/v1"}
     assert "client_secret" not in form
-    for data, why in ((bundle(code="used-code-9"), "exchange_refused"), (bundle(host="companion-" + "x" * 24), "bad_host"),
+    for data, why in ((bundle(code="used-code-9"), "exchange_refused"), (bundle(host="urn:uuid:00000000-0000-4000-8000-000000000001"), "bad_host"),
                       (bundle(redirect="http://localhost:8090/ai/chatgpt/callback"), "bad_code"),
                       (bundle(client="dynamic_agent_client"), "bad_code"), (bundle(nonce="short"), "bad_code")):
         with pytest.raises(ConnectError) as e:
@@ -487,7 +500,7 @@ def test_executive_connects_with_a_chatgpt_plan(cfg, tmp_path):
 
 def test_executive_chatgpt_failures_keep_the_old_brain(cfg, tmp_path):
     rig = chatgpt_rig(cfg, tmp_path)
-    for data, why in ((bundle(code="used-code-2"), "exchange_refused"), (bundle(host="companion-" + "z" * 24), "bad_host")):
+    for data, why in ((bundle(code="used-code-2"), "exchange_refused"), (bundle(host="urn:uuid:00000000-0000-4000-8000-000000000002"), "bad_host")):
         rig.send(data)
         assert rig.results()[-1]["state"] == "failed" and rig.results()[-1]["why"] == why
     rig.iss.scope = "openid"

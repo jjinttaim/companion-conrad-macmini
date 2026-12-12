@@ -564,3 +564,10 @@ Results:
 Not checked: a real ChatGPT sign-in and consent, OpenAI's real responses (the JWKS address in its OpenID configuration, the model
 list's order, whether the Responses route accepts reasoning items sent back without ids), GPT answering with tools on a real plan,
 plan limits, and a long refresh token in a Keychain item through `security -i`.
+
+Fix after the first real try (2026-12-12): OpenAI's sign-in page answered `invalid_authorize_request` with
+`param: ext_agent_host_id`. The first version named the executive `companion-` plus random letters. OpenAI's docs ("Accounts and
+sessions") accept only `urn:uuid:` with a hyphenated UUIDv4, a JWK thumbprint URI (`urn:ietf:params:oauth:jwk-thumbprint:`) or
+`did:key:`. `new_host_id()` now makes `urn:uuid:` plus a random UUIDv4 and `HOST_ID_RE` accepts only that form; a saved sign-in with
+the old form is ignored (none can exist, because no sign-in got through). New test `test_host_id_is_a_uuid_urn`:
+`test_chatgpt.py` 22 passed. Only Python files changed, so the disk image and the zip stay the same.
