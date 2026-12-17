@@ -14,9 +14,13 @@ ROOT = os.path.normpath(os.path.join(HERE, ".."))
 PROJ = os.path.join(ROOT, "CompAnIon.xcodeproj")
 
 APP = "CompAnIon"
+# 앱 묶음(.app)과 홈 화면 이름. "CompAnIon" 은 App Store 에서 다른 앱이 이미 써서 업로드가 거절됨 (오류 90129).
+# Swift 모듈 이름은 그대로 CompAnIon (테스트의 @testable import CompAnIon).
+APP_PRODUCT = "CompAnIon Home"
 TESTS = "CompAnIonTests"
 UITESTS = "CompAnIonUITests"
 DEPLOY = "17.0"
+BUILD = "2"  # CFBundleVersion: App Store 에 올릴 때마다 1 씩 올림
 
 
 def oid(name: str) -> str:
@@ -94,12 +98,12 @@ def project(bundle_id: str, team: str) -> str:
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": BUILD,
         "DEVELOPMENT_TEAM": team,
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Config/Info.plist",
-        "INFOPLIST_KEY_CFBundleDisplayName": "CompAnIon",
+        "INFOPLIST_KEY_CFBundleDisplayName": APP_PRODUCT,
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.utilities",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
@@ -108,7 +112,8 @@ def project(bundle_id: str, team: str) -> str:
         "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks"],
         "MARKETING_VERSION": "1.0",
         "PRODUCT_BUNDLE_IDENTIFIER": bundle_id,
-        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "PRODUCT_MODULE_NAME": APP,
+        "PRODUCT_NAME": APP_PRODUCT,
         "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
         "SUPPORTS_MACCATALYST": "NO",
         "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "NO",
@@ -119,7 +124,7 @@ def project(bundle_id: str, team: str) -> str:
     tests = {
         "BUNDLE_LOADER": "$(TEST_HOST)",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": BUILD,
         "DEVELOPMENT_TEAM": team,
         "GENERATE_INFOPLIST_FILE": "YES",
         "MARKETING_VERSION": "1.0",
@@ -127,11 +132,11 @@ def project(bundle_id: str, team: str) -> str:
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SWIFT_EMIT_LOC_STRINGS": "NO",
         "TARGETED_DEVICE_FAMILY": "1",
-        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/CompAnIon.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CompAnIon",
+        "TEST_HOST": f"$(BUILT_PRODUCTS_DIR)/{APP_PRODUCT}.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/{APP_PRODUCT}",
     }
     uitests = {
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": BUILD,
         "DEVELOPMENT_TEAM": team,
         "GENERATE_INFOPLIST_FILE": "YES",
         "MARKETING_VERSION": "1.0",
@@ -155,10 +160,10 @@ def project(bundle_id: str, team: str) -> str:
     s.append("/* End PBXContainerItemProxy section */\n\n")
 
     s.append("/* Begin PBXFileReference section */\n")
-    for k, name, ftype in (("app", APP + ".app", "wrapper.application"), ("tests", TESTS + ".xctest", "wrapper.cfbundle"),
+    for k, name, ftype in (("app", APP_PRODUCT + ".app", "wrapper.application"), ("tests", TESTS + ".xctest", "wrapper.cfbundle"),
                            ("uitests", UITESTS + ".xctest", "wrapper.cfbundle")):
         s.append(f"\t\t{I[k + '.product']} /* {name} */ = {{isa = PBXFileReference; explicitFileType = {ftype}; "
-                 f"includeInIndex = 0; path = {name}; sourceTree = BUILT_PRODUCTS_DIR; }};\n")
+                 f"includeInIndex = 0; path = {q(name)}; sourceTree = BUILT_PRODUCTS_DIR; }};\n")
     s.append("/* End PBXFileReference section */\n\n")
 
     s.append("/* Begin PBXFileSystemSynchronizedRootGroup section */\n")
@@ -179,7 +184,7 @@ def project(bundle_id: str, team: str) -> str:
              f"\t\t\t\t{I['uitests.group']} /* {UITESTS} */,\n\t\t\t\t{I['products']} /* Products */,\n"
              f"\t\t\t);\n\t\t\tsourceTree = \"<group>\";\n\t\t}};\n")
     s.append(f"\t\t{I['products']} /* Products */ = {{\n\t\t\tisa = PBXGroup;\n\t\t\tchildren = (\n"
-             f"\t\t\t\t{I['app.product']} /* {APP}.app */,\n\t\t\t\t{I['tests.product']} /* {TESTS}.xctest */,\n"
+             f"\t\t\t\t{I['app.product']} /* {APP_PRODUCT}.app */,\n\t\t\t\t{I['tests.product']} /* {TESTS}.xctest */,\n"
              f"\t\t\t\t{I['uitests.product']} /* {UITESTS}.xctest */,\n\t\t\t);\n\t\t\tname = Products;\n"
              f"\t\t\tsourceTree = \"<group>\";\n\t\t}};\n")
     s.append("/* End PBXGroup section */\n\n")
@@ -257,7 +262,7 @@ def scheme(ids: dict) -> str:
                 f'               BlueprintIdentifier = "{ids[k + ".target"]}"\n               BuildableName = "{product}"\n'
                 f'               BlueprintName = "{name}"\n               ReferencedContainer = "container:CompAnIon.xcodeproj">\n'
                 f'            </BuildableReference>\n')
-    app_ref = ref("app", APP, APP + ".app")
+    app_ref = ref("app", APP, APP_PRODUCT + ".app")
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <Scheme
    LastUpgradeVersion = "2600"

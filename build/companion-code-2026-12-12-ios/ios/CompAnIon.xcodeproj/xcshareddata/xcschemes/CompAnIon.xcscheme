@@ -15,7 +15,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A6A2C13D4AC88B97352C67E8"
-               BuildableName = "CompAnIon.app"
+               BuildableName = "CompAnIon Home.app"
                BlueprintName = "CompAnIon"
                ReferencedContainer = "container:CompAnIon.xcodeproj">
             </BuildableReference>
@@ -68,7 +68,7 @@
          <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A6A2C13D4AC88B97352C67E8"
-               BuildableName = "CompAnIon.app"
+               BuildableName = "CompAnIon Home.app"
                BlueprintName = "CompAnIon"
                ReferencedContainer = "container:CompAnIon.xcodeproj">
             </BuildableReference>
@@ -85,7 +85,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A6A2C13D4AC88B97352C67E8"
-               BuildableName = "CompAnIon.app"
+               BuildableName = "CompAnIon Home.app"
                BlueprintName = "CompAnIon"
                ReferencedContainer = "container:CompAnIon.xcodeproj">
             </BuildableReference>

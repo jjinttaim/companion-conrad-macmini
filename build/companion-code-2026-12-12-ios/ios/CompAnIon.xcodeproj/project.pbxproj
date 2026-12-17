@@ -24,7 +24,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		3EBAB74169AA9948FF304411 /* CompAnIon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CompAnIon.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3EBAB74169AA9948FF304411 /* CompAnIon Home.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "CompAnIon Home.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E49BFA1C8471E2F3FFB2EF5A /* CompAnIonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CompAnIonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		804FA6EB6958F4F8382FE8E4 /* CompAnIonUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CompAnIonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -85,7 +85,7 @@
 		EE3F3A0F287E1B5E15C81C24 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				3EBAB74169AA9948FF304411 /* CompAnIon.app */,
+				3EBAB74169AA9948FF304411 /* CompAnIon Home.app */,
 				E49BFA1C8471E2F3FFB2EF5A /* CompAnIonTests.xctest */,
 				804FA6EB6958F4F8382FE8E4 /* CompAnIonUITests.xctest */,
 			);
@@ -349,7 +349,8 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.jjinttaim.companion;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = CompAnIon;
+				PRODUCT_NAME = "CompAnIon Home";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -382,7 +383,8 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.jjinttaim.companion;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = CompAnIon;
+				PRODUCT_NAME = "CompAnIon Home";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -405,7 +407,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CompAnIon.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CompAnIon";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CompAnIon Home.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CompAnIon Home";
 			};
 			name = Debug;
 		};
@@ -422,7 +424,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CompAnIon.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CompAnIon";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CompAnIon Home.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CompAnIon Home";
 			};
 			name = Release;
 		};

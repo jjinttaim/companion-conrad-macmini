@@ -4,7 +4,7 @@
 # 접고 펴기와 돌리기는 hinge(artemnovichkov/hinge, MIT)를 씁니다. simctl 에는 그 명령이 없어서,
 # hinge 는 시뮬레이터 안에서 Xcode 의 Device Hub 와 같은 HID 신호를 보냅니다 (공개되지 않은 방법이라 Xcode 가 바뀌면 깨질 수 있음).
 #
-# 사용: duo_shots.sh <Duo UDID> <CompAnIon.app> <hinge 스크립트> <나갈 폴더>
+# 사용: duo_shots.sh <Duo UDID> <"CompAnIon Home.app"> <hinge 스크립트> <나갈 폴더>
 set -uo pipefail
 
 DUO="$1"

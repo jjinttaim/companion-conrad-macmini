@@ -208,7 +208,7 @@ jobs:
           exit $STATUS
       - name: Photograph every tab folded, open and rotated
         run: |
-          bash "$CODE_DIR/ios/ci/duo_shots.sh" "$DUO" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/CompAnIon.app" \
+          bash "$CODE_DIR/ios/ci/duo_shots.sh" "$DUO" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/CompAnIon Home.app" \
             "$RUNNER_TEMP/hinge/skills/hinge/scripts/hinge" "$RUNNER_TEMP/duo/report"
       - name: Korean screenshot tour on the Duo (UI test, outer display)
         if: always()
