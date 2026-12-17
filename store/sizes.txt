@@ -1,0 +1,38 @@
+== Devices ==
+-- iOS 27.0 --
+-- iOS 27.1 --
+-- iOS 27.2 --
+    iPhone 18 Pro Max (2E87A852-7C24-466D-96AE-9F1A90009DE4) (Booted) 
+-- iOS 27.2 --
+-- tvOS 27.0 --
+-- tvOS 27.2 --
+-- watchOS 27.0 --
+-- watchOS 27.2 --
+-- visionOS 27.0 --
+-- visionOS 27.2 --
+/Users/runner/work/_temp/store/report/screens/en-01-overview.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-02-circuit.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-03-devices.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-04-talk.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-04b-consent.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-05-talk-reply.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-06-history.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-07-events.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-08-stats.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-09-stats-more.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-10-stats-end.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-11-settings.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/en-12-listening.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-01-overview.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-02-circuit.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-03-devices.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-04-talk.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-04b-consent.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-05-talk-reply.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-06-history.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-07-events.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-08-stats.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-09-stats-more.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-10-stats-end.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-11-settings.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 
+/Users/runner/work/_temp/store/report/screens/ko-12-listening.png   pixelWidth: 1320   pixelHeight: 2868   hasAlpha: no 

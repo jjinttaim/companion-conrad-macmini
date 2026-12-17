@@ -1,0 +1,284 @@
+Command line invocation:
+    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/xcodebuild -project CompAnIon.xcodeproj -scheme CompAnIon -destination id=F852F897-E237-4900-A00E-504F5C61EED1 CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO "-only-testing:CompAnIonUITests/WalkthroughVideoTests" test-without-building
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+2026-12-17 03:11:40.737612+0000 CompAnIonUITests-Runner[33070:97149] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-17 03:11:51.517.
+Test Suite 'CompAnIonUITests.xctest' started at 2026-12-17 03:11:51.520.
+Test Suite 'WalkthroughVideoTests' started at 2026-12-17 03:11:51.520.
+2026-12-17 03:11:57.305 xcodebuild[32929:96607] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 03:11:57.306 xcodebuild[32929:96607] [MT] IDELaunchParametersSnapshot: no debugger version
+Test Case '-[CompAnIonUITests.WalkthroughVideoTests testWalkthroughKorean]' started.
+    t =     0.04s Start Test at 2026-12-17 03:11:51.560
+    t =     0.19s Set Up
+    t =     0.21s Open io.github.jjinttaim.companion
+    t =     0.21s     Launch io.github.jjinttaim.companion
+objc[33070]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.twAX1e/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x108028310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.twAX1e/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x107bbc398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =    15.84s         Setting up automation session
+    t =    21.70s         Wait for io.github.jjinttaim.companion to idle
+    t =    26.15s Waiting 15.0s for TabBar (First Match) to exist
+    t =    27.20s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =    27.20s         Checking existence of `TabBar (First Match)`
+    t =    29.31s Checking existence of `TabBar (First Match)`
+    t =    30.50s Waiting 20.0s for Button (Element at index 0) to exist
+    t =    31.56s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 0)`
+    t =    31.56s         Checking existence of `Button (Element at index 0)`
+    t =    36.85s Swipe up Target Application 'io.github.jjinttaim.companion'
+    t =    36.85s     Wait for io.github.jjinttaim.companion to idle
+    t =    36.91s     Find the Target Application 'io.github.jjinttaim.companion'
+    t =    37.65s     Check for interrupting elements affecting "CompAnIon Home" Application
+    t =    38.02s     Synthesize event
+    t =    38.71s     Wait for io.github.jjinttaim.companion to idle
+    t =    43.37s Swipe up Target Application 'io.github.jjinttaim.companion'
+    t =    43.37s     Wait for io.github.jjinttaim.companion to idle
+    t =    43.42s     Find the Target Application 'io.github.jjinttaim.companion'
+    t =    43.78s     Check for interrupting elements affecting "CompAnIon Home" Application
+    t =    43.96s     Synthesize event
+    t =    44.54s     Wait for io.github.jjinttaim.companion to idle
+    t =    49.18s Swipe down Target Application 'io.github.jjinttaim.companion'
+    t =    49.18s     Wait for io.github.jjinttaim.companion to idle
+    t =    49.25s     Find the Target Application 'io.github.jjinttaim.companion'
+    t =    49.56s     Check for interrupting elements affecting "CompAnIon Home" Application
+    t =    49.89s     Synthesize event
+    t =    50.51s     Wait for io.github.jjinttaim.companion to idle
+    t =    52.78s Swipe down Target Application 'io.github.jjinttaim.companion'
+    t =    52.78s     Wait for io.github.jjinttaim.companion to idle
+    t =    52.85s     Find the Target Application 'io.github.jjinttaim.companion'
+    t =    54.25s     Check for interrupting elements affecting "CompAnIon Home" Application
+    t =    54.93s     Synthesize event
+    t =    55.43s     Wait for io.github.jjinttaim.companion to idle
+    t =    57.78s Waiting 15.0s for TabBar (First Match) to exist
+    t =    58.87s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =    58.88s         Checking existence of `TabBar (First Match)`
+    t =    59.21s Checking existence of `TabBar (First Match)`
+    t =    59.27s Waiting 5.0s for Button (Element at index 1) to exist
+    t =    60.29s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 1)`
+    t =    60.30s         Checking existence of `Button (Element at index 1)`
+    t =    60.54s Tap Button (Element at index 1)
+    t =    60.54s     Wait for io.github.jjinttaim.companion to idle
+    t =    60.54s     Find the Button (Element at index 1)
+    t =    60.74s     Check for interrupting elements affecting "waveform" Button
+    t =    61.02s     Synthesize event
+    t =    61.58s     Wait for io.github.jjinttaim.companion to idle
+    t =    65.14s Waiting 5.0s for "sug_1" Button to exist
+    t =    66.19s     Checking `Expect predicate `existsNoRetry == 1` for object "sug_1" Button`
+    t =    66.19s         Checking existence of `"sug_1" Button`
+    t =    66.53s Tap "sug_1" Button
+    t =    66.53s     Wait for io.github.jjinttaim.companion to idle
+    t =    66.53s     Find the "sug_1" Button
+    t =    66.89s     Check for interrupting elements affecting "sug_1" Button
+    t =    67.02s     Synthesize event
+    t =    67.38s     Wait for io.github.jjinttaim.companion to idle
+    t =    67.48s Waiting 5.0s for "ai-consent-allow" Button to exist
+    t =    68.58s     Checking `Expect predicate `existsNoRetry == 1` for object "ai-consent-allow" Button`
+    t =    68.58s         Checking existence of `"ai-consent-allow" Button`
+    t =    72.38s Tap "ai-consent-allow" Button
+    t =    72.39s     Wait for io.github.jjinttaim.companion to idle
+    t =    72.45s     Find the "ai-consent-allow" Button
+    t =    72.79s     Check for interrupting elements affecting "ai-consent-allow" Button
+    t =    73.00s     Synthesize event
+    t =    73.35s     Wait for io.github.jjinttaim.companion to idle
+    t =    77.90s Waiting 2.0s for "sug_2" Button to exist
+    t =    78.98s     Checking `Expect predicate `existsNoRetry == 1` for object "sug_2" Button`
+    t =    78.98s         Checking existence of `"sug_2" Button`
+    t =    79.14s Tap "sug_2" Button
+    t =    79.14s     Wait for io.github.jjinttaim.companion to idle
+    t =    79.15s     Find the "sug_2" Button
+    t =    79.26s     Check for interrupting elements affecting "sug_2" Button
+    t =    79.42s     Synthesize event
+    t =    79.74s     Wait for io.github.jjinttaim.companion to idle
+    t =    83.76s Waiting 15.0s for TabBar (First Match) to exist
+    t =    84.81s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =    84.81s         Checking existence of `TabBar (First Match)`
+    t =    84.84s Checking existence of `TabBar (First Match)`
+    t =    84.88s Waiting 5.0s for Button (Element at index 2) to exist
+    t =    85.97s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 2)`
+    t =    86.26s         Checking existence of `Button (Element at index 2)`
+    t =    87.26s Tap Button (Element at index 2)
+    t =    87.26s     Wait for io.github.jjinttaim.companion to idle
+    t =    87.30s     Find the Button (Element at index 2)
+    t =    87.87s     Check for interrupting elements affecting "clock.arrow.circlepath" Button
+    t =    88.24s     Synthesize event
+    t =    88.62s     Wait for io.github.jjinttaim.companion to idle
+    t =    93.98s Waiting 3.0s for "records-1" Button to exist
+    t =    95.02s     Checking `Expect predicate `existsNoRetry == 1` for object "records-1" Button`
+    t =    95.03s         Checking existence of `"records-1" Button`
+    t =    95.41s Tap "records-1" Button
+    t =    95.41s     Wait for io.github.jjinttaim.companion to idle
+    t =    95.41s     Find the "records-1" Button
+    t =    95.53s     Check for interrupting elements affecting "records-1" Button
+    t =    95.63s     Synthesize event
+    t =    95.95s     Wait for io.github.jjinttaim.companion to idle
+    t =    99.09s Waiting 15.0s for TabBar (First Match) to exist
+    t =   100.11s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =   100.12s         Checking existence of `TabBar (First Match)`
+    t =   100.20s Checking existence of `TabBar (First Match)`
+    t =   100.23s Waiting 5.0s for Button (Element at index 3) to exist
+    t =   101.23s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 3)`
+    t =   101.24s         Checking existence of `Button (Element at index 3)`
+    t =   101.32s Tap Button (Element at index 3)
+    t =   101.32s     Wait for io.github.jjinttaim.companion to idle
+    t =   101.32s     Find the Button (Element at index 3)
+    t =   101.41s     Check for interrupting elements affecting "chart.xyaxis.line" Button
+    t =   101.56s     Synthesize event
+    t =   101.93s     Wait for io.github.jjinttaim.companion to idle
+    t =   108.26s Waiting 2.0s for "7일" Button to exist
+    t =   109.31s     Checking `Expect predicate `existsNoRetry == 1` for object "7일" Button`
+    t =   109.31s         Checking existence of `"7일" Button`
+    t =   109.92s Tap "7일" Button
+    t =   109.92s     Wait for io.github.jjinttaim.companion to idle
+    t =   109.93s     Find the "7일" Button
+    t =   110.42s     Check for interrupting elements affecting "seg-2" Button
+    t =   110.77s     Synthesize event
+    t =   111.11s     Wait for io.github.jjinttaim.companion to idle
+    t =   114.55s Swipe up Target Application 'io.github.jjinttaim.companion'
+    t =   114.55s     Wait for io.github.jjinttaim.companion to idle
+    t =   114.56s     Find the Target Application 'io.github.jjinttaim.companion'
+    t =   114.98s     Check for interrupting elements affecting "CompAnIon Home" Application
+    t =   115.45s     Synthesize event
+    t =   115.98s     Wait for io.github.jjinttaim.companion to idle
+    t =   120.43s Swipe up Target Application 'io.github.jjinttaim.companion'
+    t =   120.43s     Wait for io.github.jjinttaim.companion to idle
+    t =   120.43s     Find the Target Application 'io.github.jjinttaim.companion'
+    t =   120.83s     Check for interrupting elements affecting "CompAnIon Home" Application
+    t =   121.20s     Synthesize event
+    t =   121.72s     Wait for io.github.jjinttaim.companion to idle
+    t =   126.17s Waiting 15.0s for TabBar (First Match) to exist
+    t =   127.19s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =   127.19s         Checking existence of `TabBar (First Match)`
+    t =   127.28s Checking existence of `TabBar (First Match)`
+    t =   127.34s Waiting 5.0s for Button (Element at index 4) to exist
+    t =   128.37s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 4)`
+    t =   128.38s         Checking existence of `Button (Element at index 4)`
+    t =   128.45s Tap Button (Element at index 4)
+    t =   128.45s     Wait for io.github.jjinttaim.companion to idle
+    t =   128.46s     Find the Button (Element at index 4)
+    t =   128.81s     Check for interrupting elements affecting "gearshape" Button
+    t =   129.17s     Synthesize event
+    t =   129.49s     Wait for io.github.jjinttaim.companion to idle
+    t =   134.57s Swipe up Target Application 'io.github.jjinttaim.companion'
+    t =   134.57s     Wait for io.github.jjinttaim.companion to idle
+    t =   134.58s     Find the Target Application 'io.github.jjinttaim.companion'
+    t =   134.71s     Check for interrupting elements affecting "CompAnIon Home" Application
+    t =   134.82s     Synthesize event
+    t =   135.33s     Wait for io.github.jjinttaim.companion to idle
+    t =   139.77s Waiting 15.0s for TabBar (First Match) to exist
+    t =   140.80s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =   140.80s         Checking existence of `TabBar (First Match)`
+    t =   140.86s Checking existence of `TabBar (First Match)`
+    t =   140.89s Waiting 5.0s for Button (Element at index 0) to exist
+    t =   141.91s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 0)`
+    t =   141.91s         Checking existence of `Button (Element at index 0)`
+    t =   141.97s Tap Button (Element at index 0)
+    t =   141.97s     Wait for io.github.jjinttaim.companion to idle
+    t =   141.98s     Find the Button (Element at index 0)
+    t =   142.02s     Check for interrupting elements affecting "house" Button
+    t =   142.11s     Synthesize event
+    t =   142.43s     Wait for io.github.jjinttaim.companion to idle
+    t =   145.38s Waiting 15.0s for TabBar (First Match) to exist
+    t =   146.42s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =   146.43s         Checking existence of `TabBar (First Match)`
+    t =   146.57s Checking existence of `TabBar (First Match)`
+    t =   146.68s Waiting 5.0s for Button (Element at index 1) to exist
+    t =   147.72s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 1)`
+    t =   147.72s         Checking existence of `Button (Element at index 1)`
+    t =   148.08s Tap Button (Element at index 1)
+    t =   148.08s     Wait for io.github.jjinttaim.companion to idle
+    t =   148.10s     Find the Button (Element at index 1)
+    t =   148.22s     Check for interrupting elements affecting "waveform" Button
+    t =   148.42s     Synthesize event
+    t =   148.81s     Wait for io.github.jjinttaim.companion to idle
+    t =   151.91s Waiting 15.0s for TabBar (First Match) to exist
+    t =   152.96s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =   152.96s         Checking existence of `TabBar (First Match)`
+    t =   153.00s Checking existence of `TabBar (First Match)`
+    t =   153.04s Waiting 5.0s for Button (Element at index 2) to exist
+    t =   154.08s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 2)`
+    t =   154.08s         Checking existence of `Button (Element at index 2)`
+    t =   154.15s Tap Button (Element at index 2)
+    t =   154.15s     Wait for io.github.jjinttaim.companion to idle
+    t =   154.16s     Find the Button (Element at index 2)
+    t =   154.23s     Check for interrupting elements affecting "clock.arrow.circlepath" Button
+    t =   154.38s     Synthesize event
+    t =   154.70s     Wait for io.github.jjinttaim.companion to idle
+    t =   157.62s Waiting 15.0s for TabBar (First Match) to exist
+    t =   158.65s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =   158.65s         Checking existence of `TabBar (First Match)`
+    t =   158.73s Checking existence of `TabBar (First Match)`
+    t =   158.77s Waiting 5.0s for Button (Element at index 3) to exist
+    t =   159.78s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 3)`
+    t =   159.78s         Checking existence of `Button (Element at index 3)`
+    t =   159.84s Tap Button (Element at index 3)
+    t =   159.84s     Wait for io.github.jjinttaim.companion to idle
+    t =   159.84s     Find the Button (Element at index 3)
+    t =   159.95s     Check for interrupting elements affecting "chart.xyaxis.line" Button
+    t =   160.09s     Synthesize event
+    t =   160.46s     Wait for io.github.jjinttaim.companion to idle
+    t =   164.05s Waiting 15.0s for TabBar (First Match) to exist
+    t =   165.09s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =   165.09s         Checking existence of `TabBar (First Match)`
+    t =   165.17s Checking existence of `TabBar (First Match)`
+    t =   165.20s Waiting 5.0s for Button (Element at index 4) to exist
+    t =   166.25s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 4)`
+    t =   166.25s         Checking existence of `Button (Element at index 4)`
+    t =   166.36s Tap Button (Element at index 4)
+    t =   166.36s     Wait for io.github.jjinttaim.companion to idle
+    t =   166.37s     Find the Button (Element at index 4)
+    t =   166.52s     Check for interrupting elements affecting "gearshape" Button
+    t =   166.95s     Synthesize event
+    t =   167.36s     Wait for io.github.jjinttaim.companion to idle
+    t =   170.37s Waiting 15.0s for TabBar (First Match) to exist
+    t =   171.38s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =   171.38s         Checking existence of `TabBar (First Match)`
+    t =   171.46s Checking existence of `TabBar (First Match)`
+    t =   171.51s Waiting 5.0s for Button (Element at index 0) to exist
+    t =   172.53s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 0)`
+    t =   172.53s         Checking existence of `Button (Element at index 0)`
+    t =   172.56s Tap Button (Element at index 0)
+    t =   172.56s     Wait for io.github.jjinttaim.companion to idle
+    t =   172.57s     Find the Button (Element at index 0)
+    t =   172.62s     Check for interrupting elements affecting "house" Button
+    t =   172.71s     Synthesize event
+    t =   173.07s     Wait for io.github.jjinttaim.companion to idle
+    t =   179.33s Terminate io.github.jjinttaim.companion:33872
+    t =   181.36s Open io.github.jjinttaim.companion
+    t =   181.36s     Launch io.github.jjinttaim.companion
+2026-12-17 03:14:52.899 xcodebuild[32929:96607] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 03:14:52.900 xcodebuild[32929:96607] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   182.05s         Setting up automation session
+    t =   188.28s         Wait for io.github.jjinttaim.companion to idle
+    t =   190.91s Waiting 15.0s for TabBar (First Match) to exist
+    t =   191.99s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =   191.99s         Checking existence of `TabBar (First Match)`
+    t =   192.58s Checking existence of `TabBar (First Match)`
+    t =   192.77s Waiting 5.0s for Button (Element at index 1) to exist
+    t =   193.84s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 1)`
+    t =   193.85s         Checking existence of `Button (Element at index 1)`
+    t =   194.18s Tap Button (Element at index 1)
+    t =   194.18s     Wait for io.github.jjinttaim.companion to idle
+    t =   194.19s     Find the Button (Element at index 1)
+    t =   194.36s     Check for interrupting elements affecting "waveform" Button
+    t =   194.89s     Synthesize event
+    t =   195.41s     Wait for io.github.jjinttaim.companion to idle
+    t =   204.03s Terminate io.github.jjinttaim.companion:39536
+    t =   207.09s Tear Down
+Test Case '-[CompAnIonUITests.WalkthroughVideoTests testWalkthroughKorean]' passed (207.602 seconds).
+Test Suite 'WalkthroughVideoTests' passed at 2026-12-17 03:15:19.164.
+	 Executed 1 test, with 0 failures (0 unexpected) in 207.602 (207.644) seconds
+Test Suite 'CompAnIonUITests.xctest' passed at 2026-12-17 03:15:19.165.
+	 Executed 1 test, with 0 failures (0 unexpected) in 207.602 (207.645) seconds
+Test Suite 'Selected tests' passed at 2026-12-17 03:15:19.166.
+	 Executed 1 test, with 0 failures (0 unexpected) in 207.602 (207.649) seconds
+2026-12-17 03:15:19.832 xcodebuild[32929:96607] [MT] IDETestOperationsObserverDebug: 228.467 elapsed -- Testing started completed.
+2026-12-17 03:15:19.832 xcodebuild[32929:96607] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 03:15:19.832 xcodebuild[32929:96607] [MT] IDETestOperationsObserverDebug: 228.467 sec, +228.467 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/CompAnIon-gbrlflhqrouvqhfbnwirlcjqccei/Logs/Test/Test-CompAnIon-2026.12.17_03-11-30-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

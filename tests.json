@@ -1,0 +1,485 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "F852F897-E237-4900-A00E-504F5C61EED1",
+      "deviceName" : "iPhone 18 Pro",
+      "modelName" : "iPhone 18 Pro",
+      "osBuildNumber" : "24B8117",
+      "osVersion" : "27.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.3473180532455444,
+                  "name" : "testRefusesToChangeAudit()",
+                  "nodeIdentifier" : "DemoGatewayTests/testRefusesToChangeAudit()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/DemoGatewayTests/testRefusesToChangeAudit",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.3189899921417236,
+                  "name" : "testRefusesToRestoreCamera()",
+                  "nodeIdentifier" : "DemoGatewayTests/testRefusesToRestoreCamera()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/DemoGatewayTests/testRefusesToRestoreCamera",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.025s",
+                  "durationInSeconds" : 0.02530694007873535,
+                  "name" : "testStatsAreMovedToNow()",
+                  "nodeIdentifier" : "DemoGatewayTests/testStatsAreMovedToNow()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/DemoGatewayTests/testStatsAreMovedToNow",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.3105000257492065,
+                  "name" : "testTurnOffPlug()",
+                  "nodeIdentifier" : "DemoGatewayTests/testTurnOffPlug()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/DemoGatewayTests/testTurnOffPlug",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.3082129955291748,
+                  "name" : "testTurnOnLampInKorean()",
+                  "nodeIdentifier" : "DemoGatewayTests/testTurnOnLampInKorean()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/DemoGatewayTests/testTurnOnLampInKorean",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "DemoGatewayTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/DemoGatewayTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "30s",
+                  "durationInSeconds" : 30.829215049743652,
+                  "name" : "testPairTalkAndUnpair()",
+                  "nodeIdentifier" : "LiveGatewayTests/testPairTalkAndUnpair()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/LiveGatewayTests/testPairTalkAndUnpair",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "LiveGatewayTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/LiveGatewayTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0043s",
+                  "durationInSeconds" : 0.004305005073547363,
+                  "name" : "testAILogLines()",
+                  "nodeIdentifier" : "ModelDecodingTests/testAILogLines()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/ModelDecodingTests/testAILogLines",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00064s",
+                  "durationInSeconds" : 0.0006389617919921875,
+                  "name" : "testAIStatus()",
+                  "nodeIdentifier" : "ModelDecodingTests/testAIStatus()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/ModelDecodingTests/testAIStatus",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0043s",
+                  "durationInSeconds" : 0.00426793098449707,
+                  "name" : "testBundledDemoStatsDecode()",
+                  "nodeIdentifier" : "ModelDecodingTests/testBundledDemoStatsDecode()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/ModelDecodingTests/testBundledDemoStatsDecode",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.012s",
+                  "durationInSeconds" : 0.01179802417755127,
+                  "name" : "testHello()",
+                  "nodeIdentifier" : "ModelDecodingTests/testHello()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/ModelDecodingTests/testHello",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0048s",
+                  "durationInSeconds" : 0.0047789812088012695,
+                  "name" : "testHistoryAndLog()",
+                  "nodeIdentifier" : "ModelDecodingTests/testHistoryAndLog()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/ModelDecodingTests/testHistoryAndLog",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0093s",
+                  "durationInSeconds" : 0.009276032447814941,
+                  "name" : "testLines()",
+                  "nodeIdentifier" : "ModelDecodingTests/testLines()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/ModelDecodingTests/testLines",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.01s",
+                  "durationInSeconds" : 0.010240912437438965,
+                  "name" : "testState()",
+                  "nodeIdentifier" : "ModelDecodingTests/testState()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/ModelDecodingTests/testState",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0043s",
+                  "durationInSeconds" : 0.004256010055541992,
+                  "name" : "testStats()",
+                  "nodeIdentifier" : "ModelDecodingTests/testStats()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/ModelDecodingTests/testStats",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ModelDecodingTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/ModelDecodingTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.007s",
+                  "durationInSeconds" : 0.006968975067138672,
+                  "name" : "testAddressNormalization()",
+                  "nodeIdentifier" : "PairLinkTests/testAddressNormalization()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairLinkTests/testAddressNormalization",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0071s",
+                  "durationInSeconds" : 0.0070999860763549805,
+                  "name" : "testParsesServerLink()",
+                  "nodeIdentifier" : "PairLinkTests/testParsesServerLink()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairLinkTests/testParsesServerLink",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00089s",
+                  "durationInSeconds" : 0.0008900165557861328,
+                  "name" : "testRejectsOtherLinks()",
+                  "nodeIdentifier" : "PairLinkTests/testRejectsOtherLinks()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairLinkTests/testRejectsOtherLinks",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "PairLinkTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairLinkTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0024s",
+                  "durationInSeconds" : 0.002435922622680664,
+                  "name" : "testCodeIsNormalized()",
+                  "nodeIdentifier" : "PairingProofTests/testCodeIsNormalized()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairingProofTests/testCodeIsNormalized",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0012s",
+                  "durationInSeconds" : 0.0011720657348632812,
+                  "name" : "testConstantTimeCompare()",
+                  "nodeIdentifier" : "PairingProofTests/testConstantTimeCompare()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairingProofTests/testConstantTimeCompare",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.015s",
+                  "durationInSeconds" : 0.014669060707092285,
+                  "name" : "testDifferentCertificateGivesDifferentProof()",
+                  "nodeIdentifier" : "PairingProofTests/testDifferentCertificateGivesDifferentProof()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairingProofTests/testDifferentCertificateGivesDifferentProof",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0021s",
+                  "durationInSeconds" : 0.0020859241485595703,
+                  "name" : "testKnownVectorMatchesServer()",
+                  "nodeIdentifier" : "PairingProofTests/testKnownVectorMatchesServer()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairingProofTests/testKnownVectorMatchesServer",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.010629057884216309,
+                  "name" : "testNonceShape()",
+                  "nodeIdentifier" : "PairingProofTests/testNonceShape()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairingProofTests/testNonceShape",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0076s",
+                  "durationInSeconds" : 0.007552981376647949,
+                  "name" : "testShortFingerprint()",
+                  "nodeIdentifier" : "PairingProofTests/testShortFingerprint()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairingProofTests/testShortFingerprint",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "PairingProofTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/PairingProofTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.013s",
+                  "durationInSeconds" : 0.012796998023986816,
+                  "name" : "testCapturedStreamFromDemo()",
+                  "nodeIdentifier" : "SSEParserTests/testCapturedStreamFromDemo()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SSEParserTests/testCapturedStreamFromDemo",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00099s",
+                  "durationInSeconds" : 0.0009900331497192383,
+                  "name" : "testEventsCommentsAndCRLF()",
+                  "nodeIdentifier" : "SSEParserTests/testEventsCommentsAndCRLF()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SSEParserTests/testEventsCommentsAndCRLF",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00062s",
+                  "durationInSeconds" : 0.0006210803985595703,
+                  "name" : "testEventSplitAcrossChunks()",
+                  "nodeIdentifier" : "SSEParserTests/testEventSplitAcrossChunks()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SSEParserTests/testEventSplitAcrossChunks",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SSEParserTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SSEParserTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0072s",
+                  "durationInSeconds" : 0.007223010063171387,
+                  "name" : "testDemoHasNoHubVoice()",
+                  "nodeIdentifier" : "SpeakerTests/testDemoHasNoHubVoice()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SpeakerTests/testDemoHasNoHubVoice",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0031s",
+                  "durationInSeconds" : 0.0031490325927734375,
+                  "name" : "testPickPrefersBetterQualityThenName()",
+                  "nodeIdentifier" : "SpeakerTests/testPickPrefersBetterQualityThenName()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SpeakerTests/testPickPrefersBetterQualityThenName",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00064s",
+                  "durationInSeconds" : 0.0006389617919921875,
+                  "name" : "testPickSkipsNoveltyAndPersonalVoices()",
+                  "nodeIdentifier" : "SpeakerTests/testPickSkipsNoveltyAndPersonalVoices()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SpeakerTests/testPickSkipsNoveltyAndPersonalVoices",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00043s",
+                  "durationInSeconds" : 0.0004349946975708008,
+                  "name" : "testRank()",
+                  "nodeIdentifier" : "SpeakerTests/testRank()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SpeakerTests/testRank",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0029s",
+                  "durationInSeconds" : 0.0029429197311401367,
+                  "name" : "testSpeakableDropsMarkupAndLinks()",
+                  "nodeIdentifier" : "SpeakerTests/testSpeakableDropsMarkupAndLinks()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SpeakerTests/testSpeakableDropsMarkupAndLinks",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0084s",
+                  "durationInSeconds" : 0.008383989334106445,
+                  "name" : "testStateSpeechDecodes()",
+                  "nodeIdentifier" : "SpeakerTests/testStateSpeechDecodes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SpeakerTests/testStateSpeechDecodes",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0023s",
+                  "durationInSeconds" : 0.002292037010192871,
+                  "name" : "testVoiceWordsExistInBothLanguages()",
+                  "nodeIdentifier" : "SpeakerTests/testVoiceWordsExistInBothLanguages()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SpeakerTests/testVoiceWordsExistInBothLanguages",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0029s",
+                  "durationInSeconds" : 0.0029450654983520508,
+                  "name" : "testWavAcceptsOnlyRiffWave()",
+                  "nodeIdentifier" : "SpeakerTests/testWavAcceptsOnlyRiffWave()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SpeakerTests/testWavAcceptsOnlyRiffWave",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SpeakerTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/SpeakerTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.001940011978149414,
+                  "name" : "testBpsFormat()",
+                  "nodeIdentifier" : "WordingTests/testBpsFormat()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/WordingTests/testBpsFormat",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.0019320249557495117,
+                  "name" : "testCodeNormalization()",
+                  "nodeIdentifier" : "WordingTests/testCodeNormalization()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/WordingTests/testCodeNormalization",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0084s",
+                  "durationInSeconds" : 0.008398056030273438,
+                  "name" : "testKoreanParticles()",
+                  "nodeIdentifier" : "WordingTests/testKoreanParticles()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/WordingTests/testKoreanParticles",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00085s",
+                  "durationInSeconds" : 0.0008500814437866211,
+                  "name" : "testStringsTableHasBothLanguages()",
+                  "nodeIdentifier" : "WordingTests/testStringsTableHasBothLanguages()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/WordingTests/testStringsTableHasBothLanguages",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "WordingTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests/WordingTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "CompAnIonTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Passed"
+        },
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "41s",
+                  "durationInSeconds" : 41.602681040763855,
+                  "name" : "testFirstSetup()",
+                  "nodeIdentifier" : "ScreenshotTests/testFirstSetup()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests/ScreenshotTests/testFirstSetup",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2m 40s",
+                  "durationInSeconds" : 160.32561707496643,
+                  "name" : "testTourEnglish()",
+                  "nodeIdentifier" : "ScreenshotTests/testTourEnglish()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests/ScreenshotTests/testTourEnglish",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "3m 54s",
+                  "durationInSeconds" : 234.3324910402298,
+                  "name" : "testTourKorean()",
+                  "nodeIdentifier" : "ScreenshotTests/testTourKorean()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests/ScreenshotTests/testTourKorean",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ScreenshotTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests/ScreenshotTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "CompAnIonUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "CompAnIon",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

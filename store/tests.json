@@ -1,0 +1,62 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "2E87A852-7C24-466D-96AE-9F1A90009DE4",
+      "deviceName" : "iPhone 18 Pro Max",
+      "modelName" : "iPhone 18 Pro Max",
+      "osBuildNumber" : "24B8117",
+      "osVersion" : "27.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "2m 1s",
+                  "durationInSeconds" : 121.87834393978119,
+                  "name" : "testTourEnglish()",
+                  "nodeIdentifier" : "ScreenshotTests/testTourEnglish()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests/ScreenshotTests/testTourEnglish",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2m 6s",
+                  "durationInSeconds" : 126.520702958107,
+                  "name" : "testTourKorean()",
+                  "nodeIdentifier" : "ScreenshotTests/testTourKorean()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests/ScreenshotTests/testTourKorean",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ScreenshotTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests/ScreenshotTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "CompAnIonUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/CompAnIon/CompAnIonUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "CompAnIon",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}
