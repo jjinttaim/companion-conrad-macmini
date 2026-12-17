@@ -30,7 +30,7 @@
 		<true/>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>The microphone is used when you speak to the executive AI. Audio is never stored or sent.</string>
+	<string>The microphone is used when you speak to the executive AI. Audio is not saved, and by default it never leaves this iPhone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Turns what you say into text for the executive AI. By default this happens only on this iPhone.</string>
 	<key>NSCameraUsageDescription</key>

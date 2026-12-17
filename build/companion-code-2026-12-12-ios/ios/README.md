@@ -47,7 +47,7 @@ The Mac mini sits behind the small OpenWrt router (`192.168.8.2`), and the phone
 
 ### Voice
 
-- Speech is recognized **on the iPhone** by default (`requiresOnDeviceRecognition`). Audio is never stored or sent. Only the text goes to the Mac mini, labelled `voice` in the history (typed text from the phone is `phone`).
+- Speech is recognized **on the iPhone** by default (`requiresOnDeviceRecognition`). The app never saves audio, and by default audio never leaves the iPhone (if "Only on this iPhone" is turned off, Apple's speech service hears it). Only the text goes to the Mac mini, labelled `voice` in the history (typed text from the phone is `phone`).
 - It stops by itself after 1.4 s of silence. Device names are given to the recognizer as hints.
 - The answer is read aloud (only when you spoke, can be turned off) in one of two voices:
   - **The Mac mini's voice** (default when available). The Mac mini reads the reply with Supertonic 3, an on-device speech model, and the phone plays the sound (`GET /api/speech?n=<reply>&style=F1`, a WAV). The phone sends only the reply's number, never text to be read, and holds no model or key. When you speak to it from the phone, the Mac mini starts reading the reply as soon as it appears, so the sound is usually ready when the phone asks. Ten voices: F1 to F5 and M1 to M5 (Preferences, Voice). The model is about 400 MB and is fetched once on the Mac mini: `sudo bash deploy/macos/companionctl.sh voice-model` (or, for the demo, `python -m companion voice-model fetch`).

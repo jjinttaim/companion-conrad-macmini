@@ -44,11 +44,11 @@ This app is the remote for your own CompAnIon hub (a Mac mini at home).
 
 What the app cannot do, by design: change the audit settings, command the judge chip, or bring back a cut device. Those stay with the box in your home.
 
-Private by design: the app talks only to your own hub over your home network, pinned to the hub's certificate. Voice is recognized on the iPhone, and replies are read aloud by your hub in a natural voice. There is no account, no cloud of ours and no tracking.
+Private by design: the app talks only to your own hub over your home network, pinned to the hub's certificate. Voice is recognized on the iPhone, and replies are read aloud by your hub in a natural voice. There is no account, no cloud of ours and no tracking. If you connect a cloud AI service to your hub, the hub sends your messages to that service, and the app asks for your permission first.
 
 Languages: English and Korean (한국어). The app follows your iPhone's language, and you can switch any time in Preferences.
 
-No hub yet? Choose "Try the demo" to explore a simulated home.
+No hub yet? The hub software and build files are public on GitHub: github.com/jjinttaim/companion-conrad-macmini. Or choose "Try the demo" to explore a simulated home.
 
 ## 한국어
 
@@ -75,15 +75,15 @@ CompAnIon 은 혼자서는 마음대로 못 하는 집 AI 입니다. 행정 AI �
 
 일부러 못 하게 만든 것: 감사 설정 바꾸기, 판사 칩에 명령하기, 끊긴 기기 되살리기. 이건 집에 있는 상자에만 맡깁니다.
 
-개인정보를 지키도록 만들었어요: 앱은 집 네트워크로 내 허브하고만, 허브의 인증서에 고정해서 이야기합니다. 목소리는 아이폰 안에서 알아듣고, 대답은 내 허브가 자연스러운 목소리로 읽어 줍니다. 계정도, 우리 서버도, 추적도 없습니다.
+개인정보를 지키도록 만들었어요: 앱은 집 네트워크로 내 허브하고만, 허브의 인증서에 고정해서 이야기합니다. 목소리는 아이폰 안에서 알아듣고, 대답은 내 허브가 자연스러운 목소리로 읽어 줍니다. 계정도, 우리 서버도, 추적도 없습니다. 허브에 클라우드 AI 를 연결하면 허브가 메시지를 그 서비스로 보내고, 앱은 그 전에 먼저 허락을 물어요.
 
 언어: 영어와 한국어. 앱은 아이폰 언어를 따르고, 환경설정에서 언제든 바꿀 수 있어요.
 
-아직 허브가 없나요? "데모 써 보기"로 흉내 낸 집을 둘러보세요.
+아직 허브가 없나요? 허브 소프트웨어와 만드는 파일은 GitHub 에 공개되어 있어요: github.com/jjinttaim/companion-conrad-macmini. "데모 써 보기"로 흉내 낸 집을 먼저 둘러볼 수도 있어요.
 
 ## Review notes (paste into App Review Information, Notes)
 
-This app is the remote for a home hub called CompAnIon that runs on the user's own Mac mini on their home network. There is no account and no server of ours.
+This app is the remote for a home hub called CompAnIon that runs on the user's own Mac mini on their home network. There is no account and no server of ours. The hub software and build files are public at https://github.com/jjinttaim/companion-conrad-macmini; the demo below needs no hardware.
 
 To review without the hardware: on the first launch, go to the Connect step and tap "Try the demo". The demo imitates a home with five devices inside the app (every screen says "Simulated data").
 
