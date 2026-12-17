@@ -1,6 +1,6 @@
 # CompAnIon for iPhone: Privacy Policy
 
-Last updated: 2026-12-12
+Last updated: 2026-12-17
 
 [한국어는 아래에 있습니다.](#개인정보처리방침-한국어)
 
@@ -22,6 +22,7 @@ The name is never sent anywhere. Deleting the app removes all of this.
 
 - The text of what the user types or says to the executive AI, and whether it was typed or spoken.
 - Requests to read the hub's state, history, event log and statistics.
+- When a spoken reply is read aloud by the hub: the number of that reply and the chosen voice (the hub already has the reply's text).
 
 This travels over the user's home network, or over a VPN the user sets up, encrypted with TLS and pinned to the hub's own certificate.
 The app never sends anything to the makers of the app.
@@ -30,7 +31,9 @@ The app never sends anything to the makers of the app.
 
 By default, speech is turned into text on the iPhone with Apple's on-device speech recognition, and the audio never leaves the iPhone.
 If the user turns off "Only on this iPhone", Apple's speech recognition service receives the audio to turn it into text.
-The app never stores or sends audio itself. Spoken replies use the iPhone's built-in voices.
+The app never stores or sends audio itself.
+Spoken replies are read aloud by the user's own hub, which turns the reply's text into sound on the hub and sends the sound back to the iPhone.
+If the hub has no voice model, the iPhone's built-in voices are used. In both cases nothing leaves the user's home network for this.
 
 ## Camera
 
@@ -60,7 +63,7 @@ Questions about this policy: open an issue at https://github.com/jjinttaim/compa
 
 ## 개인정보처리방침 (한국어)
 
-마지막 수정: 2026-12-12
+마지막 수정: 2026-12-17
 
 CompAnIon 아이폰 앱은 사용자가 가진 CompAnIon 집 허브(집에 있는 맥미니)의 리모컨입니다.
 앱은 그 허브하고만 이야기하고, 앱을 만든 사람은 이 앱을 위한 서버를 운영하지 않습니다.
@@ -80,13 +83,16 @@ CompAnIon 아이폰 앱은 사용자가 가진 CompAnIon 집 허브(집에 있�
 
 - 행정 AI 에게 친 글이나 말한 내용의 글, 그리고 말로 했는지 글로 쳤는지
 - 허브의 상태, 대화 기록, 사건 기록, 통계를 읽는 요청
+- 대답을 허브의 목소리로 읽을 때: 그 대답의 번호와 고른 목소리 (대답 글은 허브에 이미 있음)
 
 집 네트워크(또는 사용자가 만든 VPN)로, TLS 로 암호화하고 허브의 인증서에 고정해서 보냅니다. 앱을 만든 사람에게는 아무것도 보내지 않습니다.
 
 ### 목소리
 
 기본으로 Apple 의 기기 안 음성 인식으로 아이폰 안에서 글로 바꾸고, 소리는 아이폰 밖으로 나가지 않습니다.
-'이 아이폰에서만'을 끄면 Apple 의 음성 인식 서비스가 소리를 받아 글로 바꿉니다. 앱 자체는 소리를 저장하거나 보내지 않습니다. 대답 읽기는 아이폰에 들어 있는 목소리를 씁니다.
+'이 아이폰에서만'을 끄면 Apple 의 음성 인식 서비스가 소리를 받아 글로 바꿉니다. 앱 자체는 소리를 저장하거나 보내지 않습니다.
+대답 읽기는 사용자의 허브가 대답 글을 허브 안에서 소리로 만들어 아이폰에 돌려줍니다.
+허브에 목소리 모델이 없으면 아이폰에 들어 있는 목소리를 씁니다. 어느 쪽이든 이 일로 집 네트워크 밖으로 나가는 것은 없습니다.
 
 ### 카메라
 

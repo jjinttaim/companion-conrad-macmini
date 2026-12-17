@@ -237,8 +237,58 @@ jobs:
           path: ${{ runner.temp }}/duo/report
           if-no-files-found: ignore
 
+  store:
+    # App Store 에 올릴 화면 사진: 가장 큰 iPhone(Pro Max, 6.9형)에서 영어와 한국어 데모를 찍습니다.
+    # 상태 막대는 9:41, 배터리 가득으로 고정합니다.
+    runs-on: xcode-27
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Xcode 27.2 and boot the largest iPhone
+        run: |
+          sudo xcode-select -s "$XCODE_APP"
+          MAX=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          best=None
+          for rt,devs in d.items():
+              if "iOS" not in rt: continue
+              for x in devs:
+                  if x["name"].startswith("iPhone") and x["name"].endswith("Pro Max"):
+                      key=(rt,x["name"])
+                      best=(key,x["udid"]) if best is None or key>best[0] else best
+          print(best[1]); print(best[0][1]+" "+best[0][0], file=sys.stderr)')
+          echo "MAX=$MAX" >> "$GITHUB_ENV"
+          xcrun simctl boot "$MAX" || true
+          xcrun simctl bootstatus "$MAX" -b
+          xcrun simctl ui "$MAX" appearance dark || true
+          xcrun simctl status_bar "$MAX" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --operatorName "" --batteryState charged --batteryLevel 100 || true
+      - name: English and Korean tours (UI test)
+        run: |
+          mkdir -p "$RUNNER_TEMP/store/report"
+          cd "$CODE_DIR/ios"
+          set +e
+          xcodebuild -project CompAnIon.xcodeproj -scheme CompAnIon -destination "id=$MAX" CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/store/Store.xcresult" \
+            -only-testing:CompAnIonUITests/ScreenshotTests/testTourEnglish \
+            -only-testing:CompAnIonUITests/ScreenshotTests/testTourKorean test > "$RUNNER_TEMP/store/store.log" 2>&1
+          echo "store tours exit $?"
+          grep -E "error:|Test Case .*(passed|failed)|\*\* " "$RUNNER_TEMP/store/store.log" | head -40
+          python3 "$GITHUB_WORKSPACE/$CODE_DIR/ios/ci/export_results.py" "$RUNNER_TEMP/store/Store.xcresult" "$RUNNER_TEMP/store/store.log" "$RUNNER_TEMP/store/report"
+          rm -rf "$RUNNER_TEMP/store/report/_raw"
+          { xcrun simctl list devices "$MAX"; for f in "$RUNNER_TEMP"/store/report/screens/*.png; do sips -g pixelWidth -g pixelHeight -g hasAlpha "$f" | tr '\n' ' '; echo; done; } > "$RUNNER_TEMP/store/report/sizes.txt" 2>&1
+          cat "$RUNNER_TEMP/store/report/sizes.txt" | head -40
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store
+          path: ${{ runner.temp }}/store/report
+          if-no-files-found: ignore
+
   publish:
-    needs: [voice, build-and-test, duo]
+    needs: [voice, build-and-test, duo, store]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -257,6 +307,11 @@ jobs:
         with:
           name: speech
           path: report/speech
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: store
+          path: report/store
       - name: Publish results to the ios-ci-output branch
         run: |
           mkdir -p report
@@ -267,6 +322,7 @@ jobs:
             echo "voice ${{ needs.voice.result }}"
             echo "build-and-test ${{ needs.build-and-test.result }}"
             echo "duo ${{ needs.duo.result }}"
+            echo "store ${{ needs.store.result }}"
           } > jobs.txt
           git init -q -b ios-ci-output
           git config user.name "github-actions[bot]"
