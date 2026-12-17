@@ -17,7 +17,7 @@ Keywords leave out "Mac mini" because Apple's trademarks don't belong in keyword
 | App Privacy | Data Not Collected |
 | Availability | Every country except the 27 EU countries (the EU needs a DSA trader status declaration from the account holder first) |
 | Version release | Manually release this version (nothing goes public until the release button is pressed) |
-| Primary language | Korean, with English (U.S.) added |
+| Primary language | English (U.S.), with Korean added (changed 2026-12-17) |
 
 ## English
 
@@ -45,6 +45,8 @@ This app is the remote for your own CompAnIon hub (a Mac mini at home).
 What the app cannot do, by design: change the audit settings, command the judge chip, or bring back a cut device. Those stay with the box in your home.
 
 Private by design: the app talks only to your own hub over your home network, pinned to the hub's certificate. Voice is recognized on the iPhone, and replies are read aloud by your hub in a natural voice. There is no account, no cloud of ours and no tracking.
+
+Languages: English and Korean (한국어). The app follows your iPhone's language, and you can switch any time in Preferences.
 
 No hub yet? Choose "Try the demo" to explore a simulated home.
 
@@ -74,6 +76,8 @@ CompAnIon 은 혼자서는 마음대로 못 하는 집 AI 입니다. 행정 AI �
 일부러 못 하게 만든 것: 감사 설정 바꾸기, 판사 칩에 명령하기, 끊긴 기기 되살리기. 이건 집에 있는 상자에만 맡깁니다.
 
 개인정보를 지키도록 만들었어요: 앱은 집 네트워크로 내 허브하고만, 허브의 인증서에 고정해서 이야기합니다. 목소리는 아이폰 안에서 알아듣고, 대답은 내 허브가 자연스러운 목소리로 읽어 줍니다. 계정도, 우리 서버도, 추적도 없습니다.
+
+언어: 영어와 한국어. 앱은 아이폰 언어를 따르고, 환경설정에서 언제든 바꿀 수 있어요.
 
 아직 허브가 없나요? "데모 써 보기"로 흉내 낸 집을 둘러보세요.
 
