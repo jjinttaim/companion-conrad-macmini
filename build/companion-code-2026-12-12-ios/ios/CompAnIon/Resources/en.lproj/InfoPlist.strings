@@ -2,4 +2,5 @@
 "NSSpeechRecognitionUsageDescription" = "Turns what you say into text for the executive AI. By default this happens only on this iPhone.";
 "NSCameraUsageDescription" = "The camera is used only to scan the connection QR code shown on your Mac mini. No photos are saved.";
 "NSLocalNetworkUsageDescription" = "Connects to your own CompAnIon (the Mac mini) on your home network.";
-"CFBundleDisplayName" = "CompAnIon";
+"CFBundleDisplayName" = "CompAnIon Home";
+"CFBundleName" = "CompAnIon Home";

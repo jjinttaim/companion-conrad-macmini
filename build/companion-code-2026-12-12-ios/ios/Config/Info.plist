@@ -3,6 +3,9 @@
 <plist version="1.0">
 <dict>
 	<!-- 나머지 값(번들 이름, 버전, 장면 설정)은 Xcode 가 빌드 설정에서 만듭니다 (GENERATE_INFOPLIST_FILE). -->
+	<!-- App Store 이름 "CompAnIon" 은 다른 앱이 이미 써서 홈 화면 이름은 영어 스토어 이름과 같게 둡니다 (업로드 오류 90129). -->
+	<key>CFBundleName</key>
+	<string>CompAnIon Home</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleLocalizations</key>
@@ -47,6 +50,7 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Siri 가 "Tell Companion", "컴패니언에게 말하기" 도 알아듣게 하는 다른 이름 (홈 화면 이름은 CompAnIon Home) -->
 	<key>INAlternativeAppNames</key>
 	<array>
 		<dict>

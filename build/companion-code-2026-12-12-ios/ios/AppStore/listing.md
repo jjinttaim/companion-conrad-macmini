@@ -2,7 +2,9 @@
 
 Paste these into App Store Connect. Limits are Apple's: name 30 characters, subtitle 30, promotional text 170,
 keywords 100 characters (comma separated), description 4000.
-If the name "CompAnIon" is already taken on the App Store, use "CompAnIon Home".
+"CompAnIon" is already taken in English, so the English name is "CompAnIon Home" (Korean keeps "CompAnIon").
+The name under the icon on the iPhone is also "CompAnIon Home": an upload whose bundle name is "CompAnIon" is refused (error 90129).
+Keywords leave out "Mac mini" because Apple's trademarks don't belong in keywords.
 
 | Field | Value |
 | --- | --- |
@@ -19,7 +21,7 @@ If the name "CompAnIon" is already taken on the App Store, use "CompAnIon Home".
 
 ## English
 
-**Name:** CompAnIon
+**Name:** CompAnIon Home
 
 **Subtitle:** Talk to your home AI
 
@@ -27,7 +29,7 @@ If the name "CompAnIon" is already taken on the App Store, use "CompAnIon Home".
 Say "turn on the desk lamp" and your home AI does it. See what it did, what the auditor checked and what the judge chip cut.
 
 **Keywords:**
-home,smart home,AI,voice,lamp,plug,camera,privacy,audit,assistant,Mac mini,hub
+home,smart home,AI,voice,lamp,plug,camera,privacy,audit,assistant,hub,IoT
 
 **Description:**
 CompAnIon is a home AI that cannot act alone. An executive AI runs your devices, a separate auditor watches the data they send, and a small judge chip cuts any device that breaks the rules. Only a physical button on the judge box can bring a cut device back.
@@ -56,7 +58,7 @@ No hub yet? Choose "Try the demo" to explore a simulated home.
 "책상 불 켜 줘" 하면 집 AI 가 켭니다. AI 가 한 일, 감사가 본 것, 판사 칩이 끊은 것을 한눈에 봐요.
 
 **키워드:**
-스마트홈,홈AI,음성,조명,플러그,카메라,개인정보,감사,비서,맥미니,허브,IoT
+스마트홈,홈AI,음성,조명,플러그,카메라,개인정보,감사,비서,허브,IoT,집
 
 **설명:**
 CompAnIon 은 혼자서는 마음대로 못 하는 집 AI 입니다. 행정 AI 가 기기를 움직이고, 따로 있는 감사가 기기가 보내는 데이터를 지켜보고, 작은 판사 칩이 규칙을 어긴 기기를 끊습니다. 끊긴 기기는 판사 상자의 실제 버튼으로만 되살릴 수 있어요.
