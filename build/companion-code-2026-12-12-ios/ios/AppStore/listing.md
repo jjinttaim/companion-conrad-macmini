@@ -91,3 +91,11 @@ Every 90 seconds the demo plays a scene where the front door camera uploads with
 
 Permissions: microphone and speech recognition for voice commands (on-device by default), camera only for scanning the pairing QR code, local network to reach the hub.
 In the demo, replies are read with the iPhone's built-in voice; with a real hub they are read by the hub.
+
+## Pictures (made by ios/tools/make_store_media.py from the CI store shots)
+
+- `media/iphone-6.3/{ko,en}/`: six screenshots per language, 1206 x 2622. This is the slot App Store Connect marks as required
+  (Dynamic Island iPhone, medium display). Upload them in filename order. The 1320 x 2868 originals fit the optional 6.9 inch slot.
+- `media/header/{ko,en}.png`: the 5244 x 2950 universal header. The face, the line and the three powers sit inside Apple's
+  safe area (1402 x 962 at x 1921, y 660); the phones around it may be cut on some devices. Tick "Use header asset in search
+  results" so it also fills the search results slot. Both header and search results are optional.
