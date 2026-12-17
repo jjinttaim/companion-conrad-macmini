@@ -167,7 +167,7 @@ final class AppModel {
         // 화면 찍기 시험용: -uiDemo en|ko 로 켜면 저장된 설정을 무시하고 데모로 바로 시작
         if let i = args.firstIndex(of: "-uiDemo"), i + 1 < args.count {
             lang = args[i + 1] == "ko" ? "ko" : "en"
-            name = args[i + 1] == "ko" ? "재민" : "Alex"
+            name = args[i + 1] == "ko" ? "지우" : "Alex"  // 스토어 화면에 실제 사람 이름이 나오지 않게 흔한 예시 이름
             onboarded = !args.contains("-uiSetup")
             speakReplies = false
             onDeviceSpeech = true
