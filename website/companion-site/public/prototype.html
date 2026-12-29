@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CompAnIon prototype</title>
+<meta name="description" content="The first 3D printed case of CompAnIon: a photo, seven print timelapses, and what is still missing.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='6' width='56' height='44' rx='12' fill='%232d2d2d'/%3E%3Ccircle cx='23' cy='26' r='5' fill='%232cff05'/%3E%3Ccircle cx='41' cy='26' r='5' fill='%23bf00ff'/%3E%3Crect x='24' y='36' width='16' height='5' rx='2.5' fill='%23f2f2f2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#f2f2f2;--muted:#a6a6a6;--line:#4a4a4a;--raised:#2d2d2d;--exec:#2cff05;--audit:#bf00ff;--judge:#f2f2f2;--pad:max(5vw,20px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#000}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--ink)}a:hover{color:var(--exec)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.top{max-width:1240px;margin:0 auto;padding:18px var(--pad);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 32px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:20px;letter-spacing:-.01em;padding:4px 0}
+.brand b{color:var(--exec);font-weight:700}
+.top nav{display:flex;flex-wrap:wrap;gap:0 26px}
+.top nav a{color:var(--muted);text-decoration:none;font-size:15px;padding:10px 0}
+.top nav a:hover{color:var(--ink)}
+.top nav a.home{color:var(--ink);font-weight:600}
+.intro{max-width:1240px;margin:0 auto;padding:clamp(40px,6vw,72px) var(--pad) clamp(48px,7vw,88px)}
+.intro .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 72px;align-items:end}
+h1{margin:0;font-size:clamp(44px,5.6vw,84px);line-height:.95;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);font-size:19px;max-width:44ch}
+.lines{display:flex;flex-direction:column;gap:5px;margin-top:56px}
+.lines i{height:2px;background:var(--exec)}.lines i+i{background:var(--audit)}.lines i+i+i{background:var(--judge)}
+.band{border-top:1px solid var(--raised);padding:clamp(56px,7vw,88px) var(--pad)}
+.band .in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:17px minmax(0,1fr);column-gap:clamp(20px,4vw,56px)}
+.rail{display:flex;gap:5px}.rail i{width:2px;background:var(--raised)}
+[data-lit=all] .rail i:nth-child(1),[data-lit=exec] .rail i:nth-child(1){background:var(--exec)}
+[data-lit=all] .rail i:nth-child(2),[data-lit=audit] .rail i:nth-child(2){background:var(--audit)}
+[data-lit=all] .rail i:nth-child(3),[data-lit=judge] .rail i:nth-child(3){background:var(--judge)}
+.two{display:flex;flex-wrap:wrap;gap:32px 72px;align-items:flex-start}
+.lead{flex:1 1 300px;max-width:420px}
+.body{flex:2 1 560px}
+h2{margin:0;font-size:clamp(30px,3vw,44px);line-height:1.05;letter-spacing:-.025em;font-weight:700;text-wrap:balance}
+.lead p{margin:16px 0 0;color:var(--muted)}
+table{width:100%;border-collapse:collapse;border-bottom:1px solid var(--raised)}
+tr{border-top:1px solid var(--raised)}
+th{text-align:left;vertical-align:top;padding:18px 24px 18px 0;font-size:16px;font-weight:500;color:var(--muted);width:34%}
+td{padding:18px 0;font-size:17px;line-height:1.5}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:40px;margin-top:48px}
+.br{padding-top:20px;border-top:2px solid var(--exec)}.br.audit{border-color:var(--audit)}.br.judge{border-color:var(--judge)}
+.tag{display:flex;width:fit-content;font-size:13px;line-height:20px;color:var(--muted)}
+.tag b{padding:2px 8px;border-radius:2px;color:#000;letter-spacing:.02em}
+.tag span{padding:2px 8px;font-weight:500}
+.tag.exec b{background:var(--exec)}.tag.audit b{background:var(--audit)}.tag.judge b{background:var(--judge)}
+dl{margin:20px 0 0}
+dl div{padding:16px 0;border-top:1px solid var(--raised)}
+dt{font-size:14px;color:var(--muted)}
+dd{margin:6px 0 0;font-size:16px;line-height:1.5}
+.q{margin:0 0 12px;font-size:18px;font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:18px 0;border-top:1px solid var(--raised)}
+.bl{flex:1 1 220px;display:flex;flex-direction:column;gap:4px}
+.bl strong{font-size:17px}.bl span{font-size:14px;color:var(--muted)}
+.bt{flex:3 1 200px;display:flex;align-items:center;gap:16px;color:var(--muted);font-size:15px}
+.track{flex:1;height:20px;border-radius:2px;border:1px dashed var(--line)}
+.group{border-bottom:1px solid var(--raised);margin-bottom:40px}
+footer{border-top:1px solid var(--raised);padding:28px var(--pad);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;color:var(--muted);font-size:14px}
+footer a{color:inherit}
+.tag{font-size:14px}
+footer .brand{margin-right:auto;font-size:16px;color:var(--ink)}
+@media (max-width:600px){th{width:auto;display:block;padding:16px 0 4px}td{display:block;padding:0 0 16px}}
+
+/* ---------- prototype page ---------- */
+.photo{margin:0 auto;max-width:1240px;padding:0 var(--pad) clamp(56px,7vw,88px)}
+.photo img{display:block;width:100%;height:auto;border-radius:6px}
+figcaption{margin-top:14px;color:var(--muted);font-size:16px}
+.big{margin-top:clamp(36px,4vw,56px);border-bottom:1px solid var(--line)}
+.part{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px clamp(24px,4vw,56px);padding:40px 0;border-top:1px solid var(--line);align-items:start}
+.part h3{margin:14px 0 0;font-size:clamp(26px,2.4vw,34px);line-height:1.1;letter-spacing:-.02em}
+.part p,.small p{margin:12px 0 0;color:var(--muted)}
+.tag b+b{margin-left:2px}
+.tag b.exec{background:var(--exec)}.tag b.audit{background:var(--audit)}.tag b.judge{background:var(--judge)}
+.small{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px clamp(24px,4vw,56px);margin-top:48px}
+.small h3{margin:18px 0 0;font-size:22px;line-height:1.2;letter-spacing:-.01em}
+.small p{margin-top:6px}
+.tl video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--raised);border-radius:6px;object-fit:cover}
+.ctl{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:10px}
+.ctl button{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+.ctl button:hover{border-color:var(--ink)}
+.ctl svg{display:block;width:20px;height:20px;margin:auto;fill:var(--ink)}
+.ctl .pl,.playing .ctl .pa{display:block}.ctl .pa,.playing .ctl .pl{display:none}
+.ctl output{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:8.6em;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(var(--exec),var(--exec)) 0/var(--p,0%) 100% no-repeat var(--raised)}
+input[type=range]::-moz-range-track{height:4px;background:var(--raised)}
+input[type=range]::-moz-range-progress{height:4px;background:var(--exec)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:26px;margin-top:-11px;border:0;border-radius:2px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:12px;height:26px;border:0;border-radius:2px;background:var(--ink)}
+.steps{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--raised)}
+.steps li{display:grid;grid-template-columns:6em minmax(0,1fr);gap:4px 20px;padding:18px 0;border-top:1px solid var(--raised)}
+.steps .t{color:var(--muted)}
+.steps strong{display:block;font-size:19px;line-height:1.3}
+.steps span.d{color:var(--muted)}
+.steps li.nx .t{color:var(--exec);font-weight:600}
+.go2{display:flex;flex-wrap:wrap;gap:12px 32px;margin:32px 0 0}
+.go2 a{font-weight:600;text-underline-offset:6px;padding:10px 0}
+@media(max-width:860px){.part{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.small,.steps li{grid-template-columns:minmax(0,1fr)}.ctl output{min-width:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect x="4" y="6" width="56" height="44" rx="12" fill="#2d2d2d"/><circle cx="23" cy="26" r="5" fill="#2cff05"/><circle cx="41" cy="26" r="5" fill="#bf00ff"/><rect x="24" y="36" width="16" height="5" rx="2.5" fill="#f2f2f2"/><rect x="26" y="53" width="12" height="5" rx="2.5" fill="#2d2d2d"/></svg><span>Comp<b>A</b>n<b>I</b>on</span></a>
+  <nav aria-label="On this page">
+    <a href="#prints">Timelapses</a>
+    <a href="#numbers">Print facts</a>
+    <a href="#state">What is next</a>
+    <a href="team.html">Team</a>
+    <a class="home" href="index.html#made">Back to home</a>
+  </nav>
+</header>
+<main>
+<section class="intro" style="padding-bottom:clamp(32px,4vw,48px)">
+  <div class="g">
+    <h1>The first prototype</h1>
+    <p>The case is printed. It is empty for now, and the electronics go in next.</p>
+  </div>
+</section>
+<figure class="photo"><img src="print_photo.jpg" width="2000" height="1500" alt="Two dark 3D printed boxes on a wooden desk. The taller one has an open hood on top, air slots and the CompAnIon name. The lower one has a lid with a square and a round opening, and the words Camera power and Blocked."><figcaption>Main body and judge box, 13 December 2026</figcaption></figure>
+<section class="band" id="prints" data-lit="all"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div><div class="two"><div class="lead"><h2>Watch it grow</h2><p>One picture per layer. Drag a slider to build a part.</p></div></div><div class="big"><article class="part"><div><div class="tag"><b class="exec">Executive</b><b class="audit">Audit</b></div><h3>Main body</h3><p>Holds the Mac mini computer. The slots let warm air out.</p><p>355 layers, 12 December</p></div><div class="tl" data-name="Main body"><video data-src="print_body.mp4" poster="print_body.jpg" width="1120" height="630" muted playsinline preload="none" aria-label="Timelapse of the 3D printer building the main body"></video><div class="ctl"><button type="button"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><input type="range" min="1" max="355" value="355" aria-label="Layer of the main body"><output>Layer 355 of 355</output></div></div></article><article class="part"><div><div class="tag"><b class="judge">Judiciary</b></div><h3>Judge box</h3><p>A separate box for the chip that cuts the power.</p><p>310 layers, 12 December</p></div><div class="tl" data-name="Judge box"><video data-src="print_judge.mp4" poster="print_judge.jpg" width="1120" height="630" muted playsinline preload="none" aria-label="Timelapse of the 3D printer building the judge box"></video><div class="ctl"><button type="button"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><input type="range" min="1" max="310" value="310" aria-label="Layer of the judge box"><output>Layer 310 of 310</output></div></div></article><article class="part"><div><div class="tag"><b class="exec">Executive</b><b class="audit">Audit</b></div><h3>Hood</h3><p>Holds the half mirror that makes the face float.</p><p>500 layers, 13 December</p></div><div class="tl" data-name="Hood"><video data-src="print_hood.mp4" poster="print_hood.jpg" width="1120" height="630" muted playsinline preload="none" aria-label="Timelapse of the 3D printer building the hood"></video><div class="ctl"><button type="button"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><input type="range" min="1" max="500" value="500" aria-label="Layer of the hood"><output>Layer 500 of 500</output></div></div></article></div><div class="small"><article><div class="tl" data-name="Test pieces"><video data-src="print_test.mp4" poster="print_test.jpg" width="1120" height="630" muted playsinline preload="none" aria-label="Timelapse of the 3D printer building the test pieces"></video><div class="ctl"><button type="button"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><input type="range" min="1" max="40" value="40" aria-label="Layer of the test pieces"><output>Layer 40 of 40</output></div></div><h3>Test pieces</h3><p>To check the screw holes and the fit.</p><p>40 layers, 12 December</p></article><article><div class="tl" data-name="Top panel and screen clips"><video data-src="print_panel.mp4" poster="print_panel.jpg" width="1120" height="630" muted playsinline preload="none" aria-label="Timelapse of the 3D printer building the top panel and screen clips"></video><div class="ctl"><button type="button"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><input type="range" min="1" max="85" value="85" aria-label="Layer of the top panel and screen clips"><output>Layer 85 of 85</output></div></div><h3>Top panel and screen clips</h3><p>They hold the screen.</p><p>85 layers, 12 December</p></article><article><div class="tl" data-name="Judge box lid"><video data-src="print_lid.mp4" poster="print_lid.jpg" width="1120" height="630" muted playsinline preload="none" aria-label="Timelapse of the 3D printer building the judge box lid"></video><div class="ctl"><button type="button"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><input type="range" min="1" max="45" value="45" aria-label="Layer of the judge box lid"><output>Layer 45 of 45</output></div></div><h3>Judge box lid</h3><p>The round hole is for the button.</p><p>45 layers, 13 December</p></article><article><div class="tl" data-name="Back plates"><video data-src="print_plates.mp4" poster="print_plates.jpg" width="1120" height="630" muted playsinline preload="none" aria-label="Timelapse of the 3D printer building the back plates"></video><div class="ctl"><button type="button"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><svg class="pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><input type="range" min="1" max="15" value="15" aria-label="Layer of the back plates"><output>Layer 15 of 15</output></div></div><h3>Back plates</h3><p>They close the hood and the judge box.</p><p>15 layers, 13 December</p></article></div></div></div></section>
+<section class="band" id="numbers" data-lit="none"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div><div class="two"><div class="lead"><h2>Print facts</h2></div><div class="body"><table aria-label="Print facts"><tbody><tr><th scope="row">Printer</th><td>Bambu Lab P1S</td></tr><tr><th scope="row">Material</th><td>PLA plastic</td></tr><tr><th scope="row">Layers</th><td>1,350, each 0.2 mm thick</td></tr><tr><th scope="row">Printing time</th><td>About 15 hours, slicing software estimate</td></tr><tr><th scope="row">Plastic used</th><td>About 620 g, slicing software estimate</td></tr></tbody></table></div></div></div></div></section>
+<section class="band" id="state" data-lit="exec"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div><div class="two"><div class="lead"><h2>What is done and what is next</h2></div><div class="body"><ol class="steps"><li><span class="t">Done</span><div><strong>Case printed</strong><span class="d">Main body, hood and judge box.</span></div></li><li><span class="t">Done</span><div><strong>Software running</strong><span class="d">Apps for iPhone and Mac. The judge chip is simulated.</span></div></li><li class="nx"><span class="t">Next</span><div><strong>Put the electronics in</strong><span class="d">Computer, screen, judge chip and relays.</span></div></li><li class="nx"><span class="t">Next</span><div><strong>Cut the power of a real camera</strong><span class="d">The first test on real hardware.</span></div></li><li class="nx"><span class="t">Next</span><div><strong>Print the second body</strong><span class="d">A slimmer design, with the face in a dark glass box.</span></div></li></ol><p class="go2"><a href="index.html">See it in 3D</a><a href="specs.html">Specs, tests and sources</a><a href="team.html">Meet the team</a></p></div></div></div></div></section>
+</main>
+<footer>
+  <a class="brand" href="index.html"><svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect x="4" y="6" width="56" height="44" rx="12" fill="#2d2d2d"/><circle cx="23" cy="26" r="5" fill="#2cff05"/><circle cx="41" cy="26" r="5" fill="#bf00ff"/><rect x="24" y="36" width="16" height="5" rx="2.5" fill="#f2f2f2"/><rect x="26" y="53" width="12" height="5" rx="2.5" fill="#2d2d2d"/></svg><span>Comp<b>A</b>n<b>I</b>on</span></a>
+  <span>© 2026 <a href="team.html">Team CompAnIon</a></span><span><a href="specs.html#credits">Credits and trademarks</a></span>
+</footer>
+
+<script>
+{
+  // Each timelapse has one frame per printed layer, so the slider counts layers.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const box of document.querySelectorAll('.tl')) {
+    const video = box.querySelector('video'), range = box.querySelector('input'), out = box.querySelector('output'), button = box.querySelector('button');
+    const layers = +range.max;
+    let wanted = !still, seen = false, loading = null, timer = 0;
+    const show = (n) => { range.value = n; range.style.setProperty('--p', (n - 1) / (layers - 1) * 100 + '%'); out.textContent = 'Layer ' + n + ' of ' + layers; range.setAttribute('aria-valuetext', out.textContent); };
+    const load = () => loading ||= fetch(video.dataset.src).then((r) => { if (!r.ok) throw r.status; return r.blob(); })
+      .then((b) => URL.createObjectURL(b.type ? b : new Blob([b], { type: 'video/mp4' })), () => video.dataset.src)
+      .then((url) => new Promise((ok) => { video.addEventListener('loadeddata', ok, { once: true }); video.src = url; video.load(); }));
+    const update = () => {
+      box.classList.toggle('playing', wanted && seen);
+      button.setAttribute('aria-label', (wanted && seen ? 'Pause ' : 'Play ') + box.dataset.name);
+      if (wanted && seen) load().then(() => { if (wanted && seen) video.play().catch(() => { wanted = false; update(); }); }); else video.pause();
+    };
+    const tick = () => { if (!video.paused) { show(Math.min(layers, 1 + Math.floor(video.currentTime / video.duration * layers))); requestAnimationFrame(tick); } };
+    video.addEventListener('play', tick);
+    video.addEventListener('ended', () => { show(layers); clearTimeout(timer); timer = setTimeout(() => { if (wanted && seen) { video.currentTime = 0; video.play().catch(() => {}); } }, 1600); });
+    button.addEventListener('click', () => { wanted = !(wanted && seen); seen = true; clearTimeout(timer); if (wanted && video.ended) video.currentTime = 0; update(); });
+    range.addEventListener('input', () => {
+      const n = +range.value; wanted = false; clearTimeout(timer); update(); show(n);
+      load().then(() => { video.currentTime = Math.min(video.duration - .001, (+range.value - .5) / layers * video.duration); });
+    });
+    show(layers);
+    new IntersectionObserver((es) => { seen = es[es.length - 1].intersectionRatio >= .5; if (!seen) clearTimeout(timer); if (wanted) update(); }, { threshold: [0, .5] }).observe(video);
+    button.setAttribute('aria-label', 'Play ' + box.dataset.name);
+  }
+}
+</script>
+</body>
+</html>

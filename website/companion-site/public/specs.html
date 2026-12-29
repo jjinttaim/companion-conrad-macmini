@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CompAnIon specs</title>
+<meta name="description" content="The hardware of CompAnIon, what each power can see and do, the tests, sources and credits.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='6' width='56' height='44' rx='12' fill='%232d2d2d'/%3E%3Ccircle cx='23' cy='26' r='5' fill='%232cff05'/%3E%3Ccircle cx='41' cy='26' r='5' fill='%23bf00ff'/%3E%3Crect x='24' y='36' width='16' height='5' rx='2.5' fill='%23f2f2f2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain and checkable. Every number from the home page lands here.
+   IDEA: the spec sheet that ships in the box, set like the device's own labels.
+   PICTURE: three branch columns with a coloured top rule, and result bars waiting for the test.
+   COLOUR and TYPE: Neon noir as on the home page; IBM Plex Sans.
+   LAYOUT: one band per topic, heading left and table right; stacks on a phone. */
+:root{color-scheme:dark;--bg:#000;--ink:#f2f2f2;--muted:#a6a6a6;--line:#4a4a4a;--raised:#2d2d2d;--exec:#2cff05;--audit:#bf00ff;--judge:#f2f2f2;--pad:max(5vw,20px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#000}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--ink)}a:hover{color:var(--exec)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.top{max-width:1240px;margin:0 auto;padding:18px var(--pad);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 32px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:20px;letter-spacing:-.01em;padding:4px 0}
+.brand b{color:var(--exec);font-weight:700}
+.top nav{display:flex;flex-wrap:wrap;gap:0 26px}
+.top nav a{color:var(--muted);text-decoration:none;font-size:15px;padding:10px 0}
+.top nav a:hover{color:var(--ink)}
+.top nav a.home{color:var(--ink);font-weight:600}
+.intro{max-width:1240px;margin:0 auto;padding:clamp(40px,6vw,72px) var(--pad) clamp(48px,7vw,88px)}
+.intro .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 72px;align-items:end}
+h1{margin:0;font-size:clamp(44px,5.6vw,84px);line-height:.95;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);font-size:19px;max-width:44ch}
+.lines{display:flex;flex-direction:column;gap:5px;margin-top:56px}
+.lines i{height:2px;background:var(--exec)}.lines i+i{background:var(--audit)}.lines i+i+i{background:var(--judge)}
+.band{border-top:1px solid var(--raised);padding:clamp(56px,7vw,88px) var(--pad)}
+.band .in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:17px minmax(0,1fr);column-gap:clamp(20px,4vw,56px)}
+.rail{display:flex;gap:5px}.rail i{width:2px;background:var(--raised)}
+[data-lit=all] .rail i:nth-child(1),[data-lit=exec] .rail i:nth-child(1){background:var(--exec)}
+[data-lit=all] .rail i:nth-child(2),[data-lit=audit] .rail i:nth-child(2){background:var(--audit)}
+[data-lit=all] .rail i:nth-child(3),[data-lit=judge] .rail i:nth-child(3){background:var(--judge)}
+.two{display:flex;flex-wrap:wrap;gap:32px 72px;align-items:flex-start}
+.lead{flex:1 1 300px;max-width:420px}
+.body{flex:2 1 560px}
+h2{margin:0;font-size:clamp(30px,3vw,44px);line-height:1.05;letter-spacing:-.025em;font-weight:700;text-wrap:balance}
+.lead p{margin:16px 0 0;color:var(--muted)}
+table{width:100%;border-collapse:collapse;border-bottom:1px solid var(--raised)}
+tr{border-top:1px solid var(--raised)}
+th{text-align:left;vertical-align:top;padding:18px 24px 18px 0;font-size:16px;font-weight:500;color:var(--muted);width:34%}
+td{padding:18px 0;font-size:17px;line-height:1.5}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:40px;margin-top:48px}
+.br{padding-top:20px;border-top:2px solid var(--exec)}.br.audit{border-color:var(--audit)}.br.judge{border-color:var(--judge)}
+.tag{display:flex;width:fit-content;font-size:13px;line-height:20px;color:var(--muted)}
+.tag b{padding:2px 8px;border-radius:2px;color:#000;letter-spacing:.02em}
+.tag span{padding:2px 8px;font-weight:500}
+.tag.exec b{background:var(--exec)}.tag.audit b{background:var(--audit)}.tag.judge b{background:var(--judge)}
+dl{margin:20px 0 0}
+dl div{padding:16px 0;border-top:1px solid var(--raised)}
+dt{font-size:14px;color:var(--muted)}
+dd{margin:6px 0 0;font-size:16px;line-height:1.5}
+.q{margin:0 0 12px;font-size:18px;font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:18px 0;border-top:1px solid var(--raised)}
+.bl{flex:1 1 220px;display:flex;flex-direction:column;gap:4px}
+.bl strong{font-size:17px}.bl span{font-size:14px;color:var(--muted)}
+.bt{flex:3 1 200px;display:flex;align-items:center;gap:16px;color:var(--muted);font-size:15px}
+.track{flex:1;height:20px;border-radius:2px;border:1px dashed var(--line)}
+.group{border-bottom:1px solid var(--raised);margin-bottom:40px}
+footer{border-top:1px solid var(--raised);padding:28px var(--pad);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;color:var(--muted);font-size:14px}
+footer a{color:inherit}
+.tag{font-size:14px}
+footer .brand{margin-right:auto;font-size:16px;color:var(--ink)}
+@media (max-width:600px){th{width:auto;display:block;padding:16px 0 4px}td{display:block;padding:0 0 16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect x="4" y="6" width="56" height="44" rx="12" fill="#2d2d2d"/><circle cx="23" cy="26" r="5" fill="#2cff05"/><circle cx="41" cy="26" r="5" fill="#bf00ff"/><rect x="24" y="36" width="16" height="5" rx="2.5" fill="#f2f2f2"/><rect x="26" y="53" width="12" height="5" rx="2.5" fill="#2d2d2d"/></svg><span>Comp<b>A</b>n<b>I</b>on</span></a>
+  <nav aria-label="On this page">
+    <a href="#inside">Inside the device</a>
+    <a href="#branches">Each branch</a>
+    <a href="#experiment">Experiment</a>
+    <a href="#sources">Sources</a>
+    <a href="#credits">Credits</a>
+    <a class="home" href="index.html">Back to home</a>
+  </nav>
+</header>
+<main>
+<section class="intro">
+  <div class="g">
+    <h1>The numbers, in one place.</h1>
+    <p>Parts, rules, test results and sources.</p>
+  </div>
+  <div class="lines" aria-hidden="true"><i></i><i></i><i></i></div>
+</section>
+<section class="band" id="inside" data-lit="none"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div class="two"><div class="lead"><h2>Inside the device</h2><p>The main computer thinks. The judge chip acts. They never share a network.</p></div><div class="body"><table aria-label="Hardware"><tbody><tr><th scope="row">Status</th><td>Case printed. Electronics not installed or tested yet.</td></tr>
+<tr><th scope="row">Main computer</th><td>Mac mini computer with the M4 chip</td></tr>
+<tr><th scope="row">Judge chip</th><td>ESP32-S3, designed to be locked with Secure Boot and flash encryption</td></tr>
+<tr><th scope="row">Link between them</th><td>USB serial only, no Wi-Fi</td></tr>
+<tr><th scope="row">Screen</th><td>5.5-inch AMOLED, 1920 × 1080, seen in a 45° half mirror</td></tr>
+<tr><th scope="row">Device Wi-Fi</th><td>2.4 GHz, one fixed channel, on its own GL.iNet GL-MT300N-V2 router with OpenWrt</td></tr>
+<tr><th scope="row">Main computer network</th><td>Wired to that router, with its own Wi-Fi off</td></tr>
+<tr><th scope="row">Radio measured</th><td>That one channel, team devices only (by MAC address)</td></tr>
+<tr><th scope="row">Can cut</th><td>Up to 8 low-voltage devices, each with its own limit. Cameras first.</td></tr>
+<tr><th scope="row">Only watches</th><td>Mains plugs and bulbs, and the kit’s own router</td></tr>
+<tr><th scope="row">Power control</th><td>4-channel relay on low-voltage DC lines, never on mains power</td></tr>
+<tr><th scope="row">Approval</th><td>A button on the judge box. Chip updates need USB and the button.</td></tr>
+<tr><th scope="row">Internet</th><td>Not needed to cut power. The central AI uses a cloud model to talk.</td></tr>
+<tr><th scope="row">Size, not final</th><td>AI core 170 × 140 × 163 mm<br>Judge box 160 × 100 × 55 mm</td></tr></tbody></table></div></div></div></section>
+<section class="band" id="branches" data-lit="all"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div>
+  <div class="lead" style="max-width:640px"><h2>What each branch sees and can do</h2><p>The rules behind the status screen.</p></div>
+  <div class="cols"><div class="br exec"><div class="tag exec"><b>Executive</b><span>Central AI</span></div><dl><div><dt>Sees</dt><dd>Device list, logins, traffic totals per device</dd></div><div><dt>Can</dt><dd>Notice trouble and propose a block</dd></div><div><dt>Cannot</dt><dd>Cut power or approve anything on its own</dd></div><div><dt>Rule</dt><dd>Every proposal goes to the auditor</dd></div></dl></div><div class="br audit"><div class="tag audit"><b>Audit</b><span>Number Auditor</span></div><dl><div><dt>Sees</dt><dd>12 numbers per device. No names, messages or web addresses.</dd></div><div><dt>Can</dt><dd>Flag a proposal or a device as unusual</dd></div><div><dt>Cannot</dt><dd>Read text</dd></div><div><dt>Rule</dt><dd>A small model (995 parameters, about 4 KB), plus a local AI that sees only fixed fields</dd></div></dl></div><div class="br judge"><div class="tag judge"><b>Judiciary</b><span>Judge Chip</span></div><dl><div><dt>Sees</dt><dd>Wi-Fi packets in the air, measured by the chip itself</dd></div><div><dt>Can</dt><dd>Cut one device’s power through the relay</dd></div><div><dt>Cannot</dt><dd>Switch a device back on. Only the button can.</dd></div><div><dt>Rule</dt><dd>Cut when a device stays over its limit too long without approval</dd></div></dl></div></div>
+</div></div></section>
+<section class="band" id="experiment" data-lit="audit"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div class="two"><div class="lead"><h2>Can the auditor be fooled?</h2><p>We hide commands in normal-looking traffic and test three auditors. Not run yet.</p></div><div class="body"><div class="group" role="group" aria-label="How often the auditor itself was fooled"><p class="q">How often a hidden command fooled the auditor</p><div class="bar"><div class="bl"><strong>Same language model</strong><span>Same AI as the main one</span></div><div class="bt"><div class="track"></div><span>Not measured yet</span></div></div><div class="bar"><div class="bl"><strong>A different company’s model</strong><span>A separate AI that still reads text</span></div><div class="bt"><div class="track"></div><span>Not measured yet</span></div></div><div class="bar"><div class="bl"><strong>Number auditor</strong><span>Reads numbers only, never text</span></div><div class="bt"><div class="track"></div><span>Not measured yet</span></div></div></div><table aria-label="Other measurements"><tbody><tr><th scope="row">Test set</th><td>100 attack scenarios, fixed before the test, never used for training</td></tr>
+<tr><th scope="row">Reaction time</th><td>From leak to power cut: not measured yet</td></tr>
+<tr><th scope="row">Decision time</th><td>Target under 5 seconds: not measured yet</td></tr>
+<tr><th scope="row">False cuts</th><td>Normal use cut by mistake: not measured yet</td></tr></tbody></table></div></div></div></section>
+<section class="band" id="record" data-lit="judge"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div class="two"><div class="lead"><h2>What the device keeps after a block</h2><p>The screen shows one word. The full record stays on the device.</p></div><div class="body"><table aria-label="Block record"><tbody><tr><th scope="row">Time</th><td>When the block started, to the second</td></tr>
+<tr><th scope="row">Device</th><td>Name and MAC address</td></tr>
+<tr><th scope="row">Measured traffic</th><td>What the judge chip heard, and the limit</td></tr>
+<tr><th scope="row">Each branch</th><td>What the AI proposed, the auditor flagged and the chip did</td></tr>
+<tr><th scope="row">Restore</th><td>When the button was pressed</td></tr></tbody></table></div></div></div></section>
+<section class="band" id="sources" data-lit="none"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div class="two"><div class="lead"><h2>Sources</h2><p>Earlier work we build on, and the AI tool we used.</p></div><div class="body"><table aria-label="Sources"><tbody><tr><th scope="row">Camera break-ins in Korea</th><td>The Register, <a href="https://www.theregister.com/2025/12/01/cybercrime_arrests_roundup/" target="_blank" rel="noopener">“Four arrested in South Korea over massive IP camera snooping spree”</a>, 1 December 2025</td></tr>
+<tr><th scope="row">Attacks seen in traffic numbers</th><td>Y. Meidan et al., <a href="https://arxiv.org/abs/1805.03409" target="_blank" rel="noopener">“N-BaIoT: Network-based Detection of IoT Botnet Attacks Using Deep Autoencoders”</a>, IEEE Pervasive Computing 17(3), 2018</td></tr>
+<tr><th scope="row">Small models for odd traffic</th><td>Y. Mirsky, T. Doitshman, Y. Elovici and A. Shabtai, <a href="https://arxiv.org/abs/1802.09089" target="_blank" rel="noopener">“Kitsune: An Ensemble of Autoencoders for Online Network Intrusion Detection”</a>, NDSS 2018</td></tr>
+<tr><th scope="row">Watching devices over the air</th><td>W. Zhang et al., <a href="https://cispa.de/en/research/publications/70467-homonit-monitoring-smart-home-apps-from-encrypted-traffic" target="_blank" rel="noopener">“HoMonit: Monitoring Smart Home Apps from Encrypted Traffic”</a>, ACM CCS 2018. It alerts. It does not cut power.</td></tr>
+<tr><th scope="row">AI tool</th><td>Anthropic, <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a>, 2026. It helped write the device code, the 3D model and this website. The team chose the design.</td></tr></tbody></table></div></div></div></section>
+<section class="band" id="credits" data-lit="none"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div class="two"><div class="lead"><h2>Credits and trademarks</h2></div><div class="body"><table aria-label="Credits and trademarks"><tbody><tr><th scope="row">Trademarks</th><td>Apple, the Apple logo, Mac, Mac mini, iPhone and App Store are trademarks of Apple Inc., registered in the U.S. and other countries and regions. Wi-Fi is a trademark of Wi-Fi Alliance. All other names belong to their owners.</td></tr>
+<tr><th scope="row">Independent project</th><td>None of these companies sponsors, endorses or is connected with CompAnIon.</td></tr>
+<tr><th scope="row">Open source</th><td>three.js (MIT License)<br>IBM Plex Sans (SIL Open Font License)</td></tr>
+<tr><th scope="row">Photos and videos</th><td>Team CompAnIon</td></tr>
+<tr><th scope="row">App screens</th><td>Our own app, with simulated data</td></tr>
+<tr><th scope="row">3D model</th><td>Our own drawing. The computer inside is a plain stand-in block.</td></tr></tbody></table></div></div></div></section>
+</main>
+<footer>
+  <a class="brand" href="index.html"><svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect x="4" y="6" width="56" height="44" rx="12" fill="#2d2d2d"/><circle cx="23" cy="26" r="5" fill="#2cff05"/><circle cx="41" cy="26" r="5" fill="#bf00ff"/><rect x="24" y="36" width="16" height="5" rx="2.5" fill="#f2f2f2"/><rect x="26" y="53" width="12" height="5" rx="2.5" fill="#2d2d2d"/></svg><span>Comp<b>A</b>n<b>I</b>on</span></a>
+  <span>© 2026 <a href="team.html">Team CompAnIon</a></span><span><a href="specs.html#credits">Credits and trademarks</a></span>
+</footer>
+</body>
+</html>

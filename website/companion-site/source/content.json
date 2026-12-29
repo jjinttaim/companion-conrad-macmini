@@ -1,0 +1,105 @@
+{
+  "film_url": "",
+  "captions_url": "",
+  "form_url": "",
+  "app_url": "https://apps.apple.com/app/id6848419269",
+  "mac_url": "https://github.com/jjinttaim/companion-conrad-macmini/raw/main/build/companion-code-2026-12-11-macapp/macapp/dist/CompAnIon.dmg",
+  "mac_notarized": true,
+  "story": "",
+  "story_long": "",
+  "team": [
+    {
+      "id": "central-ai",
+      "power": "exec",
+      "name": "",
+      "about": "",
+      "photo": "",
+      "work": "Central AI and apps",
+      "detail": "It talks with you and runs the lights.",
+      "made": "",
+      "why": ""
+    },
+    {
+      "id": "judge-chip",
+      "power": "judge",
+      "name": "",
+      "about": "",
+      "photo": "",
+      "work": "Judge chip, relays and case",
+      "detail": "The chip, its switches and the printed case.",
+      "made": "",
+      "why": ""
+    },
+    {
+      "id": "number-auditor",
+      "power": "audit",
+      "name": "",
+      "about": "",
+      "photo": "",
+      "work": "Number auditor and tests",
+      "detail": "It watches numbers and never reads words.",
+      "made": "",
+      "why": ""
+    },
+    {
+      "id": "film-and-business",
+      "power": "all",
+      "name": "",
+      "about": "",
+      "photo": "",
+      "work": "Film, website and business",
+      "detail": "The film, this website and the plan for selling it.",
+      "made": "",
+      "why": ""
+    }
+  ],
+  "coach": {
+    "id": "coach",
+    "name": "",
+    "work": "",
+    "why": ""
+  },
+  "steps": [
+    [
+      "October 2026",
+      "Entered the Conrad Challenge",
+      "Lean Canvas, Cyber-Technology and Security"
+    ],
+    [
+      "6 December",
+      "Picked the problem and split the power",
+      "Hacked home cameras, and three powers"
+    ],
+    [
+      "8 December",
+      "First full version of the code",
+      "Tested against simulated devices"
+    ],
+    [
+      "12 December",
+      "Apps for Mac and iPhone",
+      "Talk to Ion, switch a lamp, read every cut"
+    ],
+    [
+      "12 and 13 December",
+      "First case printed",
+      "Seven prints.",
+      "prototype.html",
+      "See the prototype"
+    ],
+    [
+      "17 December",
+      "App for iPhone sent to the App Store",
+      "Now free to download.",
+      "https://apps.apple.com/app/id6848419269",
+      "Open it in the App Store"
+    ]
+  ],
+  "next": [
+    "Put the electronics in",
+    "Cut the power of a real camera",
+    "Film it"
+  ],
+  "mission": "Keep the people who live in a home in charge of everything connected inside it.",
+  "vision": "A home where AI can help with everything and take over nothing."
+}

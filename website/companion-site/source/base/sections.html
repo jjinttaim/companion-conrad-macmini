@@ -1,0 +1,444 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plan mock-up</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+/* VOICE: a calm product launch. Few words, one idea per screen, no numbers on this page.
+   IDEA: a studio product film you scroll. The device tells the story with its own lights, face and button.
+   PICTURE: the 3D CompAnIon on its demo plate, pinned, with the home's devices hanging off it on thin Wi-Fi arcs.
+   COLOUR and TYPE: Neon noir. Black ground, white ink, green, purple and white for the three branches, red only for blocked. IBM Plex Sans.
+   LAYOUT: copy on the left with three branch rails, model on the right; on a phone the model sits on top and the copy scrolls under it.
+   Copy and camera follow one story clock that slows at each scene and speeds up between scenes, so nothing stops dead. */
+:root{color-scheme:dark;--bg:#000;--ink:#f2f2f2;--muted:#a6a6a6;--line:#4a4a4a;--raised:#2d2d2d;--exec:#2cff05;--audit:#bf00ff;--judge:#f2f2f2;--block:#ff4d4d;--pad:max(5vw,20px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#000}
+html.js-story{scroll-snap-type:y proximity}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--ink)}
+a:hover{color:var(--exec)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.skip{position:absolute;left:12px;top:-80px;z-index:20;background:var(--ink);color:#000;padding:10px 14px;border-radius:2px;font-weight:600}
+.skip:focus{top:12px}
+
+.top{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 32px;padding:18px var(--pad)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:20px;letter-spacing:-.01em;padding:4px 0}
+.brand b{color:var(--exec);font-weight:700}
+.top nav{display:flex;flex-wrap:wrap;gap:0 26px}
+.top nav a{color:var(--muted);text-decoration:none;font-size:15px;padding:10px 0}
+.top nav a:hover{color:var(--ink)}
+
+.story{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;overflow:clip;z-index:0;background:#000}
+.stage>canvas,.stage>svg,.stage>.layer,.stage>.poster{position:absolute;inset:0;width:100%;height:100%}
+.stage>canvas{opacity:0;transition:opacity .9s ease;touch-action:pan-y}
+.stage.ready>canvas{opacity:1}
+.layer,#net{pointer-events:none}
+#net{overflow:visible}
+#net .w{fill:none;stroke:var(--line);stroke-width:1.5;stroke-linecap:round}
+#net .w.watch{stroke-dasharray:2 6}
+#net .w.hot{stroke:var(--ink);stroke-width:2}
+#net .w.dead{stroke:var(--raised)}
+#net .slash{fill:none;stroke:var(--block);stroke-width:3;stroke-linecap:round}
+#net .g{fill:var(--exec)}
+#net .wd{fill:var(--ink)}
+.node{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#000;border:1.5px solid var(--line);display:grid;place-items:center;opacity:0;will-change:transform,opacity}
+.node svg{width:21px;height:21px;fill:none;stroke:var(--muted);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.node.hot{border-color:var(--ink)}
+.node.hot svg{stroke:var(--ink)}
+.node.dead{border-color:var(--raised)}
+.node.dead svg{stroke:var(--line)}
+.phrase{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;font-size:18px;color:var(--muted);transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
+.phrase span{display:inline-block}
+.phrase .sq{color:transparent;background:var(--audit);width:.5em;height:.5em;margin:0 .07em;border-radius:1px}
+.loader{position:absolute;right:var(--pad);bottom:32px;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:14px;transition:opacity .5s ease}
+.loader .bar{width:140px;height:2px;background:var(--raised)}
+.loader i{display:block;height:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(0)}
+.ready .loader{opacity:0}
+.poster{display:none;object-fit:cover;object-position:70% 50%}
+.no-gl .poster{display:block}
+.no-gl .loader,.no-gl .stage>canvas{display:none}
+
+.beats{position:relative;z-index:2;margin-top:-100vh;margin-top:-100svh;pointer-events:none}
+/* without the script the beats simply stack over the stage */
+.beat{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:72px var(--pad)}
+.copy{pointer-events:auto;width:min(31rem,38vw);display:grid;grid-template-columns:17px minmax(0,1fr);column-gap:clamp(20px,2.6vw,40px)}
+/* with it, the copy rides on one pinned layer and the script moves it on the story clock (slow at a scene, quicker between) */
+.js-story .beats{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;overflow:clip}
+.js-story .beat{display:block;min-height:0;padding:0}
+.js-story .copy{position:absolute;left:var(--pad);top:0;will-change:transform}
+.snap{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;pointer-events:none;visibility:hidden}
+.rail{display:flex;gap:5px}
+.rail i{width:2px;background:var(--raised)}
+[data-lit=all] .rail i:nth-child(1),[data-lit=exec] .rail i:nth-child(1){background:var(--exec)}
+[data-lit=all] .rail i:nth-child(2),[data-lit=audit] .rail i:nth-child(2){background:var(--audit)}
+[data-lit=all] .rail i:nth-child(3),[data-lit=judge] .rail i:nth-child(3){background:var(--judge)}
+h1,h2{margin:0;font-weight:700;text-wrap:balance}
+.copy h1{font-size:clamp(44px,5.2vw,82px);line-height:.97;letter-spacing:-.035em}
+.copy h2{font-size:clamp(32px,3.2vw,50px);line-height:1.05;letter-spacing:-.027em}
+.copy p{margin:20px 0 0;color:var(--muted);font-size:18px;max-width:38ch}
+.tag{display:flex;width:fit-content;font-size:13px;line-height:20px;color:var(--muted);margin-bottom:20px}
+.tag b{padding:2px 8px;border-radius:2px;color:#000;letter-spacing:.02em}
+.tag span{padding:2px 8px;font-weight:500}
+.tag.exec b{background:var(--exec)}
+.tag.audit b{background:var(--audit)}
+.tag.judge b{background:var(--judge)}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin-top:34px}
+.btn{display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:6px;background:var(--exec);color:#000;font-weight:600;font-size:16px;text-decoration:none}
+.btn:hover{color:#000;box-shadow:inset 0 0 0 2px #000}
+.more{font-weight:600;font-size:16px;text-underline-offset:6px;padding:12px 0}
+.press{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:30px}
+.approve{display:inline-flex;align-items:center;gap:16px;background:none;border:0;padding:6px 8px 6px 0;color:var(--ink);font:600 16px/1.2 "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}
+.approve .cap{width:52px;height:52px;flex:none;border-radius:50%;background:var(--judge);box-shadow:inset 0 -5px 0 #bdbdbd,0 0 0 6px var(--raised);transition:transform .12s ease,box-shadow .12s ease}
+.approve:hover .cap{box-shadow:inset 0 -5px 0 #bdbdbd,0 0 0 6px var(--line)}
+.approve:active .cap{transform:translateY(2px);box-shadow:inset 0 -2px 0 #bdbdbd,0 0 0 6px var(--line)}
+.approve:disabled{cursor:default;color:var(--muted)}
+.approve:disabled .cap{background:var(--raised);box-shadow:inset 0 -5px 0 #1c1c1c,0 0 0 6px var(--raised)}
+.live{margin:0;color:var(--muted);font-size:15px;min-height:1.5em}
+
+.band{border-top:1px solid var(--raised);padding:clamp(64px,9vw,120px) var(--pad)}
+.wrap{max-width:1240px;margin:0 auto}
+.band h2{font-size:clamp(32px,3.6vw,52px);line-height:1.05;letter-spacing:-.027em}
+.film{margin-top:32px;position:relative;aspect-ratio:16/9;background:var(--raised);border-radius:6px;display:grid;place-items:center;overflow:hidden}
+.play{width:88px;height:88px;border-radius:50%;border:0;background:var(--exec);display:grid;place-items:center;cursor:pointer}
+.play svg{width:34px;height:34px}
+.film small{position:absolute;left:24px;bottom:18px;font-size:15px;color:var(--muted)}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:40px 56px;align-items:start}
+.team p{margin:16px 0 0;color:var(--muted);font-size:18px}
+.specs{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:28px;border:1px solid var(--line);border-radius:6px;text-decoration:none}
+.specs:hover{border-color:var(--muted);color:var(--ink)}
+.specs strong{display:block;font-size:24px;letter-spacing:-.01em}
+.specs span{color:var(--muted);font-size:16px}
+.specs svg{flex:none;width:28px;height:28px;fill:none;stroke:var(--exec);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+footer{border-top:1px solid var(--raised);padding:28px var(--pad);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;color:var(--muted);font-size:14px}
+footer .brand{font-size:16px;color:var(--ink)}
+
+/* ---------- hero version: the opening ---------- */
+/* The black card is up from the first paint and fades by itself after a few seconds if the script never runs.
+   The script takes it over (.js), lets the logo finish powering on, and lifts it once the 3D model is ready. */
+.boot{position:fixed;inset:0;z-index:40;background:#000;display:grid;place-items:center;pointer-events:none;animation:boot-out .7s cubic-bezier(.6,0,.2,1) 2.9s forwards}
+.boot.js{animation:none;transition:opacity .85s cubic-bezier(.6,0,.2,1),visibility 0s linear .85s}
+.boot.out{opacity:0;visibility:hidden}
+.boot-in{display:grid;justify-items:center;text-align:center}
+.boot-mark{width:clamp(72px,7.5vw,100px);height:auto}
+.boot-mark .e1,.boot-mark .e2,.boot-mark .m{fill:#4a4a4a}
+/* each power catches like a tube lamp: on, off, on, off, on */
+.boot-mark .e1{animation:ig-e .44s steps(1,end) .25s forwards}
+.boot-mark .e2{animation:ig-a .44s steps(1,end) .47s forwards}
+.boot-mark .m{animation:ig-j .44s steps(1,end) .69s forwards}
+@keyframes ig-e{0%{fill:#2cff05}14%{fill:#4a4a4a}28%{fill:#2cff05}40%{fill:#4a4a4a}52%,100%{fill:#2cff05}}
+@keyframes ig-a{0%{fill:#bf00ff}14%{fill:#4a4a4a}28%{fill:#bf00ff}40%{fill:#4a4a4a}52%,100%{fill:#bf00ff}}
+@keyframes ig-j{0%{fill:#f2f2f2}14%{fill:#4a4a4a}28%{fill:#f2f2f2}40%{fill:#4a4a4a}52%,100%{fill:#f2f2f2}}
+.boot-word{margin-top:26px;font-weight:700;font-size:clamp(28px,2.8vw,40px);line-height:1;letter-spacing:.34em;padding-left:.34em;opacity:0;animation:word-in 1.15s cubic-bezier(.2,.7,.1,1) .78s forwards}
+.boot-word b{color:var(--exec);font-weight:700}
+@keyframes word-in{to{opacity:1;letter-spacing:-.01em;padding-left:0}}
+.boot-sub{margin-top:14px;color:var(--muted);font-size:15px;opacity:0;animation:fade-in .7s ease 1.15s forwards}
+.boot-bar{margin-top:34px;width:120px;height:2px;background:var(--raised)}
+.boot-bar i{display:block;height:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);transition:transform .2s linear}
+@keyframes fade-in{to{opacity:1}}
+@keyframes boot-out{to{opacity:0;visibility:hidden}}
+/* the headline rises word by word out of its own line, the rails fill from the top, then the rest */
+[data-k=hero] h1 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.09em;margin-bottom:-.09em}
+[data-k=hero] h1 .w>span{display:inline-block}
+.intro .top{opacity:0}
+.intro [data-k=hero] .copy>.rail i{transform:scaleY(0);transform-origin:50% 0}
+.intro [data-k=hero] h1 .w>span{transform:translateY(112%)}
+.intro [data-k=hero] .hero-b>p,.intro [data-k=hero] .cta{opacity:0;transform:translateY(16px)}
+.intro.go .top{opacity:1;transition:opacity 1s ease 1.3s}
+.intro.go [data-k=hero] .copy>.rail i{transform:none;transition:transform 1s cubic-bezier(.7,0,.2,1)}
+.intro.go [data-k=hero] .copy>.rail i:nth-child(2){transition-delay:.12s}
+.intro.go [data-k=hero] .copy>.rail i:nth-child(3){transition-delay:.24s}
+.intro.go [data-k=hero] h1 .w>span{transform:none;transition:transform 1s cubic-bezier(.16,1,.3,1);transition-delay:calc(.18s + var(--i) * .065s)}
+.intro.go [data-k=hero] .hero-b>p{opacity:1;transform:none;transition:opacity .8s ease .8s,transform 1s cubic-bezier(.16,1,.3,1) .8s}
+.intro.go [data-k=hero] .cta{opacity:1;transform:none;transition:opacity .8s ease 1s,transform 1s cubic-bezier(.16,1,.3,1) 1s}
+
+/* ---------- hero version: point at a part, open it up ---------- */
+.tip{position:absolute;left:0;top:0;padding:9px 12px 10px;background:#000;border:1px solid var(--line);border-radius:2px;white-space:nowrap;opacity:0;transition:opacity .15s ease;will-change:transform,opacity}
+.tip.on{opacity:1}
+.tip b{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;line-height:20px}
+.tip .c,.cells{display:flex;gap:2px}
+.tip .c i{width:8px;height:8px;border-radius:1px;background:var(--raised)}
+.tip .c i.exec{background:var(--exec)}
+.tip .c i.audit{background:var(--audit)}
+.tip .c i.judge{background:var(--judge)}
+.tip .c i.n{background:none;box-shadow:inset 0 0 0 1.5px var(--muted)}
+.tip small{display:block;color:var(--muted);font-size:13px;line-height:18px;margin-top:3px}
+.tip em{display:block;font-style:normal;font-size:12px;line-height:16px;margin-top:7px;color:var(--ink);letter-spacing:.02em}
+.co{position:absolute;left:0;top:0;margin:-12px 0 0 -12px;pointer-events:auto;cursor:pointer;opacity:0;visibility:hidden;will-change:transform,opacity}
+.inside .n,.co{width:24px;height:24px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:2px;font:600 13px/1 "IBM Plex Sans",system-ui,sans-serif;color:var(--ink);background:#000;transition:background-color .2s,border-color .2s,color .2s}
+.co{border-color:var(--ink)}
+.inside li.on .n,.co.on{background:var(--ink);border-color:var(--ink);color:#000}
+#net .lead{fill:none;stroke:var(--muted);stroke-width:1}
+#net .lead.on{stroke:var(--ink)}
+#net .anc{fill:var(--ink)}
+#net .brk{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:square}
+.explore{position:absolute;z-index:4;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 6px;background:none;border:0;border-radius:2px;color:var(--ink);font:600 15px/1.25 "IBM Plex Sans",system-ui,sans-serif;text-align:left;white-space:nowrap;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s linear .4s}
+.explore.show{opacity:1;visibility:visible;transition:opacity .7s ease}
+.explore .ico{flex:none;width:30px;height:30px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:2px;transition:background-color .15s,color .15s}
+.explore .ico svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.explore:hover .ico{background:var(--ink);color:#000}
+.explore .ex-t{display:block}
+.explore small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+.explore .coarse{display:none}
+@media (hover:none),(pointer:coarse){.explore .fine{display:none}.explore .coarse{display:inline}}
+/* the part panel takes the first scene's place, with its own rails lit for the powers the part holds */
+.copy>.rail,.copy>.hero-b{transition:opacity .5s ease .1s,visibility 0s linear 0s}
+.copy.detail>.rail,.copy.detail>.hero-b{opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
+.part{position:absolute;left:0;top:50%;width:100%;transform:translateY(-50%);display:grid;grid-template-columns:17px minmax(0,1fr);column-gap:clamp(20px,2.6vw,40px);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
+.part.open{opacity:1;visibility:visible;transition:opacity .5s ease .18s,visibility 0s}
+.part-b{transition:opacity .17s ease}
+.part.swap .part-b{opacity:0}
+.part .rail i:nth-child(n){background:var(--raised);transition:background-color .35s ease}
+.part[data-pw~=exec] .rail i:nth-child(1){background:var(--exec)}
+.part[data-pw~=audit] .rail i:nth-child(2){background:var(--audit)}
+.part[data-pw~=judge] .rail i:nth-child(3){background:var(--judge)}
+.part .tag{margin-bottom:18px}
+.tag b+b{margin-left:2px}
+.tag b.exec{background:var(--exec)}
+.tag b.audit{background:var(--audit)}
+.tag b.judge{background:var(--judge)}
+.tag b.n{background:var(--raised);color:var(--ink)}
+.part h2{font-size:clamp(30px,2.9vw,46px);line-height:1.05;letter-spacing:-.027em;outline:none}
+.part p{margin:16px 0 0;color:var(--muted);font-size:17px;max-width:40ch}
+.inside-h{margin:26px 0 8px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.inside{list-style:none;margin:0;padding:0;border-top:1px solid var(--raised)}
+.inside li{border-bottom:1px solid var(--raised)}
+.inside .it{display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;width:100%;padding:11px 0;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:default}
+.inside .tx b{display:block;font-weight:600;font-size:16px;line-height:24px}
+.inside .d{display:block;color:var(--muted);font-size:15px;line-height:1.45;margin-top:1px}
+.pnav{display:flex;align-items:center;gap:8px;margin-top:22px}
+.pbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 11px;border:1px solid var(--line);border-radius:2px;background:#000;color:var(--ink);font:600 15px/1 "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.pbtn:hover{border-color:var(--ink)}
+.pbtn .nl{color:var(--muted);font-weight:500}
+/* a narrow panel: drop the word Next first, then shorten the part's name, never let the text run under the arrow */
+.part-b{container-type:inline-size}
+.pbtn.next{flex:0 1 auto;min-width:0;max-width:100%}
+.pbtn .nl,.pbtn svg,#part-prev,.pclose{flex:none}
+.pbtn .nn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:430px){.pbtn .nl{display:none}}
+.pbtn svg,.pclose svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pclose{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 2px;background:none;border:0;color:var(--muted);font:500 15px/1 "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}
+.pclose:hover{color:var(--ink)}
+
+/* POWER MAP: one scene that shows the three powers side by side (what each sees, can and can't do) and the only
+   messages the AIs can send the judge chip. It replaces the 3D picture for one scene (the stage goes black under
+   it) and draws itself on the story clock. Columns echo the three rail lines. */
+.pm{background:#000;opacity:0;visibility:hidden}
+.pm-box{position:absolute;top:50%;left:calc(var(--pad) + min(31rem,38vw) + clamp(28px,4vw,72px));right:var(--pad);max-width:860px;margin:0 auto;transform:translateY(-50%);transform-origin:50% 50%}
+.pm-grid{display:grid;grid-template-columns:84px repeat(3,minmax(0,1fr));column-gap:8px}
+.pm-lab{align-self:start;padding:16px 10px 0 0;font-size:12px;line-height:18px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pm-head,.pm-cell{border-left:2px solid var(--line);padding:14px 14px 14px 16px}
+.pm-head{padding-bottom:16px}
+.pm-cell{display:flex;align-items:flex-start;gap:10px;min-height:68px;font-size:15px;line-height:1.35;color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.pm-cell svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.pm-cell.no{color:var(--muted)}
+.pm .exec{border-left-color:var(--exec);background:rgba(44,255,5,.07)}
+.pm .audit{border-left-color:var(--audit);background:rgba(191,0,255,.11)}
+.pm .judge{border-left-color:var(--judge);background:rgba(242,242,242,.065)}
+.pm-cell.exec svg{stroke:var(--exec)}
+.pm-cell.audit svg{stroke:var(--audit)}
+.pm-cell.judge svg{stroke:var(--judge)}
+.pm-cell.no svg{stroke:var(--muted)}
+.pm-head .tag{flex-direction:column;align-items:flex-start;gap:6px;margin:0;background:none}
+.pm-head .tag span{padding:0}
+.pm-wires{position:relative;height:178px;margin-top:22px;border-top:1px solid var(--raised)}
+.pm-wires svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.pm-w{fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.pm-w.ai{stroke:var(--muted)}
+.pm-w.ai,.pm-w.you{stroke-dasharray:1 1;stroke-dashoffset:1}
+.pm-w.not{stroke:var(--muted);stroke-dasharray:2 6;opacity:.75}
+.pm-w.you{stroke:var(--ink);stroke-width:2}
+.pm-slash{fill:none;stroke:var(--block);stroke-width:3;stroke-linecap:round}
+.pm-cap{position:absolute;left:0;top:12px;padding:0}
+.pm-src{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;transform:translateY(-50%);font-size:14px;font-weight:600;white-space:nowrap}
+.pm-src i{display:block;width:9px;height:9px;border-radius:1px}
+.pm-src .e{background:var(--exec)}
+.pm-src .a{background:var(--audit)}
+.pm-src .y{width:14px;height:14px;border-radius:50%;background:var(--judge);box-shadow:0 0 0 3px var(--raised)}
+.pm-msg{position:absolute;left:0;top:0;padding:1px 8px;border:1px solid var(--line);border-radius:2px;background:#000;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap;opacity:0}
+.pm-msg.not{color:var(--muted);border-style:dashed}
+.pm-msg.you{background:var(--judge);border-color:var(--judge);color:#000}
+.pm-note{position:absolute;left:0;top:0;font-size:13px;line-height:20px;color:var(--muted);white-space:nowrap;opacity:0}
+/* narrow (phones, small windows): the script adds .compact when the map is 560px wide or less */
+.pm.compact .pm-grid{grid-template-columns:13px repeat(3,minmax(0,1fr));column-gap:5px}
+.pm.compact .pm-grid>.pm-lab{writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);align-self:center;justify-self:center;padding:0;font-size:10px;line-height:13px;letter-spacing:.1em}
+.pm.compact .pm-head,.pm.compact .pm-cell{padding:7px 6px 8px 8px}
+.pm.compact .pm-head .tag{font-size:11.5px;line-height:16px;gap:3px}
+.pm.compact .pm-head .tag b{padding:1px 6px}
+.pm.compact .pm-cell{flex-direction:column;gap:4px;min-height:0;font-size:12.5px;line-height:1.28}
+.pm.compact .pm-cell svg{width:15px;height:15px}
+.pm.compact .pm-wires{height:128px;margin-top:10px}
+.pm.compact .pm-cap{top:6px;font-size:10.5px;line-height:13px}
+.pm.compact .pm-src{font-size:12px;gap:5px}
+.pm.compact .pm-src .the{display:none}
+.pm.compact .pm-src i{width:7px;height:7px}
+.pm.compact .pm-src .y{width:11px;height:11px;box-shadow:0 0 0 2px var(--raised)}
+.pm.compact .pm-msg{font-size:11.5px;line-height:17px;padding:0 6px}
+.pm.compact .pm-note{font-size:11.5px;line-height:17px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* a short desktop window: the panel tightens and shows only the chosen item's line, so it stays clear of the top bar */
+@media (min-width:761px) and (min-aspect-ratio:4/5) and (max-height:880px){
+  .part .tag{margin-bottom:12px}
+  .part h2{font-size:clamp(26px,2.5vw,38px)}
+  .part p{font-size:16px;line-height:1.45;margin-top:10px}
+  .inside-h{margin:16px 0 4px}
+  .inside .it{padding:8px 0}
+  .inside li:not(.on) .d{display:none}
+  .pnav{margin-top:14px}
+}
+@media (max-width:760px),(max-aspect-ratio:4/5){
+  :root{--stage:min(56svh,calc(100svh - 330px))}
+  .stage{height:56vh;height:var(--stage);z-index:3}
+  .beats{margin-top:0}
+  .beat{min-height:72vh;min-height:72svh;align-items:flex-start;padding:16px var(--pad) 0}
+  .copy{width:100%;column-gap:20px}
+  .js-story .beats{margin-top:-56vh;margin-top:calc(0px - var(--stage))}
+  .js-story .copy{right:var(--pad);width:auto}
+  .copy h1{font-size:clamp(36px,9.6vw,56px)}
+  .copy h2{font-size:clamp(27px,7vw,40px)}
+  .copy p{font-size:17px;margin-top:14px}
+  .top{padding-top:10px;padding-bottom:10px}
+  .top nav{display:none}
+  .node{width:32px;height:32px;margin:-16px 0 0 -16px}
+  .node svg{width:16px;height:16px}
+  .phrase{font-size:13px}
+  .loader{left:var(--pad);right:auto;bottom:18px}
+  .pm-box{left:var(--pad);right:var(--pad);max-width:none;margin:0}
+  .explore{left:calc(var(--pad) - 6px);bottom:6px}
+  .boot-word{font-size:30px}
+  /* on a phone the panel gets the space under the stage; a long one scrolls inside itself and keeps its buttons in view */
+  .part{top:0;transform:none;column-gap:20px;max-height:calc(100svh - var(--stage) - 22px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  .part::-webkit-scrollbar{display:none}
+  .part .tag{margin-bottom:10px}
+  .part h2{font-size:clamp(25px,6.6vw,34px)}
+  .part p{font-size:15px;line-height:1.45;margin-top:8px}
+  .inside-h{display:none}
+  .inside{margin-top:12px}
+  .inside .it{padding:6px 0;gap:12px}
+  .inside .tx b{font-size:15px}
+  .inside li:not(.on) .d{display:none}
+  .inside .d{font-size:14px}
+  .pnav{position:sticky;bottom:0;margin-top:4px;padding:8px 0 4px;background:#000}
+  .pbtn,.pclose{height:36px}
+  .pbtn .nl{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html.js-story{scroll-snap-type:none}
+  .stage>canvas,.loader{transition:none}
+  .boot{display:none}
+  .part,.part.open,.part-b,.copy>.rail,.copy>.hero-b,.copy.detail>.rail,.copy.detail>.hero-b,.tip,.explore,.explore.show{transition:none}
+}
+
+/* ---------- new bands (plan) ---------- */
+.lead2{margin:18px 0 0;color:var(--muted);font-size:18px;max-width:60ch}
+.film.on{background:#000 url(still_turn.jpg) 50% 50%/cover;place-items:end start;padding:36px}
+.film.on .go{display:flex;align-items:center;gap:22px;position:relative;z-index:1}
+.film.on .go span{font-size:24px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.film.on::after{content:"";position:absolute;inset:0;border:1px solid var(--line);border-radius:6px;pointer-events:none}
+.under{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:18px;font-size:16px;color:var(--muted)}
+/* working today */
+.today{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 72px;align-items:center}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.phones figure{margin:0}
+.phones .ph{height:408px;overflow:hidden;border:1px solid var(--line);border-radius:12px}
+.phones img{display:block;width:100%}
+.phones figcaption{margin-top:12px;font-size:15px;line-height:1.4;color:var(--muted)}
+.state{margin:34px 0 0;border-top:1px solid var(--line)}
+.state div{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--raised)}
+.state dt{font-weight:600}
+.state dd{margin:0;color:var(--muted)}
+/* why */
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 72px}
+.why h3,.for h3{margin:0 0 12px;font-size:16px;font-weight:600;color:var(--muted)}
+.why .big{margin:0;font-size:clamp(26px,2.6vw,38px);line-height:1.16;letter-spacing:-.02em;font-weight:600;text-wrap:balance}
+.vals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:64px;border-top:1px solid var(--line)}
+.vals>div{padding:26px 32px 0 0}
+.vals>div+div{padding-left:32px;border-left:1px solid var(--raised)}
+.vals h4{margin:0;font-size:24px;line-height:1.2;letter-spacing:-.01em}
+.vals p{margin:10px 0 0;color:var(--muted)}
+/* team */
+.story2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 72px;align-items:start}
+.ppl{border-top:1px solid var(--line)}
+.ppl>div{display:grid;grid-template-columns:7.5em 8em minmax(0,1fr);gap:20px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--raised)}
+.ppl .tag{margin:0}
+.ppl strong{font-size:19px}
+.ppl span.w{color:var(--muted)}
+.tag.all b{background:var(--raised);color:var(--ink)}
+.blank{outline:1.5px dashed var(--line);outline-offset:3px;color:var(--ink)}
+/* for + sign-up */
+.for{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:44px;border-top:1px solid var(--line)}
+.for>div{padding:24px 32px 0 0}
+.for>div+div{padding-left:32px;border-left:1px solid var(--raised)}
+.for strong{display:block;font-size:24px;line-height:1.2;letter-spacing:-.01em}
+.for p{margin:10px 0 0;color:var(--muted)}
+.ask{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:52px}
+.ask .btn{height:56px;font-size:18px;padding:0 26px}
+.ask span{color:var(--muted)}
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:56px}
+@media(max-width:760px){
+ .today,.why,.story2,.vals,.for,.links{grid-template-columns:minmax(0,1fr)}
+ .phones{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px}
+ .phones figure{flex:0 0 72%;scroll-snap-align:start}
+ .vals,.for{border-top:0;margin-top:40px}
+ .vals>div,.vals>div+div,.for>div,.for>div+div{padding:20px 0;border-left:0;border-top:1px solid var(--raised)}
+ .ppl>div{grid-template-columns:7.5em minmax(0,1fr)}
+ .ppl span.w{grid-column:1/-1}
+ .state div{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+</style></head><body><main>
+<section class="band" id="film" style="border-top:0"><div class="wrap">
+  <h2>Watch the film</h2>
+  <div class="film on"><div class="go"><button class="play" type="button" aria-label="Play the film"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#000"/></svg></button><span>A camera is hacked.<br>Watch who stops it.</span></div></div>
+  <div class="under"><a href="#">Watch on YouTube</a><a href="#">Read the captions</a></div>
+</div></section>
+
+<section class="band" id="today"><div class="wrap today">
+  <div><h2>The software already runs.</h2>
+  <p class="lead2">You can talk to Ion, switch a lamp, and see every cut and the reason for it.</p>
+  <dl class="state">
+    <div><dt>Running</dt><dd>iPhone app, Mac app, and the software for all three powers</dd></div>
+    <div><dt>Simulated</dt><dd>The judge chip and the devices in these screens</dd></div>
+    <div><dt>Next</dt><dd>Cutting the power of a real camera</dd></div>
+  </dl><p style="margin:26px 0 0"><a class="more" href="specs.html">Specs, tests and sources</a></p></div>
+  <div class="phones">
+    <figure><div class="ph"><img src="talk.jpg" alt=""></div><figcaption>Ask for a light. Ion switches it.</figcaption></figure>
+    <figure><div class="ph"><img src="events.jpg" alt=""></div><figcaption>Every cut is written down, with the reason.</figcaption></figure>
+    <figure><div class="ph"><img src="overview.jpg" alt=""></div><figcaption>See what each power is doing.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="why"><div class="wrap">
+  <div class="why">
+    <div><h3>Our mission</h3><p class="big">Keep the people who live in a home in charge of everything connected inside it.</p></div>
+    <div><h3>Our vision</h3><p class="big">A home where AI can help with everything and take over nothing.</p></div>
+  </div>
+  <div class="vals">
+    <div><div class="tag exec"><b>Executive</b></div><h4>Be useful every day.</h4><p>People keep a guard that also helps. So the same device runs the lights and watches the cameras.</p></div>
+    <div><div class="tag audit"><b>Audit</b></div><h4>Check ourselves first.</h4><p>We publish what we measured, including the attacks we failed to stop.</p></div>
+    <div><div class="tag judge"><b>Judiciary</b></div><h4>Leave the last word to a person.</h4><p>No update, password or AI will ever replace the button.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="team"><div class="wrap story2">
+  <div><h2>Made by Team CompAnIon</h2>
+  <p class="lead2"><span class="blank">[Your story in 2 or 3 sentences: whose camera, what happened, why you started]</span></p>
+  <p class="lead2">Built for the Conrad Challenge 2026–27, Cyber-Technology and Security.</p></div>
+  <div class="ppl">
+    <div><div class="tag exec"><b>Executive</b></div><strong><span class="blank">Name</span></strong><span class="w">Leads the team. Built the central AI and the apps.</span></div>
+    <div><div class="tag judge"><b>Judiciary</b></div><strong><span class="blank">Name</span></strong><span class="w">Built the judge chip, the relays and the case.</span></div>
+    <div><div class="tag audit"><b>Audit</b></div><strong><span class="blank">Name</span></strong><span class="w">Trained the number auditor and ran the tests.</span></div>
+    <div><div class="tag all"><b>All three</b></div><strong><span class="blank">Name</span></strong><span class="w">Tells the story: film, website and business.</span></div>
+    <div><div class="tag all"><b>Coach</b></div><strong><span class="blank">Name</span></strong><span class="w"><span class="blank">Title and field</span></span></div>
+  </div>
+</div></section>
+
+<section class="band" id="ready"><div class="wrap">
+  <h2>For the rooms you’d never want seen.</h2>
+  <div class="for">
+    <div><strong>Families with small children</strong><p>You see the crib. Nobody else does.</p></div>
+    <div><strong>People caring for parents</strong><p>Check in from far away without opening their home to strangers.</p></div>
+    <div><strong>People living alone</strong><p>If a camera starts sending video out, its power is cut.</p></div>
+  </div>
+  <div class="ask"><a class="btn" href="#">Tell me when it’s ready</a><span>One email when we launch. Nothing to pay now.</span></div>
+</div></section>
+</main><footer>
+  <span class="brand"><svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect x="4" y="6" width="56" height="44" rx="12" fill="#2d2d2d"/><circle cx="23" cy="26" r="5" fill="#2cff05"/><circle cx="41" cy="26" r="5" fill="#bf00ff"/><rect x="24" y="36" width="16" height="5" rx="2.5" fill="#f2f2f2"/><rect x="26" y="53" width="12" height="5" rx="2.5" fill="#2d2d2d"/></svg><span>Comp<b>A</b>n<b>I</b>on</span></span>
+  <span>© 2026 Team CompAnIon</span>
+</footer></body></html>

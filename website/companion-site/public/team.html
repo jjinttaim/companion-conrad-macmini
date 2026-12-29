@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team CompAnIon</title>
+<meta name="description" content="Who makes CompAnIon, and what has been made so far.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='6' width='56' height='44' rx='12' fill='%232d2d2d'/%3E%3Ccircle cx='23' cy='26' r='5' fill='%232cff05'/%3E%3Ccircle cx='41' cy='26' r='5' fill='%23bf00ff'/%3E%3Crect x='24' y='36' width='16' height='5' rx='2.5' fill='%23f2f2f2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#f2f2f2;--muted:#a6a6a6;--line:#4a4a4a;--raised:#2d2d2d;--exec:#2cff05;--audit:#bf00ff;--judge:#f2f2f2;--pad:max(5vw,20px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#000}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--ink)}a:hover{color:var(--exec)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.top{max-width:1240px;margin:0 auto;padding:18px var(--pad);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 32px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:20px;letter-spacing:-.01em;padding:4px 0}
+.brand b{color:var(--exec);font-weight:700}
+.top nav{display:flex;flex-wrap:wrap;gap:0 26px}
+.top nav a{color:var(--muted);text-decoration:none;font-size:15px;padding:10px 0}
+.top nav a:hover{color:var(--ink)}
+.top nav a.home{color:var(--ink);font-weight:600}
+.intro{max-width:1240px;margin:0 auto;padding:clamp(40px,6vw,72px) var(--pad) clamp(48px,7vw,88px)}
+.intro .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 72px;align-items:end}
+h1{margin:0;font-size:clamp(44px,5.6vw,84px);line-height:.95;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);font-size:19px;max-width:44ch}
+.lines{display:flex;flex-direction:column;gap:5px;margin-top:56px}
+.lines i{height:2px;background:var(--exec)}.lines i+i{background:var(--audit)}.lines i+i+i{background:var(--judge)}
+.band{border-top:1px solid var(--raised);padding:clamp(56px,7vw,88px) var(--pad)}
+.band .in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:17px minmax(0,1fr);column-gap:clamp(20px,4vw,56px)}
+.rail{display:flex;gap:5px}.rail i{width:2px;background:var(--raised)}
+[data-lit=all] .rail i:nth-child(1),[data-lit=exec] .rail i:nth-child(1){background:var(--exec)}
+[data-lit=all] .rail i:nth-child(2),[data-lit=audit] .rail i:nth-child(2){background:var(--audit)}
+[data-lit=all] .rail i:nth-child(3),[data-lit=judge] .rail i:nth-child(3){background:var(--judge)}
+.two{display:flex;flex-wrap:wrap;gap:32px 72px;align-items:flex-start}
+.lead{flex:1 1 300px;max-width:420px}
+.body{flex:2 1 560px}
+h2{margin:0;font-size:clamp(30px,3vw,44px);line-height:1.05;letter-spacing:-.025em;font-weight:700;text-wrap:balance}
+.lead p{margin:16px 0 0;color:var(--muted)}
+table{width:100%;border-collapse:collapse;border-bottom:1px solid var(--raised)}
+tr{border-top:1px solid var(--raised)}
+th{text-align:left;vertical-align:top;padding:18px 24px 18px 0;font-size:16px;font-weight:500;color:var(--muted);width:34%}
+td{padding:18px 0;font-size:17px;line-height:1.5}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:40px;margin-top:48px}
+.br{padding-top:20px;border-top:2px solid var(--exec)}.br.audit{border-color:var(--audit)}.br.judge{border-color:var(--judge)}
+.tag{display:flex;width:fit-content;font-size:13px;line-height:20px;color:var(--muted)}
+.tag b{padding:2px 8px;border-radius:2px;color:#000;letter-spacing:.02em}
+.tag span{padding:2px 8px;font-weight:500}
+.tag.exec b{background:var(--exec)}.tag.audit b{background:var(--audit)}.tag.judge b{background:var(--judge)}
+dl{margin:20px 0 0}
+dl div{padding:16px 0;border-top:1px solid var(--raised)}
+dt{font-size:14px;color:var(--muted)}
+dd{margin:6px 0 0;font-size:16px;line-height:1.5}
+.q{margin:0 0 12px;font-size:18px;font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:18px 0;border-top:1px solid var(--raised)}
+.bl{flex:1 1 220px;display:flex;flex-direction:column;gap:4px}
+.bl strong{font-size:17px}.bl span{font-size:14px;color:var(--muted)}
+.bt{flex:3 1 200px;display:flex;align-items:center;gap:16px;color:var(--muted);font-size:15px}
+.track{flex:1;height:20px;border-radius:2px;border:1px dashed var(--line)}
+.group{border-bottom:1px solid var(--raised);margin-bottom:40px}
+footer{border-top:1px solid var(--raised);padding:28px var(--pad);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;color:var(--muted);font-size:14px}
+footer a{color:inherit}
+.tag{font-size:14px}
+footer .brand{margin-right:auto;font-size:16px;color:var(--ink)}
+@media (max-width:600px){th{width:auto;display:block;padding:16px 0 4px}td{display:block;padding:0 0 16px}}
+
+/* ---------- team page ---------- */
+.say{margin:0;font-size:clamp(22px,2vw,28px);line-height:1.35;letter-spacing:-.01em;font-weight:500}
+.body p+p,.body .say+p{margin:24px 0 0}
+.body p.m{color:var(--muted);max-width:62ch}
+.blank{outline:1.5px dashed var(--line);outline-offset:4px;color:var(--ink)}
+.who{list-style:none;margin:clamp(36px,4vw,56px) 0 0;padding:0;border-bottom:1px solid var(--line)}
+.who>li{display:grid;grid-template-columns:132px minmax(0,4fr) minmax(0,7fr);gap:24px clamp(24px,4vw,56px);padding:36px 0;border-top:1px solid var(--line);scroll-margin-top:16px}
+.who>li:target{border-top-color:var(--ink)}
+.face{width:132px;height:132px;display:block;background:var(--raised);border-radius:6px;object-fit:cover}
+.who .tag{margin:0 0 14px}
+.tag.all b{background:var(--raised);color:var(--ink)}
+.who h3{margin:0;font-size:clamp(26px,2.4vw,34px);line-height:1.1;letter-spacing:-.02em}
+.who .ab{margin:12px 0 0;color:var(--muted)}
+.who dl{margin:0}
+.who dl div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 20px;padding:14px 0}
+.who dl div:first-child{border-top:0;padding-top:0}
+.who dt{font-size:16px}
+.who dd{margin:0}
+.who dd strong{display:block;font-size:19px;line-height:1.3;margin-bottom:4px}
+.steps{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--raised)}
+.steps li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 20px;padding:18px 0;border-top:1px solid var(--raised)}
+.steps time,.steps .t{color:var(--muted);font-size:16px}
+.steps strong{display:block;font-size:19px;line-height:1.3}
+.steps span.d{color:var(--muted)}
+.steps li.nx .t{color:var(--exec);font-weight:600}
+.go2{display:flex;flex-wrap:wrap;gap:12px 32px;margin:32px 0 0}
+.go2 a{font-weight:600;text-underline-offset:6px;padding:10px 0}
+@media(max-width:860px){
+ .who>li{grid-template-columns:88px minmax(0,1fr)}
+ .face{width:88px;height:88px}
+ .who dl{grid-column:1/-1}
+}
+@media(max-width:600px){
+ .who dl div,.steps li{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect x="4" y="6" width="56" height="44" rx="12" fill="#2d2d2d"/><circle cx="23" cy="26" r="5" fill="#2cff05"/><circle cx="41" cy="26" r="5" fill="#bf00ff"/><rect x="24" y="36" width="16" height="5" rx="2.5" fill="#f2f2f2"/><rect x="26" y="53" width="12" height="5" rx="2.5" fill="#2d2d2d"/></svg><span>Comp<b>A</b>n<b>I</b>on</span></a>
+  <nav aria-label="On this page">
+    <a href="#story">Why we started</a>
+    <a href="#members">Who does what</a>
+    <a href="#sofar">So far</a>
+    <a href="prototype.html">Prototype</a>
+    <a class="home" href="index.html#team">Back to home</a>
+  </nav>
+</header>
+<main>
+<section class="intro">
+  <div class="g">
+    <h1>Team CompAnIon</h1>
+    <p>We are building a home AI that can help with everything and take over nothing.</p>
+  </div>
+  <div class="lines" aria-hidden="true"><i></i><i></i><i></i></div>
+</section>
+<section class="band" id="story" data-lit="none"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div><div class="two"><div class="lead"><h2>Why we started</h2></div><div class="body"><p class="say"><span class="blank">Your story in your own words: what happened, whose camera it was, and why you decided to build this</span></p><p class="m">We first looked at TV voices giving orders to smart homes, and found no real case. Hacked home cameras: more than 120,000 in Korea alone. <a href="specs.html#sources">Source</a></p></div></div></div></div></section>
+<section class="band" id="members" data-lit="all"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div><div class="two"><div class="lead"><h2>Who does what</h2><p>The lit part of each face is the power that person works on.</p></div></div><ul class="who"><li id="central-ai"><svg class="face" viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="13" width="46" height="36" rx="9" fill="#000"/><circle cx="24" cy="28" r="4.5" fill="#2cff05"/><circle cx="40" cy="28" r="4.5" fill="#4a4a4a"/><rect x="25" y="37" width="14" height="4.5" rx="2.25" fill="#4a4a4a"/></svg><div><div class="tag exec"><b>Executive</b></div><h3><span class="blank">Name</span></h3><p class="ab"><span class="blank">Grade, and what you like doing</span></p></div><dl><div><dt>Works on</dt><dd><strong>Central AI and apps</strong>It talks with you and runs the lights.</dd></div><div><dt>Made so far</dt><dd><span class="blank">One thing you made or decided</span></dd></div><div><dt>Why I joined</dt><dd><span class="blank">One or two sentences in your own words</span></dd></div></dl></li><li id="judge-chip"><svg class="face" viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="13" width="46" height="36" rx="9" fill="#000"/><circle cx="24" cy="28" r="4.5" fill="#4a4a4a"/><circle cx="40" cy="28" r="4.5" fill="#4a4a4a"/><rect x="25" y="37" width="14" height="4.5" rx="2.25" fill="#f2f2f2"/></svg><div><div class="tag judge"><b>Judiciary</b></div><h3><span class="blank">Name</span></h3><p class="ab"><span class="blank">Grade, and what you like doing</span></p></div><dl><div><dt>Works on</dt><dd><strong>Judge chip, relays and case</strong>The chip, its switches and the printed case.</dd></div><div><dt>Made so far</dt><dd><span class="blank">One thing you made or decided</span></dd></div><div><dt>Why I joined</dt><dd><span class="blank">One or two sentences in your own words</span></dd></div></dl></li><li id="number-auditor"><svg class="face" viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="13" width="46" height="36" rx="9" fill="#000"/><circle cx="24" cy="28" r="4.5" fill="#4a4a4a"/><circle cx="40" cy="28" r="4.5" fill="#bf00ff"/><rect x="25" y="37" width="14" height="4.5" rx="2.25" fill="#4a4a4a"/></svg><div><div class="tag audit"><b>Audit</b></div><h3><span class="blank">Name</span></h3><p class="ab"><span class="blank">Grade, and what you like doing</span></p></div><dl><div><dt>Works on</dt><dd><strong>Number auditor and tests</strong>It watches numbers and never reads words.</dd></div><div><dt>Made so far</dt><dd><span class="blank">One thing you made or decided</span></dd></div><div><dt>Why I joined</dt><dd><span class="blank">One or two sentences in your own words</span></dd></div></dl></li><li id="film-and-business"><svg class="face" viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="13" width="46" height="36" rx="9" fill="#000"/><circle cx="24" cy="28" r="4.5" fill="#2cff05"/><circle cx="40" cy="28" r="4.5" fill="#bf00ff"/><rect x="25" y="37" width="14" height="4.5" rx="2.25" fill="#f2f2f2"/></svg><div><div class="tag all"><b>All three</b></div><h3><span class="blank">Name</span></h3><p class="ab"><span class="blank">Grade, and what you like doing</span></p></div><dl><div><dt>Works on</dt><dd><strong>Film, website and business</strong>The film, this website and the plan for selling it.</dd></div><div><dt>Made so far</dt><dd><span class="blank">One thing you made or decided</span></dd></div><div><dt>Why I joined</dt><dd><span class="blank">One or two sentences in your own words</span></dd></div></dl></li><li id="coach"><svg class="face" viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="13" width="46" height="36" rx="9" fill="#000"/><circle cx="24" cy="28" r="4.5" fill="#2cff05"/><circle cx="40" cy="28" r="4.5" fill="#bf00ff"/><rect x="25" y="37" width="14" height="4.5" rx="2.25" fill="#f2f2f2"/></svg><div><div class="tag all"><b>Coach</b></div><h3><span class="blank">Name</span></h3><p class="ab"><span class="blank">Title and field</span></p></div><dl><div><dt>How they help</dt><dd><span class="blank">What the coach helps the team with</span></dd></div></dl></li></ul></div></div></section>
+<section class="band" id="sofar" data-lit="exec"><div class="in"><div class="rail" aria-hidden="true"><i></i><i></i><i></i></div><div><div class="two"><div class="lead"><h2>What we have made so far</h2><p>The electronics are not inside yet.</p></div><div class="body"><ol class="steps"><li><span class="t">October 2026</span><div><strong>Entered the Conrad Challenge</strong><span class="d">Lean Canvas, Cyber-Technology and Security</span></div></li><li><span class="t">6 December</span><div><strong>Picked the problem and split the power</strong><span class="d">Hacked home cameras, and three powers</span></div></li><li><span class="t">8 December</span><div><strong>First full version of the code</strong><span class="d">Tested against simulated devices</span></div></li><li><span class="t">12 December</span><div><strong>Apps for Mac and iPhone</strong><span class="d">Talk to Ion, switch a lamp, read every cut</span></div></li><li><span class="t">12 and 13 December</span><div><strong>First case printed</strong><span class="d">Seven prints. <a href="prototype.html">See the prototype</a></span></div></li><li><span class="t">17 December</span><div><strong>App for iPhone sent to the App Store</strong><span class="d">Now free to download. <a href="https://apps.apple.com/app/id6848419269" target="_blank" rel="noopener">Open it in the App Store</a></span></div></li><li class="nx"><span class="t">Next</span><div><strong>Put the electronics in</strong></div></li><li class="nx"><span class="t">Next</span><div><strong>Cut the power of a real camera</strong></div></li><li class="nx"><span class="t">Next</span><div><strong>Film it</strong></div></li></ol><p class="go2"><a href="index.html#today">See the apps</a><a href="specs.html">Specs, tests and sources</a></p></div></div></div></div></section>
+</main>
+<footer>
+  <a class="brand" href="index.html"><svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect x="4" y="6" width="56" height="44" rx="12" fill="#2d2d2d"/><circle cx="23" cy="26" r="5" fill="#2cff05"/><circle cx="41" cy="26" r="5" fill="#bf00ff"/><rect x="24" y="36" width="16" height="5" rx="2.5" fill="#f2f2f2"/><rect x="26" y="53" width="12" height="5" rx="2.5" fill="#2d2d2d"/></svg><span>Comp<b>A</b>n<b>I</b>on</span></a>
+  <span>© 2026 <a href="team.html">Team CompAnIon</a></span><span><a href="specs.html#credits">Credits and trademarks</a></span>
+</footer>
+</body>
+</html>
