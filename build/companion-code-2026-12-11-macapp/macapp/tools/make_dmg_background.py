@@ -19,6 +19,7 @@ Finder 는 아이콘 이름을 밝은 모드에서 검은 글씨로 씁니다(�
 필요한 것: Pillow, fontTools, brotli (앱의 woff2 글꼴을 읽으려고).
     python3 tools/make_dmg_background.py                      # resources/ 에 확인용 PNG 들을 씀
     python3 tools/make_dmg_background.py --tiff-only 폴더      # build.sh 가 부름: 그 폴더에 TIFF 만
+    --notarized 를 더하면 "처음 열기" 줄이 공증받은 판의 말로 바뀜 (막히지 않고 한 번 묻기만 함)
 """
 
 from __future__ import annotations
@@ -63,6 +64,10 @@ ROWS = [
      "CompAnIon menu › Remove CompAnIon… clears the app and its data",
      "CompAnIon 메뉴 › CompAnIon 제거… 로 앱과 남은 자료를 함께 지워요"),
 ]
+# 공증받은 판: 막히지 않고, 인터넷에서 받은 앱을 열지 한 번만 물음
+FIRST_OPEN_NOTARIZED = ("First open", "처음 열기",
+                        "macOS asks once whether to open it. Press Open.",
+                        "macOS가 열어도 되는지 한 번 물어요. 열기를 누르세요.")
 
 
 _CMAPS: dict = {}
@@ -233,10 +238,12 @@ def main(out_dir: str, tiff_only: bool = False) -> int:
 
 
 if __name__ == "__main__":
-    # 사용: make_dmg_background.py [--tiff-only] [출력 폴더]  (기본: resources/ 에 눈으로 볼 PNG 들을 씀)
+    # 사용: make_dmg_background.py [--tiff-only] [--notarized] [출력 폴더]  (기본: resources/ 에 눈으로 볼 PNG 들을 씀)
     args = sys.argv[1:]
     only = "--tiff-only" in args
-    args = [a for a in args if a != "--tiff-only"]
+    if "--notarized" in args:
+        ROWS[0] = FIRST_OPEN_NOTARIZED
+    args = [a for a in args if a not in ("--tiff-only", "--notarized")]
     out = args[0] if args else os.path.join(ROOT, "resources")
     rc = main(out, only)
     if out == os.path.join(ROOT, "resources"):
