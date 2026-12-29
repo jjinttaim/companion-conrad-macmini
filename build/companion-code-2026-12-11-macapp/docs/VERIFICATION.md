@@ -645,3 +645,16 @@ Results:
 Not checked (needs the real judge box): whether the chip really hears a new device's authentication, association and key exchange frames on
 our router's channel, whether a real camera or plug goes quiet within 3 seconds of losing power and joins again within 2 minutes, the
 button timing by hand, NVS on a locked board, and the Arduino IDE build. The judge chip has to be flashed once with v0.4.
+
+### 15.9 Notarized disk image (2026-12-29)
+
+Build 1 was signed ad hoc. On macOS 27.2.1 (Apple silicon) its image mounted, but Gatekeeper refused the app (`spctl`: rejected), and
+`codesign --verify --strict` failed because the Linux image carried Finder information on the app's files. Build 2 was made on a Mac from
+the same `main.c`, signed with a Developer ID (hardened runtime, timestamp) and notarized by Apple.
+
+Checked on that Mac: `spctl` says accepted, source=Notarized Developer ID, for the app in the image and in the zip; the strict signature check
+passes; the ticket is stapled; both architectures, version 1.0.0 build 2, macOS 11.0 or later; `hdiutil verify`; the installer window's
+background and settings are in the image; the app started and stayed up for 6 seconds with no crash report.
+
+Not checked: Intel Macs, other macOS versions, the question macOS asks when the image comes from a browser. The image itself is neither signed
+nor notarized, only the app inside.

@@ -531,9 +531,7 @@ neither in the gateway nor on the bus for the `app` role: the only messages it m
    ```
 
 2. Open `CompAnIon.dmg` and drag CompAnIon to Applications.
-3. The app is not signed with an Apple developer certificate, so macOS stops the first open.
-   On macOS 15 or later: open it once, close the message, then System Settings > Privacy & Security, scroll down to
-   "CompAnIon was blocked", click **Open Anyway** and confirm with your password. On macOS 14 or earlier: Control-click the app > Open > Open.
+3. Open CompAnIon. It is notarized by Apple, so macOS only asks once whether to open an app from the internet: click **Open**.
 4. The first run asks for the language (English or Korean), your name, the display settings and the code. After that it opens straight away.
 
 **Connecting the AI from the app.** Preferences > AI > Connect with OpenRouter opens OpenRouter's sign-in page in the browser. After

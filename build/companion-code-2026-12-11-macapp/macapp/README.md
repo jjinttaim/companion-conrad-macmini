@@ -35,10 +35,9 @@ confirming press and after the device was added).
 2. Open `CompAnIon.dmg`. The window shows the app on the left, the Applications folder on the right and an arrow between
    them: drag CompAnIon onto the folder. (If the disk image does not open, use `CompAnIon-mac.zip`: double-click it and drag
    the app out.)
-3. The app is signed only "ad hoc", without an Apple developer certificate, so macOS stops the first open.
-   - macOS 15 or later: open it once and close the message. Then System Settings > Privacy & Security, scroll down to
-     "CompAnIon was blocked", click **Open Anyway**, and confirm with your password.
-   - macOS 14 or earlier: Control-click the app > Open > Open.
+3. Open CompAnIon. The app is signed with a Developer ID and notarized by Apple, so macOS only asks once whether to open an app
+   from the internet: click **Open**. (A copy you build yourself without a certificate is signed "ad hoc" and macOS stops it. Then:
+   System Settings > Privacy & Security > **Open Anyway**, or on macOS 14 and earlier Control-click the app > Open > Open.)
 4. The first run asks four things: language, your name, display (text size, motion, clock), and the code from step 1.
 
 Once CompAnIon opens from Applications, it ejects the installer disk by itself (only the disk that holds this same app, byte for byte;
@@ -244,7 +243,18 @@ bash macapp/build.sh
 
 This uses `clang` (one binary for Apple silicon and Intel), `codesign` (ad hoc) and `hdiutil` (compressed disk image).
 
-On Linux, as the files in this folder were made:
+To make a copy for other people, sign it with a Developer ID and have Apple notarize it. `dist/` holds such a copy (1.0.0, build 2, made on a
+Mac on 2026-12-29). Certificate names and passwords stay in the keychain, never in a file:
+
+```bash
+SIGN_ID=<SHA-1 of the Developer ID Application certificate> NOTARY_PROFILE=<name given to notarytool store-credentials> BUILD=3 bash macapp/build.sh
+```
+
+`SIGNED_APP=/path/CompAnIon.app` starts from an app that is already signed, notarized and stapled (for example through Xcode's account)
+and only makes the disk image and the zip. In both cases the installer window and the zip's note say that macOS asks once, not that it blocks.
+Do not hand out the image made on Linux: `xorriso` puts Finder information on the app's files, and a strict signature check refuses it.
+
+On Linux (how `dist/` was made until build 1):
 
 ```bash
 python3 -m pip install ziglang pillow
@@ -257,7 +267,7 @@ RCODESIGN=/path/to/rcodesign bash macapp/build.sh
 - `macapp/tools/fatmacho.py` joins the two into one universal binary.
 - `rcodesign` (apple-codesign 0.29 or later) signs the bundle ad hoc, as `codesign -s -` would.
 - `xorriso` writes the disk image as an ISO 9660 / HFS+ hybrid with the Applications link, and `macapp/tools/check_dmg.py` checks that the
-  executable kept its execute permission inside the HFS+ part. The image is not compressed (about 0.7 MB).
+  executable kept its execute permission inside the HFS+ part. The Linux image is not compressed (about 0.7 MB).
 - The disk image window: `macapp/tools/make_dmg_background.py` draws the background at every build (a TIFF with a 640x488 picture and
   a 1280x976 Retina copy; the same input gives the same bytes). `resources/dmg-background.png`, `dmg-preview.png` (dark mode) and
   `dmg-preview-light.png` (light mode) are for looking at it. Finder writes icon names in white in dark mode and in black in light mode,
@@ -265,7 +275,7 @@ RCODESIGN=/path/to/rcodesign bash macapp/build.sh
   writes the Finder settings (`.DS_Store`: window size, no toolbar or sidebar, 104 pt icons, where the two icons sit, the background).
   The background is pointed to by an alias that carries the file's HFS+ catalog number, so on Linux the image is made twice: the first
   pass gives the number, the second pass carries the real `.DS_Store`, and `--verify` reads it back. Needs `pip install ds_store mac_alias`.
-  On a Mac, `build.sh` writes the same file on a mounted read-write image and converts it, the way dmgbuild does (not run yet).
+  On a Mac, `build.sh` writes the same file on a mounted read-write image and converts it, the way dmgbuild does.
 - `macapp/tools/make_icon.py` draws the icon (the hologram face on black, executive green and audit purple eyes) and writes `AppIcon.icns`.
 
 The version is `VERSION=1.0.0 BUILD=1` by default; set them in the environment to change.
@@ -317,9 +327,8 @@ Checked (on Linux):
 
 Not checked (needs a real Mac):
 
-- The app itself on macOS: that it opens, the Gatekeeper "Open Anyway" path for an ad hoc signed app, the menus, the web view, the
+- The app itself on macOS beyond starting up (checked on macOS 27.2.1, `docs/VERIFICATION.md` 15.9): the menus, the web view, the
   connect page, the local network prompt when connecting to another Mac.
-- That `hdiutil` / Finder mount the ISO/HFS+ hybrid image. If not, use the zip.
 - That Finder shows the background, the window size and the icon places on this image (the `.DS_Store` follows dmgbuild's keys; only a real
   Finder can say), and that the icon names land on their gray plates (the plates cover about 6 pt above and below where the names
   should fall).
@@ -343,4 +352,4 @@ Not checked (needs a real Mac):
 
 - No voice input exists in CompAnIon yet, so the history has no spoken commands; the "Voice" filter is there for when it does.
 - Between another Mac and the Mac mini the page is plain HTTP on the router's LAN (see `deploy/macos/README.md` section 16).
-- The app is not notarized. Distributing it outside the team would need an Apple Developer ID and notarization.
+- The app is notarized, the disk image around it is not. The notarization ticket is stapled to the app inside.
