@@ -63,13 +63,18 @@ jobs:
             echo "== size"; du -sh "$APP"
           } > "$RUNNER_TEMP/report/release-app.txt" 2>&1
           head -20 "$RUNNER_TEMP/report/release-app.txt"
+          # 확인용 코드(Snapshots.swift)가 스토어 빌드에 들어가면 실패
+          grep -A1 "should be 0" "$RUNNER_TEMP/report/release-app.txt" | tail -1 | grep -qx 0 || STATUS=1
           exit $STATUS
       - name: Walk through the demo home and take the pictures
         if: always()
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Debug/CompAnIon Home.app/Contents/MacOS/CompAnIon Home"
           set -o pipefail
-          COMPANION_SHOTS="$SHOTS" perl -e 'alarm 240; exec @ARGV' "$APP" 2>"$RUNNER_TEMP/report/demo-stderr.log" | tee "$RUNNER_TEMP/report/demo.log"
+          COMPANION_SHOTS="$SHOTS" perl -e 'alarm 240; exec {$ARGV[0]} @ARGV or die "cannot start: $!"' "$APP" 2>"$RUNNER_TEMP/report/demo-stderr.log" | tee "$RUNNER_TEMP/report/demo.log"
+          # 앱이 끝까지 돌았다는 말과 그림이 없으면 실패 (조용히 끝난 것을 통과로 보지 않음)
+          grep -q "SHOTS_DONE ok" "$RUNNER_TEMP/report/demo.log"
+          test "$(ls "$SHOTS"/{en,ko}-*.png | wc -l)" -ge 20
       - name: Connect to a real hub over the loopback and the LAN address
         if: always()
         run: |
@@ -85,12 +90,13 @@ jobs:
           code() { for i in $(seq 1 60); do grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}' "$RUNNER_TEMP/$1.log" | head -1 | grep . && return; sleep 1; done; }
           set +e
           BAD=0
-          run() { COMPANION_SHOTS="$SHOTS" COMPANION_TAG="$1" COMPANION_HUB="$2" COMPANION_CODE="$(code $1)" perl -e 'alarm 90; exec @ARGV' "$APP" 2>>"$RUNNER_TEMP/report/hub-stderr.log" | tee -a "$RUNNER_TEMP/report/hub.log"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; }
+          run() { COMPANION_SHOTS="$SHOTS" COMPANION_TAG="$1" COMPANION_HUB="$2" COMPANION_CODE="$(code $1)" perl -e 'alarm 90; exec {$ARGV[0]} @ARGV or die "cannot start: $!"' "$APP" 2>>"$RUNNER_TEMP/report/hub-stderr.log" | tee -a "$RUNNER_TEMP/report/hub.log"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; }
           run hub-loopback http://127.0.0.1:18090/
           if [ -n "$LAN" ]; then
             curl -s -m 5 -o /dev/null -w "curl to the LAN address: %{http_code}\n" "http://$LAN:18092/api/hello" | tee -a "$RUNNER_TEMP/report/hub.log"
             run hub-lan "http://$LAN:18092/"
           fi
+          [ "$(grep -c 'SHOTS_DONE ok' "$RUNNER_TEMP/report/hub.log")" = 2 ] || BAD=1
           exit $BAD
       - name: Gather
         if: always()
