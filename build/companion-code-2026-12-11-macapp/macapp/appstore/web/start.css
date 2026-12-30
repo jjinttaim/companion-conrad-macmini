@@ -1,0 +1,46 @@
+/* 첫 화면. 글꼴과 색은 앱 화면(static/app.css)과 같은 것. */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url("/static/fonts/IBMPlexSans-Regular.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: url("/static/fonts/IBMPlexSans-Medium.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; src: url("/static/fonts/IBMPlexSans-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; src: url("/static/fonts/IBMPlexSans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("/static/fonts/IBMPlexMono-Regular.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans KR"; font-weight: 400 500; src: url("/static/fonts/IBMPlexSansKR-Medium.woff2") format("woff2"); unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+A960-A97F, U+AC00-D7FF, U+FF00-FFEF; }
+@font-face { font-family: "IBM Plex Sans KR"; font-weight: 600 700; src: url("/static/fonts/IBMPlexSansKR-Bold.woff2") format("woff2"); unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+A960-A97F, U+AC00-D7FF, U+FF00-FFEF; }
+:root { --ink: #f2f2f2; --muted: #a6a6a6; --line: #4a4a4a; --soft: #2d2d2d; --exec: #2cff05; --audit: #bf00ff; --block: #ff4d4d; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #000; color: var(--ink); }
+body { height: 100vh; font: 15px/1.55 "IBM Plex Sans", "IBM Plex Sans KR", system-ui, sans-serif; word-break: keep-all; display: grid; grid-template-columns: minmax(280px, 34%) 1fr; -webkit-font-smoothing: antialiased; }
+.art { border-right: 1px solid var(--line); padding: 56px 44px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+.art svg { width: 132px; height: 132px; margin-left: -8px; }
+.art b { display: block; font-size: 34px; line-height: 1.1; letter-spacing: -.02em; margin-bottom: 4px; }
+.art div span { color: var(--muted); }
+.art ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--soft); }
+.art li { display: grid; grid-template-columns: 20px 1fr; padding: 12px 0; border-bottom: 1px solid var(--soft); }
+.art i { width: 9px; height: 9px; margin-top: 7px; }
+.art .exec { background: var(--exec); } .art .audit { background: var(--audit); } .art .judge { background: var(--ink); }
+main { padding: 48px 64px; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; }
+main > * { width: 100%; max-width: 660px; }
+h1 { margin: 0 0 8px; font-size: 30px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+p { margin: 0 0 18px; color: var(--muted); max-width: 60ch; }
+section { border-top: 1px solid var(--line); padding: 24px 0 26px; }
+h1 + p { margin-bottom: 28px; }
+label { display: block; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+.row { display: flex; gap: 10px; }
+input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; background: #000; color: var(--ink); border: 1px solid var(--line); border-radius: 2px; font: 15px var(--mono); }
+input::placeholder { color: #7a7a7a; }
+button { height: 44px; padding: 0 20px; border-radius: 2px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-weight: 500; cursor: default; }
+button:hover { background: var(--soft); }
+button.primary { background: var(--ink); color: #000; border-color: var(--ink); }
+button.primary:hover { background: #fff; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.why { color: var(--block); margin: 0 0 14px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+dd { margin: 0; }
+code { font: 13px var(--mono); color: var(--ink); }
+nav { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-wrap: wrap; gap: 4px 22px; }
+button.link { height: 30px; padding: 0; border: 0; color: var(--muted); font-size: 13px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+button.link:hover { background: none; color: var(--ink); }
+.eyes { transform-origin: 32px 26px; animation: blink 5.2s infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.1); } }
+@media (prefers-reduced-motion: reduce) { .eyes { animation: none; } }
