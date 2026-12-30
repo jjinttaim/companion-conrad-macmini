@@ -27,3 +27,4 @@ An empty value in `content.json` shows a dashed box on the page. Fill it in, the
 - The "Download for Mac" button downloads the disk image from this repository's `main` branch. It breaks if the repository becomes private or if `build/companion-code-2026-12-11-macapp/macapp/dist/CompAnIon.dmg` moves.
 - `public/app-store-badge.svg` is Apple's own file. Do not recolor, redraw or animate it.
 - The judge chip and the devices in the app screens are simulated, and the pages say so. Do not add test results before the tests have run.
+- The bars on the specs page show the simulation in [`experiments/audit-conditions-2026-12-30/`](../../experiments/audit-conditions-2026-12-30/) under a "Simulation" label. `build_draft.py` holds the values and checks them against that folder's `results/summary_table.csv`. Keep the label until the test has run on real traffic.

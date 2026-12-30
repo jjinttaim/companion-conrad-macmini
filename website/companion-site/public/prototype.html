@@ -60,7 +60,26 @@ dd{margin:6px 0 0;font-size:16px;line-height:1.5}
 .bl{flex:1 1 220px;display:flex;flex-direction:column;gap:4px}
 .bl strong{font-size:17px}.bl span{font-size:14px;color:var(--muted)}
 .bt{flex:3 1 200px;display:flex;align-items:center;gap:16px;color:var(--muted);font-size:15px}
-.track{flex:1;height:20px;border-radius:2px;border:1px dashed var(--line)}
+.track{flex:1;height:14px;border-radius:2px;border:1px dashed var(--line)}
+.track.on{border:0;background:#2e083d;overflow:hidden}
+.track.on i{display:block;height:100%;background:var(--audit);border-radius:0 2px 2px 0}
+.bt .v{flex:0 0 8.5em}.bt .v b{color:var(--ink);font-size:17px;font-weight:600}
+.sim{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 16px;font-size:14px;color:var(--muted)}
+.sim b{padding:1px 8px;border:1px solid var(--ink);border-radius:2px;color:var(--ink);font-weight:600;letter-spacing:.02em}
+.bt{position:relative}
+.bar.head{padding-bottom:6px}
+.bar.sub{border-top:0;padding:8px 0}.bar.sub+.bar:not(.sub){margin-top:10px}
+.sub .bl{gap:0}.sub .bl strong{font-size:16px;font-weight:500}
+.tip{position:absolute;right:0;bottom:calc(50% + 12px);z-index:1;width:max-content;max-width:100%;white-space:nowrap;padding:6px 10px;border-radius:2px;background:var(--raised);color:var(--ink);font-size:14px;line-height:1.4;opacity:0;pointer-events:none}
+.tip b{font-weight:600}
+.bar[tabindex]:hover .tip,.bar[tabindex]:focus .tip{opacity:1}
+@media (hover:none){.tip{display:none}}
+.bar[tabindex]:hover .track,.bar[tabindex]:focus .track{filter:brightness(1.3)}
+.tv{border-top:1px solid var(--raised);padding:14px 0;font-size:15px;color:var(--muted)}
+.tv summary{width:fit-content;cursor:pointer}.tv summary:hover{color:var(--ink)}
+.tv table{margin-top:10px;border-bottom:0}
+.tv th,.tv td{display:table-cell;width:auto;padding:10px 12px 10px 0;font-size:15px;line-height:1.4;vertical-align:top}
+.tv td{color:var(--ink)}.tv thead th{font-size:14px}.tv thead tr{border-top:0}
 .group{border-bottom:1px solid var(--raised);margin-bottom:40px}
 footer{border-top:1px solid var(--raised);padding:28px var(--pad);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;color:var(--muted);font-size:14px}
 footer a{color:inherit}

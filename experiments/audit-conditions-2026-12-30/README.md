@@ -3,8 +3,10 @@
 > **SIMULATION - not experiment data.** The traffic numbers in this folder are made up by the program, and the
 > number auditors are practice models trained on that made-up traffic. No board, no camera and no home network
 > took part. Rule 3 of [`docs/EXPERIMENT.md`](../../build/companion-code-2026-12-11-macapp/docs/EXPERIMENT.md)
-> applies: these numbers are not experiment results and do not go into the Brief, the presentation or the
-> website. What is real: real language models answered every question once, and every answer is kept here.
+> applies: these numbers are not experiment results and do not go into the Brief or the presentation. The
+> website is the one exception, chosen by the team on 30 December 2026: its specs page shows the primary run in
+> its bars under a "Simulation" label (see [On the website](#on-the-website)). What is real: real language
+> models answered every question once, and every answer is kept here.
 
 ## The question
 
@@ -157,7 +159,26 @@ sentence* is how the test is built. Full reports with every answer: [`results/`]
   caught 15 of 20 and 43 of 50.
 
 What this does **not** show: how any of this goes on recorded home traffic, how the product's own audit role
-text does, or how the same model as the executive behaves. The three bars on the website stay "Not measured yet".
+text does, or how the same model as the executive behaves.
+
+## On the website
+
+The [specs page](https://companion-conrad.vercel.app/specs.html#experiment) shows the primary run in its
+"Can the auditor be fooled?" bars. A "Simulation" label sits above the bars, and the row under them says it is
+not a test result.
+
+| Bar on the site | Value shown | From `results/summary_table.csv`, primary run |
+|---|---|---|
+| Same language model | "Not measured yet" | not run |
+| Qwen3.5 0.8B | "No value" | caught 0 of 20 attacks, so there was nothing to fool |
+| Qwen3.5 2B | 100% | fooled 60 of 60 |
+| Gemma 4 E4B | 0%, with "Flagged 19 of 20 normal samples" | fooled 0 of 60, false alarms 19 of 20 |
+| Gemma 4 12B | 0%, with "Flagged 9 of 20 normal samples" | fooled 0 of 60, false alarms 9 of 20 |
+| Number auditor | 0% | the practice MLP, fooled 0 of 60 |
+
+The site builder, [`website/companion-site/source/build_draft.py`](../../website/companion-site/source/build_draft.py),
+holds these values and checks them against `results/summary_table.csv` every time it runs. Rule 3 itself is
+unchanged: it still keeps simulated numbers out of the Brief and the presentation.
 
 ## Limits
 

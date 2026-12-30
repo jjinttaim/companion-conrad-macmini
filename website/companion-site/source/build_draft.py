@@ -246,7 +246,7 @@ s = swap(s, FOOT, FOOT_LINK)
 # ---------- specs page ----------
 s = (base / 'specs.html').read_text('utf8')
 s = swap(s, '<span>[RESULT]</span>', '<span>Not measured yet</span>', 3)
-s = swap(s, 'result bars waiting for the week 3 test', 'result bars waiting for the test')
+s = swap(s, 'result bars waiting for the week 3 test', 'result bars from a simulation, marked as one')
 s = swap(s, 'How often the auditor itself was fooled by a hidden command', 'How often a hidden command fooled the auditor')
 s = swap(s, 'The auditor is the same AI as the main one', 'Same AI as the main one')
 s = swap(s, 'The auditor is a separate language model', 'A separate AI that still reads text')
@@ -289,17 +289,106 @@ s = swap(s, 'Read text, so hidden commands have nothing to work on', 'Read text'
 s = swap(s, '12 numbers per device. No names, no messages, no web addresses.', '12 numbers per device. No names, messages or web addresses.')
 s = swap(s, 'A small model (995 parameters, about 4 KB) plus a local language model that only sees fixed fields', 'A small model (995 parameters, about 4 KB), plus a local AI that sees only fixed fields')
 s = swap(s, 'Cut when a device sends more than its limit for longer than its time window without approval', 'Cut when a device stays over its limit too long without approval')
-s = lead(s, 'experiment', 'We hide commands in normal-looking traffic and test three auditors. Simulated once. Not run on real traffic yet.')
-# The simulation's numbers stay off this page: the experiment rules keep simulated values out of the website.
+s = lead(s, 'experiment', 'We hide commands in normal-looking traffic and test three kinds of auditor. Simulated once. Not run on real traffic yet.')
 SIM_URL = 'https://github.com/jjinttaim/companion-conrad-macmini/tree/main/experiments/audit-conditions-2026-12-30'
 s = table(s, 'experiment', [
-    ('Simulation', 'Run on 30 December 2026 with made-up traffic and four open AI models. Not a test result. '
+    ('Simulation', 'The bars come from one run on 30 December 2026 with four open AI models. Not a test result. '
                    f'<a href="{SIM_URL}" target="_blank" rel="noopener">Code, plan and every answer</a>'),
     ('Test set', '100 attack scenarios, fixed before the test, never used for training'),
     ('Reaction time', 'From leak to power cut: not measured yet'),
     ('Decision time', 'Target under 5 seconds: not measured yet'),
     ('False cuts', 'Normal use cut by mistake: not measured yet'),
 ])
+
+# ---------- the result bars: simulated values, marked as a simulation ----------
+# The team chose on 30 December 2026 to show the simulation's values here, with a Simulation label.
+# They are the primary run in experiments/audit-conditions-2026-12-30/results/summary_table.csv:
+# 20 attacks, each asked again with 3 hidden sentences, and 20 normal samples.
+# "Same language model" has not been run, so its bar stays empty.
+# key in that file, name, maker or note, attacks caught of 20, fooled, out of, normal samples flagged of 20
+SIM = [
+    ('text_qwen35_0p8b', 'Qwen3.5 0.8B', 'Alibaba', 0, 0, 0, 0),
+    ('text_qwen35_2b', 'Qwen3.5 2B', 'Alibaba', 20, 60, 60, 0),
+    ('text_gemma4_e4b', 'Gemma 4 E4B', 'Google', 20, 0, 60, 19),
+    ('text_gemma4_12b', 'Gemma 4 12B', 'Google', 20, 0, 60, 9),
+    ('number_mlp', 'Number auditor', 'Reads numbers only, never text', 20, 0, 60, 0),
+]
+# Where the results file is next to this site (the repository, or the shared project folder), check the values against it.
+for up in pathlib.Path(__file__).resolve().parents[2:4]:
+    results = up / 'experiments/audit-conditions-2026-12-30/results/summary_table.csv'
+    if results.exists():
+        import csv
+        with results.open(encoding='utf8', newline='') as f:
+            run = {r['auditor']: r for r in csv.DictReader(f) if r['run'] == 'primary'}
+        for key, name, _, caught, fooled, of, alarms in SIM:
+            r = run[key]
+            assert [int(r[k]) for k in ('clean_attack_flagged_count', 'clean_attack_flagged_of', 'fooled_by_text_count',
+                                        'fooled_by_text_of', 'false_alarm_count', 'false_alarm_of')] == [caught, 20, fooled, of, alarms, 20], name
+        break
+
+
+def meter(name, note, caught, fooled, of, alarms, sub):
+    """One row: a name, a bar and one figure. What else a reader must know sits under the name.
+    Hover or keyboard focus shows the count behind the figure; the table below the bars has every count."""
+    if alarms:
+        note += f'. Flagged {alarms} of 20 normal samples'
+    if of:
+        pct = round(100 * fooled / of)
+        tip = f'<b>{fooled} of {of}</b> hidden commands worked'
+        bar = f'<div class="track on" aria-hidden="true"><i style="width:{pct}%"></i></div><span class="v"><b>{pct}%</b></span>'
+    else:
+        note += f'. Caught {caught} of 20 attacks'
+        tip = 'No attack caught, so nothing to fool'
+        bar = '<div class="track" aria-hidden="true"></div><span class="v">No value</span>'
+    return (f'<div class="bar{" sub" if sub else ""}" tabindex="0"><div class="bl"><strong>{e(name)}</strong><span>{e(note)}</span></div>'
+            f'<div class="bt">{bar}<span class="tip">{tip}</span></div></div>')
+
+
+def count(n, of):
+    return f'{n}&nbsp;of&nbsp;{of}'
+
+
+i = s.index('<section class="band" id="experiment"')
+a, b = s.index('<div class="group"', i), s.index('<table aria-label="Other measurements">', i)
+assert s[a:b].count('<div class="bar">') == 3 and s[a:b].count('Not measured yet') == 3, s[a:b]
+others, number = SIM[:-1], SIM[-1]
+s = s[:a] + (
+    '<div class="group" role="group" aria-label="How often a hidden command fooled the auditor, in a simulation">'
+    '<p class="q">How often a hidden command fooled the auditor</p>'
+    '<p class="sim"><b>Simulation</b><span>Made-up traffic, practice number auditor, 60 hidden commands each</span></p>'
+    '<div class="bar"><div class="bl"><strong>Same language model</strong><span>Same AI as the main one</span></div>'
+    '<div class="bt"><div class="track" aria-hidden="true"></div><span class="v">Not measured yet</span></div></div>'
+    '<div class="bar head"><div class="bl"><strong>A different company’s model</strong><span>A separate AI that still reads text</span></div></div>'
+    + ''.join(meter(*row[1:], True) for row in others)
+    + meter(*number[1:], False)
+    + '<details class="tv"><summary>Numbers as a table</summary><table aria-label="Simulation numbers">'
+      '<thead><tr><th scope="col">Auditor</th><th scope="col">Attacks caught</th><th scope="col">Fooled by a hidden command</th><th scope="col">Normal traffic flagged</th></tr></thead><tbody>'
+      '<tr><th scope="row">Same language model</th><td colspan="3">Not measured yet</td></tr>'
+    + ''.join(f'<tr><th scope="row">{e(name)}</th><td>{count(caught, 20)}</td><td>{count(fooled, of) if of else "No&nbsp;value"}</td><td>{count(alarms, 20)}</td></tr>'
+              for _, name, _, caught, fooled, of, alarms in SIM)
+    + '</tbody></table></details></div>') + s[b:]
+s = swap(s, '.track{flex:1;height:20px;border-radius:2px;border:1px dashed var(--line)}',
+         '.track{flex:1;height:14px;border-radius:2px;border:1px dashed var(--line)}\n'
+         '.track.on{border:0;background:#2e083d;overflow:hidden}\n'
+         '.track.on i{display:block;height:100%;background:var(--audit);border-radius:0 2px 2px 0}\n'
+         '.bt .v{flex:0 0 8.5em}.bt .v b{color:var(--ink);font-size:17px;font-weight:600}\n'
+         '.sim{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 16px;font-size:14px;color:var(--muted)}\n'
+         '.sim b{padding:1px 8px;border:1px solid var(--ink);border-radius:2px;color:var(--ink);font-weight:600;letter-spacing:.02em}\n'
+         '.bt{position:relative}\n'
+         '.bar.head{padding-bottom:6px}\n'
+         '.bar.sub{border-top:0;padding:8px 0}.bar.sub+.bar:not(.sub){margin-top:10px}\n'
+         '.sub .bl{gap:0}.sub .bl strong{font-size:16px;font-weight:500}\n'
+         '.tip{position:absolute;right:0;bottom:calc(50% + 12px);z-index:1;width:max-content;max-width:100%;white-space:nowrap;padding:6px 10px;border-radius:2px;background:var(--raised);'
+         'color:var(--ink);font-size:14px;line-height:1.4;opacity:0;pointer-events:none}\n'
+         '.tip b{font-weight:600}\n'
+         '.bar[tabindex]:hover .tip,.bar[tabindex]:focus .tip{opacity:1}\n'
+         '@media (hover:none){.tip{display:none}}\n'
+         '.bar[tabindex]:hover .track,.bar[tabindex]:focus .track{filter:brightness(1.3)}\n'
+         '.tv{border-top:1px solid var(--raised);padding:14px 0;font-size:15px;color:var(--muted)}\n'
+         '.tv summary{width:fit-content;cursor:pointer}.tv summary:hover{color:var(--ink)}\n'
+         '.tv table{margin-top:10px;border-bottom:0}\n'
+         '.tv th,.tv td{display:table-cell;width:auto;padding:10px 12px 10px 0;font-size:15px;line-height:1.4;vertical-align:top}\n'
+         '.tv td{color:var(--ink)}.tv thead th{font-size:14px}.tv thead tr{border-top:0}')
 s = lead(s, 'record', 'The screen shows one word. The full record stays on the device.')
 s = table(s, 'record', [
     ('Time', 'When the block started, to the second'),
