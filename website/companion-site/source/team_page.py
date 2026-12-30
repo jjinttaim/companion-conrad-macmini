@@ -91,7 +91,7 @@ def build(specs, c, slot, tag):
             rows.append(('Works on', f'<strong>{e(p["work"])}</strong>{e(p["detail"])}'))
             rows.append(('Made so far', ask(p['made'], 'One thing you made or decided')))
             rows.append(('Why I joined', ask(p['why'], 'One or two sentences in your own words')))
-            about = ask(p['about'], 'Grade, and what you like doing')
+            about = '<br>'.join(x for x in (e(p.get('school', '')), ask(p['about'], 'Grade, and what you like doing')) if x)
         else:
             rows.append(('How they help', ask(p['why'], 'What the coach helps the team with')))
             about = ask(p['work'], 'Title and field')

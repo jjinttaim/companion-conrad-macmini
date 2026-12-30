@@ -11,7 +11,8 @@
     {
       "id": "central-ai",
       "power": "exec",
-      "name": "Jaemin",
+      "name": "Jaemin Shim",
+      "school": "Korean Minjok Leadership Academy",
       "about": "",
       "photo": "",
       "work": "Central AI and apps",
@@ -22,7 +23,8 @@
     {
       "id": "judge-chip",
       "power": "judge",
-      "name": "Jaein",
+      "name": "Jaein Yoon",
+      "school": "Seoul Academy Upper Division",
       "about": "",
       "photo": "",
       "work": "Judge chip, relays and case",
@@ -33,7 +35,8 @@
     {
       "id": "number-auditor",
       "power": "audit",
-      "name": "David",
+      "name": "David Kim",
+      "school": "Lexington High School",
       "about": "",
       "photo": "",
       "work": "Number auditor and tests",
@@ -44,7 +47,8 @@
     {
       "id": "film-and-website",
       "power": "all",
-      "name": "Dayeon",
+      "name": "Dayeon Euh",
+      "school": "Harvard-Westlake School",
       "about": "",
       "photo": "",
       "work": "Film and website",
@@ -55,7 +59,8 @@
     {
       "id": "business",
       "power": "all",
-      "name": "Woojin",
+      "name": "Woojin Han",
+      "school": "North London Collegiate School Jeju",
       "about": "Team captain",
       "photo": "",
       "work": "Business plan",
@@ -66,7 +71,7 @@
   ],
   "coach": {
     "id": "coach",
-    "name": "Kevin",
+    "name": "Kevin Lee",
     "work": "",
     "why": ""
   },
