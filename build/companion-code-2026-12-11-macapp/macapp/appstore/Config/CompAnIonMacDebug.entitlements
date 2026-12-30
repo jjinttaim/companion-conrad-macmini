@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- DEBUG 빌드에만: 샌드박스는 그대로 두고, 확인용 그림(Snapshots.swift)을 넣을 폴더 하나만 더 엽니다. 스토어에 올리는 Release 에는 없음 -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.temporary-exception.files.absolute-path.read-write</key>
+	<array>
+		<string>/private/tmp/companion-shots/</string>
+	</array>
+</dict>
+</plist>

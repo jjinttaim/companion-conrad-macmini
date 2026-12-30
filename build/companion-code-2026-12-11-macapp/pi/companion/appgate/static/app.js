@@ -66,12 +66,21 @@
     if (!slot || slot.firstChild) return;
     slot.appendChild(document.getElementById("t-face").content.cloneNode(true));
   }
+  // 대화의 이름 옆 작은 얼굴. 대답의 기분(calm, asking, alert, blocked)을 그대로 보여 줌
+  function miniFace(mood) {
+    const slot = h("span", { class: "face-slot mini-face", dataset: { mood: mood || "calm" } });
+    faceInto(slot);
+    return slot;
+  }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // 데모 집: App Store 판 맥 앱 안에서 허브 없이 도는 화면 (macapp/appstore/web/demo.js 가 서버를 흉내 냄)
+  const DEMO = !!window.__companionDemo;
+  const SERVER_LABEL = DEMO ? "demo" : location.host;
 
   // ------------------------------------------------------------------ 설정 (이 맥의 브라우저 저장소에만)
   const PREF_KEY = "companion.app.prefs.v1";
   const DEFAULTS = { lang: (navigator.language || "en").toLowerCase().startsWith("ko") ? "ko" : "en", name: "", size: "m",
-    motion: "system", clock: "24", start: "overview", side: "open", done: false };
+    motion: "system", clock: "24", start: "overview", side: "open", done: false, aiConsent: false };
   let P = Object.assign({}, DEFAULTS);
   try { Object.assign(P, JSON.parse(localStorage.getItem(PREF_KEY) || "{}")); } catch (e) { /* 처음 */ }
   function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(P)); } catch (e) { /* 저장소 없음 */ } }
@@ -242,6 +251,29 @@
       back.addEventListener("click", (e) => { if (e.target === back) close(false); });
       document.body.appendChild(back);
       back.querySelector(".btn.primary, .btn.danger").focus();
+    });
+  }
+
+  // 처음 말하기 전의 동의 창. 글은 맥미니의 CompAnIon 으로 가고, 그곳의 행정이 연결된 클라우드 AI 로 보낼 수 있음을 알립니다.
+  // 허락하기 전에는 아무 글도 보내지 않고, 환경설정 > AI 에서 언제든 거둘 수 있습니다.
+  function consentBox() {
+    return new Promise((resolve) => {
+      const via = (S.ai && S.ai.via) || "";
+      const ai = AI_NAME[via] || (via === "anthropic" ? "Anthropic" : t("consent_ai_unknown"));
+      const back = h("div", { class: "dialog-back" });
+      const close = (v) => { back.remove(); document.removeEventListener("keydown", esc); resolve(v); };
+      const esc = (e) => { if (e.key === "Escape") close(false); };
+      const point = (ic, cls, text) => h("li", {}, h("span", { class: "who " + cls }, icon(ic)), h("span", { text }));
+      back.appendChild(h("div", { class: "dialog consent", role: "dialog", "aria-modal": "true", "aria-label": t("consent_t") },
+        h("h3", { text: t("consent_t") }),
+        h("ul", {}, point("laptop", "none", t("consent_1")), point("exec", "exec", t("consent_2", { ai: ai })), point("prefs", "judge", t("consent_3"))),
+        DEMO ? h("p", { class: "muted", text: t("consent_demo") }) : null,
+        h("div", { class: "acts" },
+          h("button", { class: "btn", type: "button", id: "consent-later", text: t("consent_later"), onclick: () => close(false) }),
+          h("button", { class: "btn primary", type: "button", id: "consent-allow", text: t("consent_allow"), onclick: () => close(true) }))));
+      document.addEventListener("keydown", esc);
+      document.body.appendChild(back);
+      back.querySelector("#consent-allow").focus();
     });
   }
 
@@ -725,6 +757,22 @@
     const what = tOr("act_" + r.action, r.action || "");
     return r.device ? t("did_dev", { what, dev: devLabel(r.device) }) : what;
   }
+  // 행정이 기기에 한 일을 대화 안에서 한눈에: 기기 그림, 이름, 켜짐/꺼짐. 켤 때는 그림 칸이 초록으로 차오름
+  const DEV_POWER = { turn_on: "on", set_light: "on", turn_off: "off" };
+  function devCard(r, animate) {
+    const d = r.device ? devInfo(r.device) : null;
+    if (!d) return null;
+    const power = DEV_POWER[r.action] || "";
+    const state = power === "on" ? h("span", { class: "badge exec fill" }, icon("power"), h("span", { text: t("on") }))
+      : power === "off" ? h("span", { class: "badge ghost" }, icon("power"), h("span", { text: t("off") }))
+      : h("span", { class: "badge exec" }, icon("exec"), h("span", { text: tOr("act_" + r.action, r.action || "") }));
+    const what = tOr("kind_" + d.kind, d.kind || "");
+    return h("div", { class: "dev-card" + (power ? " " + power : "") + (animate ? " in" : ""),
+                      role: "img", "aria-label": d.label + ", " + state.textContent },
+      h("span", { class: "dev-ico" }, icon(kindIcon(d.kind))),
+      h("span", { class: "dev-txt" }, h("b", { text: d.label }), h("small", { text: what })),
+      state);
+  }
   function typeText(el, text) {
     el.replaceChildren();
     if (reduced() || !text) { el.textContent = text; return; }
@@ -785,9 +833,11 @@
       }
       if (r.kind === "reply") {
         return h("div", { class: cls }, time,
-          h("span", { class: "who exec" }, icon("exec"), h("span", { text: t("companion") })),
+          h("span", { class: "who exec ion" }, miniFace(r.mood), h("span", { text: t("companion") })),
           h("div", { class: "text", text: r.text }));
       }
+      const card = devCard(r, animate);
+      if (card) return h("div", { class: cls + " has-card" }, time, h("span"), card);
       return h("div", { class: cls }, time, h("span"), h("div", { class: "text" }, icon("exec"), h("span", { text: actText(r) })));
     },
     render() {
@@ -810,7 +860,7 @@
     },
     waitingEl() {
       return h("div", { class: "turn waiting in", id: "talk-wait" }, h("time", { text: fmtTime(Date.now() / 1000) }),
-        h("span", { class: "who exec" }, icon("exec"), h("span", { text: t("companion") })),
+        h("span", { class: "who exec ion" }, miniFace("asking"), h("span", { text: t("companion") })),
         h("div", { class: "text" }, h("span", { class: "dots" }, h("i"), h("i"), h("i")), t("talk_waiting")));
     },
     add(r) {
@@ -829,6 +879,10 @@
       const ta = $("#talk-in");
       const text = ta.value.trim();
       if (!text) { toast(t("err_empty"), true); return; }
+      if (!P.aiConsent) {                       // 처음 말하기 전에 한 번: 글이 어디로 가는지 알리고 허락을 받음
+        if (!(await consentBox())) return;
+        P.aiConsent = true; savePrefs();
+      }
       const btn = $("#talk-send");
       btn.disabled = true;
       const mine = Date.now();
@@ -899,10 +953,13 @@
         if (dk !== last) { list.appendChild(h("div", { class: "hist-day", text: fmtDay(g.ts) })); last = dk; }
         const body = h("div", { class: "body" });
         if (g.said) body.appendChild(h("div", { class: "said" }, mark(g.said.text, this.q)));
-        for (const a of g.acts) body.appendChild(h("div", { class: "acts" }, h("span", { class: "badge exec" }, icon("exec"), h("span", { text: actText(a) }))));
+        for (const a of g.acts) {
+          const d = a.device ? devInfo(a.device) : null;
+          body.appendChild(h("div", { class: "acts" }, h("span", { class: "badge exec" }, icon(d ? kindIcon(d.kind) : "exec"), h("span", { text: actText(a) }))));
+        }
         for (const r of g.replies) body.appendChild(h("div", { class: "rep" + (r.mood === "blocked" ? " blocked" : "") }, mark(r.text, this.q)));
         const who = g.said ? h("span", { class: "who none" }, icon(viaIcon(g.said.via)), h("span", { text: tOr("via_" + g.said.via, g.said.via || "") }))
-          : h("span", { class: "who exec" }, icon("exec"), h("span", { text: t("companion") }));
+          : h("span", { class: "who exec ion" }, miniFace(g.replies.length ? g.replies[0].mood : "calm"), h("span", { text: t("companion") }));
         list.appendChild(h("div", { class: "hist" + (i < 30 && !reduced() ? " in" : ""), style: i < 30 ? `animation-delay:${i * 18}ms` : "" },
           h("time", { text: fmtTime(g.ts), "data-tip-text": fmtDateTime(g.ts) }), who, body));
       });
@@ -1318,8 +1375,22 @@
     const fresh = aiBody();
     if (old) old.replaceWith(fresh); else box.appendChild(fresh);
   }
+  // 내 말을 AI 에 보내기: 끄면 보기만 됩니다 (다음에 말할 때 다시 물음)
+  function consentRow() {
+    const set = (v) => { P.aiConsent = v; savePrefs(); toast(t("saved")); renderAI(); };
+    return h("div", { class: "ai-consent" },
+      h("div", { class: "pref-row" }, h("span", { class: "lbl", text: t("pr_ai_consent") }),
+        h("div", { class: "seg", role: "group", "aria-label": t("pr_ai_consent") },
+          [[true, "on"], [false, "off"]].map(([v, k]) => h("button", { type: "button", class: P.aiConsent === v ? "on" : "", onclick: () => set(v) }, t(k))))),
+      h("p", { class: "muted ai-note", text: t("pr_ai_consent_info") }));
+  }
   function aiBody() {
     const a = S.ai || {};
+    if (DEMO) {
+      return h("div", { class: "pref-body" },
+        h("dl", { class: "kv" }, h("dt", { text: t("pr_ai_now") }), h("dd", {}, h("i", { class: "ai-dot" }), t("pr_ai_via_demo"))),
+        h("p", { class: "muted ai-note", text: t("pr_ai_demo") }), consentRow());
+    }
     const via = a.via || "";
     const on = via === "openrouter" || via === "chatgpt" || via === "anthropic";
     const linked = AI_VIAS.indexOf(via) >= 0;          // 앱에서 연결한 것 (끊기 단추를 보임)
@@ -1359,6 +1430,7 @@
         linked ? h("button", { class: "btn danger", type: "button", disabled: !ready, onclick: aiForget }, icon("x"), t("pr_ai_forget")) : null));
       if (!ready) rows.push(h("p", { class: "muted ai-note", text: t(S.config && S.config.ai_connect === false ? "pr_ai_off" : "pr_ai_not_ready") }));
     }
+    rows.push(consentRow());
     if (AIC.msg) rows.push(h("p", { class: "ai-msg" + (AIC.msg.bad ? " bad" : ""), role: "status", text: AIC.msg.text }));
     if (linked && models.length > 1) rows.push(h("p", { class: "muted ai-note", text: t("pr_ai_model_hint") }));
     rows.push(h("p", { class: "muted ai-note", text: t(via === "openrouter" ? "pr_ai_credit" : via === "chatgpt" ? "pr_ai_plan" : "pr_ai_choose") }));
@@ -1394,20 +1466,24 @@
         h("div", { class: "pref" }, h("div", {}, h("h3", { text: t("pr_connection") })),
           h("div", { class: "pref-body" },
             h("dl", { class: "kv" },
-              h("dt", { text: t("pr_server") }), h("dd", { class: "mono", text: location.host }),
+              h("dt", { text: t("pr_server") }), h("dd", { class: "mono", text: SERVER_LABEL }),
               h("dt", { text: t("pr_paired_since") }), h("dd", { text: sess.since ? fmtDateTime(sess.since) : "-" }),
               h("dt", { text: t("pr_version") }), h("dd", { class: "mono", text: (S.hello && S.hello.version) || "-" })),
             h("div", { class: "pref-row" },
-              nativeShell() ? h("button", { class: "btn", type: "button", onclick: () => window.webkit.messageHandlers.companion.postMessage("__connect__") }, icon("link"), t("pr_change_server")) : null,
+              nativeShell() ? h("button", { class: "btn", type: "button", onclick: () => window.webkit.messageHandlers.companion.postMessage("__connect__") }, icon("link"), t(DEMO ? "pr_leave_demo" : "pr_change_server")) : null,
               h("button", { class: "btn", type: "button", onclick: () => { P.done = false; savePrefs(); showSetup(0); } }, icon("history"), t("pr_setup_again")),
-              h("button", { class: "btn danger", type: "button", onclick: async () => {
+              DEMO ? null : h("button", { class: "btn danger", type: "button", onclick: async () => {
                 if (!(await confirmBox(t("pr_unpair_confirm"), t("pr_unpair_yes"), true))) return;
                 await api("/api/unpair", {});
                 if (ES) ES.close();
                 showSetup(3);
               } }, icon("x"), t("pr_unpair"))))),
         // 맥 앱 안에서만: 이 맥에서 앱을 지우기. 확인은 앱이 맥의 확인 창으로 한 번 더 묻습니다
-        nativeShell() ? h("div", { class: "pref" }, h("div", {}, h("h3", { text: t("pr_this_mac") }), h("p", { text: t("pr_remove_info") })),
+        // App Store 판은 스스로 지우지 않고(macOS 가 지움), 대신 개인정보 처리방침을 엽니다
+        storeShell() ? h("div", { class: "pref" }, h("div", {}, h("h3", { text: t("pr_privacy") }), h("p", { text: t("pr_privacy_info") })),
+          h("div", { class: "pref-body" }, h("div", { class: "pref-row" },
+            h("button", { class: "btn", type: "button", onclick: () => window.webkit.messageHandlers.companion.postMessage("__privacy__") }, icon("lock"), t("pr_privacy_open")))))
+        : nativeShell() ? h("div", { class: "pref" }, h("div", {}, h("h3", { text: t("pr_this_mac") }), h("p", { text: t("pr_remove_info") })),
           h("div", { class: "pref-body" }, h("div", { class: "pref-row" },
             h("button", { class: "btn danger", type: "button", onclick: () => window.webkit.messageHandlers.companion.postMessage("__uninstall__") },
               icon("x"), t("pr_remove"))))) : null));
@@ -1417,6 +1493,8 @@
   function nativeShell() {
     return /CompAnIonMac\//.test(navigator.userAgent) && !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.companion);
   }
+  // Mac App Store 에서 받은 앱인가 (macapp/appstore). 샌드박스 안이라 스스로 지우는 단추가 없습니다
+  function storeShell() { return nativeShell() && /AppStore/.test(navigator.userAgent); }
   function langChoice(code, onclick) {
     const label = { en: ["English", "Hello. I keep your home safe."], ko: ["한국어", "안녕하세요. 집을 지켜 드릴게요."] }[code];
     return h("button", { type: "button", class: "choice" + (P.lang === code ? " on" : ""), lang: code, onclick }, h("b", { text: label[0] }), h("span", { text: label[1] }));
@@ -1504,7 +1582,7 @@
     };
     const link = $("#sb-link");
     link.className = "sb-item";
-    link.replaceChildren(h("i", { class: "sb-live" + (S.connected ? "" : " off") }), h("b", { text: S.connected ? t("sb_connected") : t("sb_reconnecting") }), h("span", { class: "mono", text: location.host }));
+    link.replaceChildren(h("i", { class: "sb-live" + (S.connected ? "" : " off") }), h("b", { text: S.connected ? t("sb_connected") : t("sb_reconnecting") }), h("span", { class: "mono", text: SERVER_LABEL }));
     const execOk = S.health.brain ? brainOk(S.health.brain) && (S.health.home || "ok") === "ok" : hn.exec;
     item("sb-exec", "exec", "exec", t("exec"), execOk);
     item("sb-audit", "audit", "audit", t("audit"), hn.audit);
@@ -1636,7 +1714,7 @@
     on("ai", onAI);
     on("findings", (d) => { S.findings = d.findings || []; });
     on("view", (d) => { S.views = d.open || []; });
-    on("resync", () => { S.details = {}; });
+    on("resync", () => { S.details = {}; S.talkLoaded = false; });
     on("talk", (r) => {
       S.talk.push(r);
       if (S.talk.length > 400) S.talk.splice(0, S.talk.length - 400);
@@ -1732,7 +1810,7 @@
       pane.append(h("h2", { text: t("su_pair_t") }));
       const msg = h("div", { class: "pair-msg" });
       if (S.hello && S.hello.paired) {
-        pane.append(h("p", { text: t("su_pair_already") }), h("div", { class: "pair-msg ok" }, icon("check"), t("su_pair_ok")), acts(nextBtn(), true));
+        pane.append(h("p", { text: t(DEMO ? "su_pair_demo" : "su_pair_already") }), DEMO ? "" : h("div", { class: "pair-msg ok" }, icon("check"), t("su_pair_ok")), acts(nextBtn(), true));
       } else {
         const input = h("input", { class: "input code-input", placeholder: "XXXX-XXXX-XXXX", maxlength: 14, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", "aria-label": t("su_pair_code") });
         input.addEventListener("input", () => {
@@ -1796,6 +1874,6 @@
     b.classList.add("gone");
     setTimeout(() => b.remove(), 400);
   }
-  window.__companion = { S, P, t };
+  window.__companion = { S, P, t, rebuild: rebuildAll };
   boot();
 })();

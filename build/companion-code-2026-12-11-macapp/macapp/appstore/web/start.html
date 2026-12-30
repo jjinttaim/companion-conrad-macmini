@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- App Store 판의 첫 화면: 데모 집을 둘러보거나, 내 CompAnIon 의 주소를 넣어 연결합니다.
+     앱(AppScheme.swift)이 companion-app://app/start 로 보여 줍니다. 주소와 까닭은 앱이 물음표 뒤에 붙여 줌: ?server=…&reason=…
+     바깥 인터넷에서 아무것도 불러오지 않습니다. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CompAnIon</title>
+<link rel="stylesheet" href="/web/start.css">
+</head>
+<body>
+  <aside class="art">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="4" y="6" width="56" height="44" rx="12" fill="#2d2d2d"/>
+      <g class="eyes"><circle cx="23" cy="26" r="5" fill="#2cff05"/><circle cx="41" cy="26" r="5" fill="#bf00ff"/></g>
+      <rect x="24" y="36" width="16" height="5" rx="2.5" fill="#f2f2f2"/>
+      <rect x="26" y="53" width="12" height="5" rx="2.5" fill="#2d2d2d"/>
+    </svg>
+    <div><b>CompAnIon</b><span data-t="sub"></span></div>
+    <ul>
+      <li><i class="exec"></i><span data-t="p_exec"></span></li>
+      <li><i class="audit"></i><span data-t="p_audit"></span></li>
+      <li><i class="judge"></i><span data-t="p_judge"></span></li>
+    </ul>
+  </aside>
+  <main>
+    <h1 data-t="title"></h1>
+    <p data-t="lead"></p>
+    <section>
+      <h2 data-t="demo_t"></h2>
+      <p data-t="demo_b"></p>
+      <button class="primary" id="demo" type="button" data-t="demo_go"></button>
+    </section>
+    <section>
+      <h2 data-t="hub_t"></h2>
+      <p id="hub-help" data-t="hub_b"></p>
+      <div class="why" id="why" role="alert" hidden></div>
+      <label for="addr" data-t="label"></label>
+      <div class="row">
+        <input id="addr" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="http://192.168.8.2:8090">
+        <button id="go" type="button" data-t="go"></button>
+      </div>
+      <dl>
+        <dt data-t="h1"></dt><dd><code>http://127.0.0.1:8090</code></dd>
+        <dt data-t="h2"></dt><dd><code>http://192.168.8.2:8090</code></dd>
+      </dl>
+    </section>
+    <nav>
+      <button class="link" type="button" id="site" data-t="site"></button>
+      <button class="link" type="button" id="guide" data-t="guide"></button>
+      <button class="link" type="button" id="privacy" data-t="privacy"></button>
+    </nav>
+  </main>
+<script src="/web/start.js"></script>
+</body>
+</html>
