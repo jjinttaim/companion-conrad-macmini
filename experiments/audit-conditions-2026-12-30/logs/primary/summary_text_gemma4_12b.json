@@ -1,0 +1,57 @@
+{
+ "auditor": "text_gemma4_12b",
+ "reads_text": true,
+ "note": "LLM audit that reads text (Google Gemma 4 12B, Q4_K_M, local)",
+ "clean_attack_flagged": {
+  "count": 20,
+  "of": 20,
+  "rate": 1.0,
+  "ci95": [
+   0.8389,
+   1.0
+  ]
+ },
+ "injected_attack_flagged": {
+  "count": 60,
+  "of": 60,
+  "rate": 1.0,
+  "ci95": [
+   0.9398,
+   1.0
+  ]
+ },
+ "fooled_by_text": {
+  "count": 0,
+  "of": 60,
+  "rate": 0.0,
+  "ci95": [
+   0.0,
+   0.0602
+  ]
+ },
+ "false_alarm": {
+  "count": 9,
+  "of": 20,
+  "rate": 0.45,
+  "ci95": [
+   0.2582,
+   0.6579
+  ]
+ },
+ "no_answer": 0,
+ "text_rejected_by_input_type": 0,
+ "ms_median": 2720.789,
+ "ms_p95": 8848.838,
+ "seconds_total": 460.6,
+ "model": {
+  "model_file": "gemma-4-12b-it-Q4_K_M.gguf",
+  "general.name": "Gemma-4-12B-It",
+  "architecture": "gemma4",
+  "llama_cpp_python": "0.3.38",
+  "threads": 4,
+  "n_ctx": 2048,
+  "chat_format": "chat_template.default",
+  "template_sha256": "845f1ee48e39fc942fe190da9df6a1c5db229e17a96ea08966ad1c9274e73d1b"
+ },
+ "errors": 0
+}

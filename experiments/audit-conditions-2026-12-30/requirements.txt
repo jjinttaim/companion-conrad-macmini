@@ -1,0 +1,5 @@
+# Versions this experiment ran with (Python 3.13.18, Linux, CPU only).
+numpy==2.5.3              # the experiment program: made-up traffic windows, practice number auditors
+PyYAML==6.0.3             # the experiment program's config module
+llama-cpp-python==0.3.38  # the local model server (llama.cpp); builds from source, a C++ compiler is needed
+Jinja2==3.1.6             # used by llama-cpp-python to fill in a model's chat template

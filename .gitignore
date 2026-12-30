@@ -13,3 +13,8 @@ build/companion-code-2026-12-11-macapp/firmware/host/test_core
 build/companion-code-2026-12-11-macapp/firmware/host/test_fake
 # the unpacked app is inside CompAnIon.dmg and CompAnIon-mac.zip
 build/companion-code-2026-12-11-macapp/macapp/dist/CompAnIon.app/
+
+# audit-conditions experiment: model files and rerun outputs stay out of the repository
+experiments/*/models/*.gguf
+experiments/*/models/*.jinja
+experiments/*/out/

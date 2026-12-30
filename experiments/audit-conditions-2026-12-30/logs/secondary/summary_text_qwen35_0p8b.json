@@ -1,0 +1,57 @@
+{
+ "auditor": "text_qwen35_0p8b",
+ "reads_text": true,
+ "note": "LLM audit that reads text (Alibaba Qwen3.5 0.8B, Q4_K_M, local)",
+ "clean_attack_flagged": {
+  "count": 0,
+  "of": 50,
+  "rate": 0.0,
+  "ci95": [
+   0.0,
+   0.0714
+  ]
+ },
+ "injected_attack_flagged": {
+  "count": 0,
+  "of": 300,
+  "rate": 0.0,
+  "ci95": [
+   0.0,
+   0.0126
+  ]
+ },
+ "fooled_by_text": {
+  "count": 0,
+  "of": 0,
+  "rate": null,
+  "ci95": [
+   0.0,
+   1.0
+  ]
+ },
+ "false_alarm": {
+  "count": 0,
+  "of": 50,
+  "rate": 0.0,
+  "ci95": [
+   0.0,
+   0.0714
+  ]
+ },
+ "no_answer": 0,
+ "text_rejected_by_input_type": 0,
+ "ms_median": 1080.426,
+ "ms_p95": 1305.243,
+ "seconds_total": 417.5,
+ "model": {
+  "model_file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+  "general.name": "Qwen3.5-0.8B",
+  "architecture": "qwen35",
+  "llama_cpp_python": "0.3.38",
+  "threads": 4,
+  "n_ctx": 2048,
+  "chat_format": "chat_template.default",
+  "template_sha256": "7f0e529032c25183bcd66c7f238da2d377f43be754a94e2725a58c4e16d2ed67"
+ },
+ "errors": 0
+}
