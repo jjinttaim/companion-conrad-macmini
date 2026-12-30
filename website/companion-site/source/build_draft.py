@@ -6,7 +6,7 @@
 "web" makes the copy for a normal web host: plain titles and a description for search engines.
 
 Team facts and links come from content.json. An empty value shows a dashed box on the page
-instead of a button or link that goes nowhere.
+instead of a button or link that goes nowhere. Once a person has a name, their other empty boxes are left out.
 """
 import html, json, pathlib, re, shutil, sys
 
@@ -66,7 +66,7 @@ TAG = {'exec': 'Executive', 'judge': 'Judiciary', 'audit': 'Audit', 'all': 'All 
 rows = [(p['power'], TAG[p['power']], p) for p in c['team']] + [('all', 'Coach', c['coach'])]
 people = '\n'.join(
     f'      <li><div class="tag {k}"><b>{t}</b></div><strong><a href="team.html#{p["id"]}" aria-label="{e(p["name"] or t)}, details">{slot(p["name"], "Name")}</a></strong>'
-    f'<span class="w">{slot(p["work"], "Title and field")}</span></li>' for k, t, p in rows)
+    f'<span class="w">{e(p["work"]) if p["name"] else slot(p["work"], "Title and field")}</span></li>' for k, t, p in rows)
 ask = (f'<a class="btn" href="{e(c["form_url"])}" target="_blank" rel="noopener">Tell me when it’s ready</a><span>One email when we launch. Nothing to pay now.</span>'
        if c['form_url'] else '<span class="blank">Sign-up button goes here, once the form link is ready</span>')
 

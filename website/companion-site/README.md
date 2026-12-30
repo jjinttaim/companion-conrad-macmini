@@ -13,7 +13,7 @@ The product website: the 3D story, the apps, the printed prototype, the team pag
 
 ## Change the text
 
-An empty value in `content.json` shows a dashed box on the page. Fill it in, then run this from this folder:
+An empty value in `content.json` shows a dashed box on the page. Once a person has a name, their other empty boxes are left out. Use first names only: the site and this repository are public. Fill it in, then run this from this folder:
 
     python3 source/build_draft.py source/base source/base/sections.html public web
 

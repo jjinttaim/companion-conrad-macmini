@@ -11,7 +11,7 @@
     {
       "id": "central-ai",
       "power": "exec",
-      "name": "",
+      "name": "Jaemin",
       "about": "",
       "photo": "",
       "work": "Central AI and apps",
@@ -22,7 +22,7 @@
     {
       "id": "judge-chip",
       "power": "judge",
-      "name": "",
+      "name": "Jaein",
       "about": "",
       "photo": "",
       "work": "Judge chip, relays and case",
@@ -33,7 +33,7 @@
     {
       "id": "number-auditor",
       "power": "audit",
-      "name": "",
+      "name": "David",
       "about": "",
       "photo": "",
       "work": "Number auditor and tests",
@@ -42,20 +42,31 @@
       "why": ""
     },
     {
-      "id": "film-and-business",
+      "id": "film-and-website",
       "power": "all",
-      "name": "",
+      "name": "Dayeon",
       "about": "",
       "photo": "",
-      "work": "Film, website and business",
-      "detail": "The film, this website and the plan for selling it.",
+      "work": "Film and website",
+      "detail": "The film and this website.",
+      "made": "",
+      "why": ""
+    },
+    {
+      "id": "business",
+      "power": "all",
+      "name": "Woojin",
+      "about": "Team captain",
+      "photo": "",
+      "work": "Business plan",
+      "detail": "The plan for making and selling it.",
       "made": "",
       "why": ""
     }
   ],
   "coach": {
     "id": "coach",
-    "name": "",
+    "name": "Kevin",
     "work": "",
     "why": ""
   },

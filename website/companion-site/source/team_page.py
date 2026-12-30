@@ -84,18 +84,20 @@ def build(specs, c, slot, tag):
 
     def person(p, k, label):
         pic = f'<img class="face" src="{e(p["photo"])}" alt="">' if p.get('photo') else face(k)
+        # A dashed box asks the team for a fact. Once a person has a name, what is still empty is left out.
+        ask = lambda value, hint: '' if p['name'] and not value else slot(value, hint)
         rows = []
         if 'detail' in p:
             rows.append(('Works on', f'<strong>{e(p["work"])}</strong>{e(p["detail"])}'))
-            rows.append(('Made so far', slot(p['made'], 'One thing you made or decided')))
-            rows.append(('Why I joined', slot(p['why'], 'One or two sentences in your own words')))
-            about = slot(p['about'], 'Grade, and what you like doing')
+            rows.append(('Made so far', ask(p['made'], 'One thing you made or decided')))
+            rows.append(('Why I joined', ask(p['why'], 'One or two sentences in your own words')))
+            about = ask(p['about'], 'Grade, and what you like doing')
         else:
-            rows.append(('How they help', slot(p['why'], 'What the coach helps the team with')))
-            about = slot(p['work'], 'Title and field')
-        dl = ''.join(f'<div><dt>{t}</dt><dd>{d}</dd></div>' for t, d in rows)
+            rows.append(('How they help', ask(p['why'], 'What the coach helps the team with')))
+            about = ask(p['work'], 'Title and field')
+        dl = ''.join(f'<div><dt>{t}</dt><dd>{d}</dd></div>' for t, d in rows if d)
         return (f'<li id="{p["id"]}">{pic}<div><div class="tag {k}"><b>{label}</b></div><h3>{slot(p["name"], "Name")}</h3>'
-                f'<p class="ab">{about}</p></div><dl>{dl}</dl></li>')
+                + (f'<p class="ab">{about}</p>' if about else '') + '</div>' + (f'<dl>{dl}</dl>' if dl else '') + '</li>')
 
     people = ''.join(person(p, p['power'], tag[p['power']]) for p in c['team']) + person(c['coach'], 'all', 'Coach')
     steps = ''.join(f'<li><span class="t">{e(d)}</span><div><strong>{e(t)}</strong><span class="d">{e(x)}{more(m)}</span></div></li>' for d, t, x, *m in c['steps'])
