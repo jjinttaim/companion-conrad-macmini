@@ -1,0 +1,18 @@
+LAN address: 192.168.64.8
+ok   hub-loopback: hub page opens at http://127.0.0.1:18090/
+pair status 200
+ok   hub-loopback: paired and live
+ok   hub-loopback: the executive answers
+shot hub-loopback-talk from 2880 x 1800
+ok   hub-loopback: store app hides self-removal
+shot hub-loopback-prefs from 2880 x 1800
+SHOTS_DONE ok
+curl to the LAN address: 200
+ok   hub-lan: hub page opens at http://192.168.64.8:18092/
+pair status 200
+ok   hub-lan: paired and live
+ok   hub-lan: the executive answers
+shot hub-lan-talk from 2880 x 1800
+ok   hub-lan: store app hides self-removal
+shot hub-lan-prefs from 2880 x 1800
+SHOTS_DONE ok

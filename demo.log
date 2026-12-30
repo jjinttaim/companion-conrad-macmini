@@ -1,0 +1,30 @@
+ok   first screen opens
+shot en-start from 2880 x 1800
+ok   en demo home opens
+shot en-overview from 2880 x 1800
+ok   en consent is asked first
+shot en-consent from 2880 x 1800
+shot en-talk from 2880 x 1800
+shot en-stats from 2880 x 1800
+shot en-log from 2880 x 1800
+shot en-history from 2880 x 1800
+shot en-prefs from 2880 x 1800
+shot en-rights from 2880 x 1800
+shot en-alert from 2880 x 1800
+ok   en judge chip cuts the camera
+shot en-cut from 2880 x 1800
+shot ko-start from 2880 x 1800
+ok   ko demo home opens
+shot ko-overview from 2880 x 1800
+ok   ko consent is asked first
+shot ko-consent from 2880 x 1800
+shot ko-talk from 2880 x 1800
+shot ko-stats from 2880 x 1800
+shot ko-log from 2880 x 1800
+shot ko-history from 2880 x 1800
+shot ko-prefs from 2880 x 1800
+shot ko-rights from 2880 x 1800
+shot ko-alert from 2880 x 1800
+ok   ko judge chip cuts the camera
+shot ko-cut from 2880 x 1800
+SHOTS_DONE ok

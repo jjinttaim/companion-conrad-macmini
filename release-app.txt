@@ -1,0 +1,83 @@
+== entitlements
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.get-task-allow</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+</dict>
+</plist>
+== chips
+x86_64 arm64
+== Info.plist
+{
+  "BuildMachineOSBuild" => "26A434"
+  "CFBundleDevelopmentRegion" => "en"
+  "CFBundleDisplayName" => "CompAnIon Home"
+  "CFBundleExecutable" => "CompAnIon Home"
+  "CFBundleIconFile" => "AppIcon"
+  "CFBundleIconName" => "AppIcon"
+  "CFBundleIdentifier" => "io.github.jjinttaim.companion"
+  "CFBundleInfoDictionaryVersion" => "6.0"
+  "CFBundleName" => "CompAnIon Home"
+  "CFBundlePackageType" => "APPL"
+  "CFBundleShortVersionString" => "1.0"
+  "CFBundleSupportedPlatforms" => [
+    0 => "MacOSX"
+  ]
+  "CFBundleVersion" => "1"
+  "DTCompiler" => "com.apple.compilers.llvm.clang.1_0"
+  "DTPlatformBuild" => "26B118"
+  "DTPlatformName" => "macosx"
+  "DTPlatformVersion" => "27.2"
+  "DTSDKBuild" => "26B118"
+  "DTSDKName" => "macosx27.2"
+  "DTXcode" => "2720"
+  "DTXcodeBuild" => "27B52"
+  "ITSAppUsesNonExemptEncryption" => false
+  "LSApplicationCategoryType" => "public.app-category.utilities"
+  "LSMinimumSystemVersion" => "13.0"
+  "NSAppTransportSecurity" => {
+    "NSAllowsLocalNetworking" => true
+  }
+  "NSHumanReadableCopyright" => "© 2026 CompAnIon, Conrad Challenge team"
+  "NSLocalNetworkUsageDescription" => "CompAnIon connects to the Mac mini on your home network to show the three powers and to pass your messages to its executive AI."
+  "NSPrincipalClass" => "NSApplication"
+}
+== files
+./Contents/_CodeSignature/CodeResources
+./Contents/Info.plist
+./Contents/MacOS/CompAnIon Home
+./Contents/PkgInfo
+./Contents/Resources/AppIcon.icns
+./Contents/Resources/Assets.car
+./Contents/Resources/en.lproj/InfoPlist.strings
+./Contents/Resources/ko.lproj/InfoPlist.strings
+./Contents/Resources/PrivacyInfo.xcprivacy
+./Contents/Resources/static/app.css
+./Contents/Resources/static/app.js
+./Contents/Resources/static/charts.js
+./Contents/Resources/static/fonts/IBMPlexMono-Medium.woff2
+./Contents/Resources/static/fonts/IBMPlexMono-Regular.woff2
+./Contents/Resources/static/fonts/IBMPlexSans-Bold.woff2
+./Contents/Resources/static/fonts/IBMPlexSans-Medium.woff2
+./Contents/Resources/static/fonts/IBMPlexSans-Regular.woff2
+./Contents/Resources/static/fonts/IBMPlexSans-SemiBold.woff2
+./Contents/Resources/static/fonts/IBMPlexSansKR-Bold.woff2
+./Contents/Resources/static/fonts/IBMPlexSansKR-Medium.woff2
+./Contents/Resources/static/fonts/OFL-LICENSE.txt
+./Contents/Resources/static/i18n.js
+./Contents/Resources/static/index.html
+./Contents/Resources/web/demo_lines.js
+./Contents/Resources/web/demo.js
+./Contents/Resources/web/start.css
+./Contents/Resources/web/start.html
+./Contents/Resources/web/start.js
+== debug code in the shipped binary (should be 0)
+0
+== size
+2.0M	/Users/runner/work/_temp/dd/Build/Products/Release/CompAnIon Home.app
