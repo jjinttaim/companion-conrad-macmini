@@ -11,7 +11,7 @@
   const T = ko ? {
     sub: "권력을 셋으로 나눈 집 AI", p_exec: "행정 AI 가 말을 듣고 조명과 플러그를 움직여요.", p_audit: "감사가 기기가 보내는 양을 숫자로 지켜봐요.", p_judge: "판사 칩만 전원을 끊고, 버튼만 되살려요.",
     title: "어떻게 시작할까요?", lead: "이 앱은 집에 있는 CompAnIon 을 보고, 그 행정 AI 에게 말하는 창이에요.",
-    demo_t: "데모 집 둘러보기", demo_b: "하드웨어나 계정 없이 모든 화면을 써 볼 수 있어요. 이 맥 안에서만 도는 흉내이고, 화면에 SIMULATION 이라고 표시돼요.", demo_go: "데모 집 열기",
+    demo_t: "데모 집 둘러보기", demo_b: "하드웨어나 계정 없이 모든 화면을 써 볼 수 있어요. 이 맥 안에서만 도는 흉내이고, 화면에 '흉내 데이터' 라고 표시돼요.", demo_go: "데모 집 열기",
     hub_t: "내 CompAnIon 에 연결", hub_b: "맥미니에 CompAnIon 을 설치했다면 그 주소를 넣으세요. 같은 집 네트워크에 있어야 해요.", label: "CompAnIon 주소", go: "연결",
     h1: "맥미니 자신에서", h2: "같은 와이파이의 다른 맥에서",
     site: "CompAnIon 알아보기", guide: "맥미니에 설치하는 법", privacy: "개인정보 처리방침",
@@ -20,7 +20,7 @@
   } : {
     sub: "A home AI with its powers separated", p_exec: "The executive AI listens and moves lights and plugs.", p_audit: "The audit watches how much each device sends.", p_judge: "Only the judge chip cuts power, and only its button restores it.",
     title: "How would you like to start?", lead: "This app is a window onto the CompAnIon in your home, and a way to talk to its executive AI.",
-    demo_t: "Look around the demo home", demo_b: "Try every screen with no hardware and no account. It is an imitation that runs only on this Mac, and the screen is stamped SIMULATION.", demo_go: "Open the demo home",
+    demo_t: "Look around the demo home", demo_b: "Try every screen with no hardware and no account. It is an imitation that runs only on this Mac, and every screen is marked Simulated data.", demo_go: "Open the demo home",
     hub_t: "Connect to my CompAnIon", hub_b: "If CompAnIon runs on your Mac mini, type its address. This Mac must be on the same home network.", label: "CompAnIon address", go: "Connect",
     h1: "On the Mac mini itself", h2: "From another Mac on the same Wi-Fi",
     site: "About CompAnIon", guide: "Set up the Mac mini", privacy: "Privacy policy",

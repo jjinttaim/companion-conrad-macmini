@@ -4,7 +4,7 @@
    하는 일: 화면(app.js)이 부르는 /api/* 와 /api/events 를 이 파일이 대신 대답합니다. 밖으로 나가는 통신은 없습니다.
      - 지난 30일의 기록과 그래프는 pi/companion/appgate/simulate.py 와 store.py 의 stats() 를 옮긴 것입니다(같은 대본, 이 맥의 시각에 맞춤).
      - 대화와 기기 상태는 아이폰 앱의 데모(ios/CompAnIon/Demo/DemoGateway.swift)와 같은 규칙입니다.
-   숫자는 실험 결과가 아니라 흉내입니다. 화면에는 늘 SIMULATION 이라고 찍힙니다 (config.simulation).
+   숫자는 실험 결과가 아니라 흉내입니다. 화면에는 늘 '흉내 데이터'(Simulated data) 라고 찍힙니다 (config.simulation).
    데모에서도 규칙은 같습니다: 끊긴 기기를 다시 켜 달라고 하면 행정은 거절하고 판사 상자의 버튼을 안내합니다.
 
    사건 코드를 사람 말로 바꾸는 표는 demo_lines.js (tools/make_demo_lines.py 가 messages.py 에서 만듦). */

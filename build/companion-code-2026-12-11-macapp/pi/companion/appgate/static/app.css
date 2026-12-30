@@ -462,8 +462,8 @@ a { color: inherit; }
 .kpi .k-value small { font-size: 1rem; font-weight: 500; color: var(--muted); margin-left: 2px; }
 .kpi .k-delta { font-size: .79rem; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
 .kpi .k-delta .ic { width: 13px; height: 13px; }
-.kpi .k-sub { font-size: .79rem; color: var(--muted); margin-top: 2px; line-height: 1.4; }
-.kpi .k-sub span { white-space: nowrap; margin-right: 8px; }
+.kpi .k-sub { display: flex; flex-wrap: wrap; column-gap: 8px; font-size: .79rem; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.kpi .k-sub span { white-space: nowrap; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
 .grid2 > .band { min-width: 0; }
 /* 두 칸 줄에서는 왼쪽과 오른쪽이 같은 높이에서 시작하도록, 둘 다 위 선을 갖는다 */

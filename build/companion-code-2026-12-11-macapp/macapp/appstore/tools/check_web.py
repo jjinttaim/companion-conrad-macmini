@@ -148,6 +148,8 @@ def main() -> int:
                 page.click(f"#pg-stats [data-r='{r}']")
                 page.wait_for_timeout(700)
                 shot("stats-" + r)
+                wide = page.evaluate("[...document.querySelectorAll('#pg-stats .kpi')].filter((k) => k.scrollWidth > k.clientWidth + 1).length")
+                check(not wide, f"stats {r}: numbers fit their columns")
             page.evaluate("location.hash = '#/prefs'")
             page.wait_for_timeout(300)
             text = page.inner_text("#pg-prefs")

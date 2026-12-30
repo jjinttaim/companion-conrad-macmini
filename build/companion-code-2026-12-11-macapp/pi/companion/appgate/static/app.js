@@ -1135,7 +1135,7 @@
       if (!D || !body) return;
       body.replaceChildren();
       Charts.hideTip();
-      if (D.simulation) body.appendChild(h("p", { class: "muted", style: "margin:12px 0 0;display:flex;gap:8px;align-items:center" }, h("span", { class: "sim-stamp", text: t("simulation") }), t("simulation_note")));
+      if (D.simulation) body.appendChild(h("p", { class: "muted", style: "margin:12px 0;display:flex;gap:8px;align-items:center" }, h("span", { class: "sim-stamp", text: t("simulation") }), t("simulation_note")));
       // 숫자 칸
       const tot = D.totals, prev = D.prev_totals;
       const kpi = (key, cls, val, prv, sub, unit) => {
