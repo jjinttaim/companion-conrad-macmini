@@ -116,7 +116,7 @@ def build(specs, c, slot, tag):
                  f'<p class="say">{slot(c["story_long"] or c["story"], "Your story in your own words: what happened, whose camera it was, and why you decided to build this")}</p>'
                  '<p class="m">We first looked at TV voices giving orders to smart homes, and found no real case. Hacked home cameras: more than 120,000 in Korea alone. <a href="specs.html#sources">Source</a></p>')
     main += band('members', 'all', 'Who does what',
-                 'The lit part of each face is the power that person works on.', '',
+                 'The lit part of each robot face is the power that person works on.', '',
                  f'<ul class="who">{people}</ul>')
     main += band('sofar', 'exec', 'What we have made so far', 'The electronics are not inside yet.',
                  f'<ol class="steps">{steps}</ol><p class="go2"><a href="index.html#today">See the apps</a><a href="specs.html">Specs, tests and sources</a></p>')
