@@ -446,6 +446,31 @@ footer a{color:inherit}
 footer{gap:12px 32px}
 footer .brand{margin-right:auto}
 @media(max-width:760px){.hero-b>p,.beat .copy>div>p{font-size:18px}}
+/* ---------- comparison: our column is the lit one; on a phone each row becomes a short list ---------- */
+.cmp{width:100%;margin-top:44px;border-collapse:collapse;table-layout:fixed}
+.cmp th,.cmp td{padding:18px 24px 18px 0;text-align:left;vertical-align:top;font-size:17px;line-height:1.45;font-weight:400;color:var(--muted);text-wrap:pretty}
+.cmp thead th{padding-bottom:16px}
+.cmp thead strong{display:block;font-size:24px;line-height:1.2;letter-spacing:-.01em;color:var(--ink)}
+.cmp thead span{font-size:15px}
+.cmp tbody tr{border-top:1px solid var(--line)}
+.cmp tbody th{font-weight:600;color:var(--ink)}
+.cmp tr>:first-child{width:19%}
+.cmp tr>:last-child{padding-left:24px;background:#161616;color:var(--ink)}
+.cmp thead tr>:last-child{border-top:3px solid var(--exec)}
+.cmp td b{display:none}
+.cmp td i{font-style:normal;white-space:nowrap}
+@media(max-width:760px){
+ .cmp,.cmp tbody,.cmp tr,.cmp tbody th,.cmp td{display:block;width:auto}
+ .cmp{margin-top:32px}
+ .cmp thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .cmp tbody tr{padding:22px 0}
+ .cmp tr>:first-child{width:auto}
+ .cmp tbody th{padding:0 0 8px;font-size:20px}
+ .cmp td{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:12px;padding:8px 12px;font-size:16px}
+ .cmp td b{display:block;font-weight:500}
+ .cmp tr>:last-child{padding:10px 12px;margin-top:4px;border-left:3px solid var(--exec)}
+ .cmp tr>:last-child b{font-weight:600}
+}
 </style>
 </head>
 <body>
@@ -461,6 +486,7 @@ footer .brand{margin-right:auto}
   <nav aria-label="Main">
     <a href="#decide">How it decides</a>
     <a href="#film">The film</a>
+    <a href="#compare">Compare</a>
     <a href="prototype.html">Prototype</a>
     <a href="#why">Why</a>
     <a href="#team">Team</a>
@@ -607,6 +633,15 @@ footer .brand{margin-right:auto}
   <div class="wrap">
     <h2 id="film-h">Watch the film</h2>
     <div class="film on"><div class="go"><span>A camera is hacked.<br>Watch who stops it.<br><br><span class="blank">Film link goes here</span></span></div></div>
+  </div>
+</section>
+
+<section class="band" id="compare" aria-labelledby="compare-h">
+  <div class="wrap">
+    <h2 id="compare-h">How is this different from Alexa?</h2>
+    <p class="lead2">Alexa helps around the house. Razer AVA keeps you company at your PC. CompAnIon is designed for the day the AI itself gets hacked.</p>
+    <table class="cmp" role="table" aria-labelledby="compare-h"><thead role="rowgroup"><tr role="row"><td role="cell"></td><th scope="col" role="columnheader"><strong>Alexa+</strong><span>Amazon</span></th><th scope="col" role="columnheader"><strong>AVA</strong><span>Razer</span></th><th scope="col" role="columnheader"><strong>CompAnIon</strong><span>Our design</span></th></tr></thead><tbody role="rowgroup"><tr role="row"><th scope="row" role="rowheader">Made for</th><td role="cell"><b aria-hidden="true">Alexa+</b><span>Voice help and smart home control</span></td><td role="cell"><b aria-hidden="true">AVA</b><span>A hologram companion for a Windows PC</span></td><td role="cell"><b aria-hidden="true">CompAnIon</b><span>Running a home, and keeping its own AI in check</span></td></tr><tr role="row"><th scope="row" role="rowheader">If the AI is tricked</th><td role="cell"><b aria-hidden="true">Alexa+</b><span>A voice code can protect purchases and alarms</span></td><td role="cell"><b aria-hidden="true">AVA</b><span>We found no published answer</span></td><td role="cell"><b aria-hidden="true">CompAnIon</b><span>Every request goes to an auditor that reads numbers, not words</span></td></tr><tr role="row"><th scope="row" role="rowheader">If a camera is hacked</th><td role="cell"><b aria-hidden="true">Alexa+</b><span>You or a routine can switch off its smart plug. We found no cut triggered by a hack.</span></td><td role="cell"><b aria-hidden="true">AVA</b><span>We found no control of home devices</span></td><td role="cell"><b aria-hidden="true">CompAnIon</b><span>A separate chip measures the <i>Wi-Fi</i> and cuts the camera’s power</span></td></tr><tr role="row"><th scope="row" role="rowheader">To turn it back on</th><td role="cell"><b aria-hidden="true">Alexa+</b><span>Voice, app or routine</span></td><td role="cell"><b aria-hidden="true">AVA</b><span>Does not apply</span></td><td role="cell"><b aria-hidden="true">CompAnIon</b><span>Only a button inside the home</span></td></tr><tr role="row"><th scope="row" role="rowheader">Today</th><td role="cell"><b aria-hidden="true">Alexa+</b><span>Available now</span></td><td role="cell"><b aria-hidden="true">AVA</b><span>Early Access expected in early 2027</span></td><td role="cell"><b aria-hidden="true">CompAnIon</b><span>Prototype. Power cut not tested on a real camera yet.</span></td></tr></tbody></table>
+    <p class="asn">Checked on 30 December 2026. “We found no” means it was not on the Amazon and Razer pages we read. It may still exist. <a href="specs.html#sources">Sources</a></p>
   </div>
 </section>
 

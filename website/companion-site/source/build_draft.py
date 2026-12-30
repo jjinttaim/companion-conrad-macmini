@@ -90,10 +90,38 @@ def shot(name, alt, cap):
     return f'      <figure><div class="ph"><img src="{name}.jpg" width="603" height="1311" loading="lazy" alt="{e(alt)}"></div><figcaption>{e(cap)}</figcaption></figure>'
 
 
+# ---------- comparison with two products people know ----------
+# Checked on 30 December 2026 against Amazon's and Razer's own pages (listed under Sources on the specs page).
+# "We found no" means it was not on those pages. Never turn it into "it has no". Check again before changing a date.
+RIVALS = [('Alexa+', 'Amazon'), ('AVA', 'Razer'), ('CompAnIon', 'Our design')]
+COMPARE = [
+    ('Made for', 'Voice help and smart home control', 'A hologram companion for a Windows PC', 'Running a home, and keeping its own AI in check'),
+    ('If the AI is tricked', 'A voice code can protect purchases and alarms', 'We found no published answer', 'Every request goes to an auditor that reads numbers, not words'),
+    ('If a camera is hacked', 'You or a routine can switch off its smart plug. We found no cut triggered by a hack.', 'We found no control of home devices', 'A separate chip measures the Wi-Fi and cuts the camera’s power'),
+    ('To turn it back on', 'Voice, app or routine', 'Does not apply', 'Only a button inside the home'),
+    ('Today', 'Available now', 'Early Access expected in early 2027', 'Prototype. Power cut not tested on a real camera yet.'),
+]
+# The roles keep it a table for screen readers when the phone layout stacks the cells.
+compare = ('<table class="cmp" role="table" aria-labelledby="compare-h"><thead role="rowgroup"><tr role="row"><td role="cell"></td>'
+           + ''.join(f'<th scope="col" role="columnheader"><strong>{e(n)}</strong><span>{e(m)}</span></th>' for n, m in RIVALS)
+           + '</tr></thead><tbody role="rowgroup">'
+           + ''.join(f'<tr role="row"><th scope="row" role="rowheader">{e(r[0])}</th>'
+                     + ''.join(f'<td role="cell"><b aria-hidden="true">{e(n)}</b><span>{e(t).replace("Wi-Fi", "<i>Wi-Fi</i>")}</span></td>' for (n, _), t in zip(RIVALS, r[1:])) + '</tr>' for r in COMPARE)
+           + '</tbody></table>')
+
 new = f'''<section class="band" id="film" aria-labelledby="film-h">
   <div class="wrap">
     <h2 id="film-h">Watch the film</h2>
     {film}{caps}
+  </div>
+</section>
+
+<section class="band" id="compare" aria-labelledby="compare-h">
+  <div class="wrap">
+    <h2 id="compare-h">How is this different from Alexa?</h2>
+    <p class="lead2">Alexa helps around the house. Razer AVA keeps you company at your PC. CompAnIon is designed for the day the AI itself gets hacked.</p>
+    {compare}
+    <p class="asn">Checked on 30 December 2026. “We found no” means it was not on the Amazon and Razer pages we read. It may still exist. <a href="specs.html#sources">Sources</a></p>
   </div>
 </section>
 
@@ -201,6 +229,31 @@ footer a{color:inherit}
 footer{gap:12px 32px}
 footer .brand{margin-right:auto}
 @media(max-width:760px){.hero-b>p,.beat .copy>div>p{font-size:18px}}
+/* ---------- comparison: our column is the lit one; on a phone each row becomes a short list ---------- */
+.cmp{width:100%;margin-top:44px;border-collapse:collapse;table-layout:fixed}
+.cmp th,.cmp td{padding:18px 24px 18px 0;text-align:left;vertical-align:top;font-size:17px;line-height:1.45;font-weight:400;color:var(--muted);text-wrap:pretty}
+.cmp thead th{padding-bottom:16px}
+.cmp thead strong{display:block;font-size:24px;line-height:1.2;letter-spacing:-.01em;color:var(--ink)}
+.cmp thead span{font-size:15px}
+.cmp tbody tr{border-top:1px solid var(--line)}
+.cmp tbody th{font-weight:600;color:var(--ink)}
+.cmp tr>:first-child{width:19%}
+.cmp tr>:last-child{padding-left:24px;background:#161616;color:var(--ink)}
+.cmp thead tr>:last-child{border-top:3px solid var(--exec)}
+.cmp td b{display:none}
+.cmp td i{font-style:normal;white-space:nowrap}
+@media(max-width:760px){
+ .cmp,.cmp tbody,.cmp tr,.cmp tbody th,.cmp td{display:block;width:auto}
+ .cmp{margin-top:32px}
+ .cmp thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .cmp tbody tr{padding:22px 0}
+ .cmp tr>:first-child{width:auto}
+ .cmp tbody th{padding:0 0 8px;font-size:20px}
+ .cmp td{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:12px;padding:8px 12px;font-size:16px}
+ .cmp td b{display:block;font-weight:500}
+ .cmp tr>:last-child{padding:10px 12px;margin-top:4px;border-left:3px solid var(--exec)}
+ .cmp tr>:last-child b{font-weight:600}
+}
 '''
 FOOT = '<span>© 2026 Team CompAnIon</span>'
 FOOT_LINK = '<span>© 2026 <a href="team.html">Team CompAnIon</a></span><span><a href="specs.html#credits">Credits and trademarks</a></span>'
@@ -218,7 +271,7 @@ s = s[:m0] + ('Draft product website for CompAnIon, a home device that runs ever
               'A 3D story scrolls through a hacked camera and who can stop it, and each part opens on click. '
               'Below it are new sections: the film, the working apps, the printed prototype, mission and values, the team, and who it is for. '
               'Dashed boxes mark what the team still has to fill in. Neon green, purple and white on black.') + s[s.index('">', m0):]
-s = swap(s, '<a href="#privacy">Privacy</a>\n', '<a href="#film">The film</a>\n    <a href="prototype.html">Prototype</a>\n    <a href="#why">Why</a>\n    <a href="#team">Team</a>\n')
+s = swap(s, '<a href="#privacy">Privacy</a>\n', '<a href="#film">The film</a>\n    <a href="#compare">Compare</a>\n    <a href="prototype.html">Prototype</a>\n    <a href="#why">Why</a>\n    <a href="#team">Team</a>\n')
 s = swap(s, '<a class="skip" href="#team">', '<a class="skip" href="#film">')
 # one short thought per scene; the picture carries the rest
 STORY = {
@@ -400,19 +453,26 @@ s = table(s, 'record', [
 
 # Sources: the Conrad rules ask for authors, publication, date and address, for AI tools too.
 s = swap(s, '<h2>Sources and credits</h2>', '<h2>Sources</h2>')
-s = lead(s, 'sources', 'Earlier work we build on, and the AI tool we used.')
+s = lead(s, 'sources', 'Earlier work we build on, pages we compared with, and the AI tool we used.')
 link = lambda url, text: f'<a href="{url}" target="_blank" rel="noopener">{text}</a>'
 s = table(s, 'sources', [
     ('Camera break-ins in Korea', 'The Register, ' + link('https://www.theregister.com/2025/12/01/cybercrime_arrests_roundup/', '“Four arrested in South Korea over massive IP camera snooping spree”') + ', 1 December 2025'),
     ('Attacks seen in traffic numbers', 'Y. Meidan et al., ' + link('https://arxiv.org/abs/1805.03409', '“N-BaIoT: Network-based Detection of IoT Botnet Attacks Using Deep Autoencoders”') + ', IEEE Pervasive Computing 17(3), 2018'),
     ('Small models for odd traffic', 'Y. Mirsky, T. Doitshman, Y. Elovici and A. Shabtai, ' + link('https://arxiv.org/abs/1802.09089', '“Kitsune: An Ensemble of Autoencoders for Online Network Intrusion Detection”') + ', NDSS 2018'),
     ('Watching devices over the air', 'W. Zhang et al., ' + link('https://cispa.de/en/research/publications/70467-homonit-monitoring-smart-home-apps-from-encrypted-traffic', '“HoMonit: Monitoring Smart Home Apps from Encrypted Traffic”') + ', ACM CCS 2018. It alerts. It does not cut power.'),
+    ('Alexa+, for the comparison', 'C. Clark, ' + link('https://www.aboutamazon.com/news/devices/new-alexa-generative-artificial-intelligence', '“Introducing Alexa+: skills, cost, and availability”') + ', About Amazon, 26 February 2025, updated 21 July 2026<br>'
+                                   'Amazon Customer Service, ' + link('https://www.amazon.com/gp/help/customer/display.html?nodeId=GAA2RYUEDNT5ZSNK', '“Require a Voice Code for Purchases with Alexa”') + '<br>'
+                                   'Alexa+ Developer Docs, ' + link('https://developer.amazon.com/docs/alexaplus/device-apis/alexa-securitypanelcontroller', '“Alexa.SecurityPanelController Interface 3”') + '<br>'
+                                   'Amazon Press Center, ' + link('https://press.aboutamazon.com/in/2020/9/amazon-smart-plug-now-in-india', '“Amazon Smart Plug now in India”') + ', 16 September 2020<br>Checked on 30 December 2026'),
+    ('Razer AVA, for the comparison', 'Razer, ' + link('https://www.razer.com/razer-ava', '“Razer AVA: 3D Hologram AI Companion”') + '<br>'
+                                      'Razer Newsroom, ' + link('https://www.razer.com/newsroom/company-news/razer-at-gdc-2026', '“Razer Unveils AI-Powered Future of Play at GDC 2026”') + ', 9 March 2026<br>Checked on 30 December 2026'),
     ('AI tool', 'Anthropic, ' + link('https://claude.ai', 'Claude') + ', 2026. It helped write the device code, the 3D model and this website. The team chose the design.'),
 ])
 
 # Credits. Apple asks sites seen outside the U.S. to leave out the ® and ™ signs and to print one credit line instead.
 credits = [
     ('Trademarks', 'Apple, the Apple logo, Mac, Mac mini, iPhone and App Store are trademarks of Apple Inc., registered in the U.S. and other countries and regions. '
+                   'Amazon, Alexa and all related marks are trademarks of Amazon.com, Inc. or its affiliates. Razer is a trademark of Razer Inc. '
                    'Wi-Fi is a trademark of Wi-Fi Alliance. All other names belong to their owners.'),
     ('Independent project', 'None of these companies sponsors, endorses or is connected with CompAnIon.'),
     ('Open source', 'three.js (MIT License)<br>IBM Plex Sans (SIL Open Font License)'),
