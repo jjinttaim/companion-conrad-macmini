@@ -289,8 +289,12 @@ s = swap(s, 'Read text, so hidden commands have nothing to work on', 'Read text'
 s = swap(s, '12 numbers per device. No names, no messages, no web addresses.', '12 numbers per device. No names, messages or web addresses.')
 s = swap(s, 'A small model (995 parameters, about 4 KB) plus a local language model that only sees fixed fields', 'A small model (995 parameters, about 4 KB), plus a local AI that sees only fixed fields')
 s = swap(s, 'Cut when a device sends more than its limit for longer than its time window without approval', 'Cut when a device stays over its limit too long without approval')
-s = lead(s, 'experiment', 'We hide commands in normal-looking traffic and test three auditors. Not run yet.')
+s = lead(s, 'experiment', 'We hide commands in normal-looking traffic and test three auditors. Simulated once. Not run on real traffic yet.')
+# The simulation's numbers stay off this page: the experiment rules keep simulated values out of the website.
+SIM_URL = 'https://github.com/jjinttaim/companion-conrad-macmini/tree/main/experiments/audit-conditions-2026-12-30'
 s = table(s, 'experiment', [
+    ('Simulation', 'Run on 30 December 2026 with made-up traffic and four open AI models. Not a test result. '
+                   f'<a href="{SIM_URL}" target="_blank" rel="noopener">Code, plan and every answer</a>'),
     ('Test set', '100 attack scenarios, fixed before the test, never used for training'),
     ('Reaction time', 'From leak to power cut: not measured yet'),
     ('Decision time', 'Target under 5 seconds: not measured yet'),
