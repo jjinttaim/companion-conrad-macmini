@@ -82,6 +82,12 @@ dd{margin:6px 0 0;font-size:16px;line-height:1.5}
 .tv td{color:var(--ink)}.tv thead th{font-size:14px}.tv thead tr{border-top:0}
 .group{border-bottom:1px solid var(--raised);margin-bottom:40px}
 footer{border-top:1px solid var(--raised);padding:28px var(--pad);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;color:var(--muted);font-size:14px}
+.top nav{margin-left:auto}
+.dl{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--muted);border-radius:6px;color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}
+.dl:hover{color:var(--ink);border-color:var(--ink)}
+.dl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+@media(max-width:1100px){.top .dl{order:1;margin-left:auto}.top nav{order:2;margin-left:0;flex-basis:100%}}
+@media(max-width:400px){.top{column-gap:10px}.dl{padding:0 10px;gap:6px}}
 footer a{color:inherit}
 .tag{font-size:14px}
 footer .brand{margin-right:auto;font-size:16px;color:var(--ink)}
@@ -134,6 +140,7 @@ footer .brand{margin-right:auto;font-size:16px;color:var(--ink)}
     <a href="prototype.html">Prototype</a>
     <a class="home" href="index.html#team">Back to home</a>
   </nav>
+  <a class="dl" href="index.html#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download</a>
 </header>
 <main>
 <section class="intro">

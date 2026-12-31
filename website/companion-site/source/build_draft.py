@@ -83,7 +83,23 @@ first = ('<details class="first"><summary>Opening it on a Mac the first time</su
          '<li>In System Settings, open Privacy &amp; Security and press Open Anyway.</li></ol>'
          '<p>macOS 11 or later, Apple silicon or Intel. 0.8 MB.</p></details>' if c['mac_url'] and not c['mac_notarized'] else '')
 need = ' The Mac app needs macOS 11 or later.' if c['mac_url'] and c['mac_notarized'] else ''
-get = f'<div class="get">{badge}{mac}</div><p class="asn">Free. The apps work with your own CompAnIon hub at home.{need}</p>{first}' if badge or mac else ''
+get = f'<div class="get" id="download">{badge}{mac}</div><p class="asn">Free. The apps work with your own CompAnIon hub at home.{need}</p>{first}' if badge or mac else ''
+
+# Download in the top bar of every page. It sits outside the menu, so it stays on phones, where the home page hides the menu.
+DL_CSS = '''.top nav{margin-left:auto}
+.dl{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--muted);border-radius:6px;color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}
+.dl:hover{color:var(--ink);border-color:var(--ink)}
+.dl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+@media(max-width:1100px){.top .dl{order:1;margin-left:auto}.top nav{order:2;margin-left:0;flex-basis:100%}}
+@media(max-width:400px){.top{column-gap:10px}.dl{padding:0 10px;gap:6px}}
+'''
+
+
+def top_link(s, href):
+    if not get:
+        return s
+    a = s.index('</nav>', s.index('<header class="top">')) + len('</nav>')
+    return (s[:a] + f'\n  <a class="dl" href="{href}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download</a>' + s[a:])
 
 
 def shot(name, alt, cap):
@@ -263,7 +279,8 @@ s = (base / 'index.html').read_text('utf8')
 a, b = s.index('<section class="band" id="team"'), s.index('</main>')
 s = s[:a] + new + s[b:]
 i = s.index('</style>')
-s = s[:i] + css + s[i:]
+s = s[:i] + css + DL_CSS + '#download{scroll-margin-top:30vh}\n' + s[i:]
+s = top_link(s, '#download')
 t0, t1 = s.index('<title>'), s.index('</title>')
 s = s[:t0] + '<title>CompAnIon, draft with new sections' + s[t1:]
 m0 = s.index('<meta name="claude:search" content="') + len('<meta name="claude:search" content="')
@@ -485,7 +502,8 @@ s = s.replace('</main>', '<section class="band" id="credits" data-lit="none"><di
               + '\n'.join(f'<tr><th scope="row">{t}</th><td>{d}</td></tr>' for t, d in credits) + '</tbody></table></div></div></div></section>\n</main>', 1)
 s = swap(s, '<a href="#sources">Sources</a>\n', '<a href="#sources">Sources</a>\n    <a href="#credits">Credits</a>\n')
 s = swap(s, FOOT, FOOT_LINK)
-s = swap(s, 'footer .brand{', 'footer a{color:inherit}\n.tag{font-size:14px}\nfooter .brand{margin-right:auto;')
+s = top_link(s, 'index.html#download')
+s = swap(s, 'footer .brand{', DL_CSS + 'footer a{color:inherit}\n.tag{font-size:14px}\nfooter .brand{margin-right:auto;')
 (out / 'specs.html').write_text(s, 'utf8')
 
 # ---------- team page: the specs page's frame with its own content ----------
